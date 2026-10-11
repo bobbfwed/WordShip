@@ -5,9 +5,14 @@ import type { MissionAudio, SpeechMode } from '../learning/mission';
 import type { Profile, Word } from '../storage/repository';
 import { AudioPreview } from './preview';
 import defaults from '../../default-config.json';
+import { validatePhonics, type MissionTarget, type PhonicsItem } from '../learning/challenges';
 
 export const starterRecordings = recordings;
 export const missionCues = cues;
+export function soundEligible(item: PhonicsItem, assets: AudioAsset[]): boolean {
+  try { validatePhonics(item); } catch { return false; }
+  return item.enabled && item.approved && assets.some(asset => asset.id === item.audioRef && asset.wordId === item.id && asset.transcript === item.soundId && asset.approved && asset.blob?.size > 0);
+}
 
 export function recordingFor(word: Word, assets: AudioAsset[], approved = true): Blob | string | undefined {
   if (word.audioRef?.startsWith('bundled-word-') && (!approved || word.audioStatus === 'approved_recording'))
@@ -65,6 +70,14 @@ export class WordAudio implements MissionAudio {
     }
   }
 
+  async preparePhonics(items: PhonicsItem[]): Promise<void> {
+    for (const item of items) {
+      if (!soundEligible(item, this.assets)) throw new Error('Upload, preview and approve every enabled phoneme recording before playing Sounds.');
+      const blob = this.assets.find(asset => asset.id === item.audioRef)!.blob;
+      this.buffers.set(item.id, await this.decode(blob)); this.wordFiles.set(item.id, blob);
+    }
+  }
+
   private async decode(file: Blob | string): Promise<AudioBuffer> {
     const bytes = typeof file === 'string' ? await fetch(file).then(response => {
       if (!response.ok) throw new Error('A selected recording is unavailable.');
@@ -87,11 +100,34 @@ export class WordAudio implements MissionAudio {
     });
   }
 
-  async play(word: Word, mode: SpeechMode, rate = defaults.audio.normalSpeechRate): Promise<void> {
+  async play(word: MissionTarget, mode: SpeechMode, rate = defaults.audio.normalSpeechRate): Promise<void> {
     this.cancel();
     const generation = this.generation;
     const buffer = this.buffers.get(word.id);
     this.quiet = true;
+    if ('subject' in word) {
+      const voice = this.profile.voiceURI ? this.voices.find(entry => entry.voiceURI === this.profile.voiceURI)
+        : this.voices.find(entry => entry.localService);
+      const usable = voice && (voice.localService || this.profile.remoteVoiceConsent) && (this.profile.narrationVolume ?? 1) > 0;
+      if (word.subject === 'math') {
+        if (!usable) return; // Math always has its visible equation; speech is optional.
+        const fact = word.fact, question = `What is ${fact.a} ${fact.operation === 'addition' ? 'plus' : 'minus'} ${fact.b}?`;
+        const text = mode === 'confirmation' ? String(fact.answer) : mode === 'model'
+          ? `Let's learn. ${fact.a} ${fact.operation === 'addition' ? 'plus' : 'minus'} ${fact.b} equals ${fact.answer}.`
+          : mode === 'correction' ? `Let's try that one again. ${question}` : `Math. ${question}`;
+        return this.preview.speak(voice!, this.profile.remoteVoiceConsent, text, this.profile.narrationVolume ?? 1, rate);
+      }
+      if (!buffer || !soundEligible(word.sound, this.assets)) throw new Error('This sound needs its approved recording.');
+      if (this.context.state !== 'running') await this.context.resume();
+      if (generation !== this.generation) throw new Error('Interrupted audio.');
+      if (usable && mode !== 'confirmation') await this.preview.speak(voice!, this.profile.remoteVoiceConsent,
+        mode === 'model' ? "Let's learn this sound." : mode === 'correction' ? "Let's try that sound again." : 'Listen to the sound.', this.profile.narrationVolume ?? 1, 1);
+      if (generation !== this.generation) throw new Error('Interrupted audio.');
+      if (rate === defaults.audio.normalSpeechRate) return this.playBuffer(buffer, generation);
+      let url = this.slowUrls.get(word.id);
+      if (!url) { url = URL.createObjectURL(this.wordFiles.get(word.id)!); this.slowUrls.set(word.id, url); }
+      return this.preview.playFile(url, this.profile.narrationVolume ?? 1, rate);
+    }
     if (buffer) {
       if (this.context.state !== 'running') await this.context.resume();
       if (generation !== this.generation) throw new Error('Interrupted audio.');

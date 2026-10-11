@@ -2,7 +2,42 @@
 
 Date: October 11, 2026 (America/Los_Angeles). Authority: `Wordship_Game_Design.md`.
 
-## Current round: Milestone 2 implementation complete; playtesting deferred
+## Current round: Milestone 3 implementation; phoneme-content gate remains open
+
+Milestone 2 was completed and committed locally as `2245fb2` before beginning this round. The parent authorized proceeding to the next milestone and will playtest both later. Milestone 3 code now supports Words, Sounds, Math and mixed missions, subject blocks/settings, separate evidence, remaining maps/loadouts and temporary powers. **There are no supplied verified phoneme recordings.** Sounds stays gated until actual clips are uploaded, previewed and approved by the parent. This is implemented gameplay with an honest content gate, not a claim that the three-subject release or physical-device acceptance gate has passed. Optional CVC blending and Milestone 4 PWA/offline work remain deferred.
+
+Mixed missions use 60% Words / 20% Sounds / 20% Math by default, with Words split into two shorter blocks. Enabled positive weights rescale to fill the saved active duration; subjects change only between resolved questions. Parent toggles/weights, 0–5/0–10 math bounds, operation toggles and saved mode selection apply to the next mission. All-disabled configurations stay visibly blocked. Missing content shows a setup message and an explicit available-subject choice, never a silent omission. Math works with visible equations and optional speech, including when narration is muted or no voice exists. Audio-dependent Words/Sounds require usable approved audio and audible narration.
+
+Math samples finite valid ordered pools: 66 addition and 66 subtraction facts in 0–10, 21 each in 0–5, including zero. Operands, results and unique choices stay bounded; facts avoid immediate repetition and enabled operations have equal target weight. Each ordered fact keeps separate evidence with a family ID. The computed result stays hidden during independent questions. Help displays the accurate answer and ten-frame, pauses active time and records assistance. Wrong-first evidence survives Help and completion; all subjects use the existing idempotent reward, retry, rescue, interruption and ending rules.
+
+Sound metadata seeds the six supplied proposals disabled, without fabricated assets. Parent upload/preview/approval uses actual recorded bytes; changing mappings or replacing clips requires new review. Letter mappings validate and equivalent sounds cannot introduce an alternative valid letter as a wrong decoy. New sound targets get a modeled introduction, then independent revisits where distractors exist. One available sound stays teaching-only. Actual sound playback always uses its approved clip; any device speech gives neutral whole instructions only. Help/teaching/Replay recordings retain 75% pitch-preserving playback. There is no generic TTS phoneme or letter-name substitute. Parent reporting separates Words/Sounds/Math and shows sound/fact first choices, assistance, teaching and confusions independently.
+
+Completed the reward catalog: Magma Station at 60 stars, Prism beam at 75, Titan and large decorative exhaust at 100. Added original pixel layers and regenerated 72 ship combinations (40 additional SVGs), keeping the same hitbox and steering. Magma has furnace tiles/embers and moving combat gates with a one-second warning, cleared before questions. Prism fires short broad beams only at combat enemies. Choose Nova, Shield, Slow or Magnet in the builder. A full meter queues requests during questions; effects activate after capture and last six active seconds. Shield absorbs ordinary combat hits, never wrong-choice damage/evidence. Slow scales world/pod approach uniformly; steering and dwell remain stable. Magnet affects only decorative scrap, which awards no credit, stars or charge. Reduced effects retain clear cues while limiting particles, motion and flashes.
+
+IndexedDB schema 4 adds the sound store while preserving schema-3 profiles, words, ledger and rewards. Full ZIP v2 includes subject settings, sound mappings/recordings and all evidence; old v1/schema-3 backups remain accepted and seed disabled sound proposals. All stores still replace atomically. Old outfits without an ability default to Nova. Strict imports validate subject/content/audio references and assistance semantics.
+
+Changed shared mission/audio/renderer, App/builder/styles, repository/backups, parent editor/reporting and art/provenance. Added `src/learning/{subjects,challenges}.ts`, `src/parent/SubjectPanel.tsx`, subject domain/audio/storage tests and `tests/browser/subjects.spec.ts`. Updated existing browser fixtures to explicitly choose Words for words-only checks. README/start notes describe setup, content gates, save compatibility and the retained opt-in audio policy. No new dependencies or production audio assets were needed.
+
+### Actual verification
+
+Commands used `npm.cmd` with `C:\Program Files\nodejs` added to this process's PATH. Browser checks used the established setup outside the sandbox.
+
+| Command | Result |
+| --- | --- |
+| `& 'C:\Program Files\nodejs\node.exe' scripts/generate-art.mjs` | Generated 72 original assembled SVG ships and updated provenance. |
+| `npm.cmd run typecheck` | Passed strict TypeScript checking; also included in production build. |
+| `npm.cmd test` | Final run: 108 passed across 11 files in 1.31 seconds. Exhaustive arithmetic domains, unique/valid options, ambiguity rejection, subject boundaries, teaching/Help evidence, queued powers/Shield safety, audio gates/rates, schema-3 migration and ZIP v1/v2 compatibility included. |
+| `npm.cmd run build` | Passed strict checking and production compilation. Existing Phaser chunk warning remains (~1.375 MB minified / 358 KB gzip). |
+| `npm.cmd run test:e2e` | Clean routine regression: 36 passed in 4.6 minutes, desktop Chromium and Pixel 7 touch/viewport emulation. Includes silent math, exact Help dots, preserved wrong-first evidence, disabled/missing subjects, parent operation/range settings, Titan/Prism/Magma and queued Magnet. |
+| `npm.cmd run test:e2e:audio` | 22 existing cases passed; two new phonics cases failed on a test selector for a closed details row (3.8 minutes). Corrected the selector; no playback-code fix was needed. |
+| `npm.cmd run test:e2e:audio -- subjects.spec.ts` | Both corrected phonics workflows passed, desktop and touch, in 23.9 seconds. All 24 selected audio cases were verified across these runs; this was not one clean 24-case run. |
+| `git diff --check` | Passed, including final report updates. |
+
+Initial checks exposed expected outdated assumptions: the old progression test ended at Comet and a parent browser check assumed the default preflight was words-only. Updated them for the new rewards/mode. The first routine run passed 26 and failed those two desktop/touch mode checks. A targeted new-subject run passed four and failed two because its test requested Help before precision capture reached the wrong pod; it now waits for the committed wrong choice. These failed attempts are not counted as passes; the clean routine regression passed afterward. Desktop math Help and Titan/Prism/Magma screenshots were inspected; equation/dots and answer labels remain distinct and readable.
+
+The phonics audio browser workflow uses a whole-word WAV solely as a file/playback fixture, not a verified phoneme asset or pronunciation assessment. Device speech fixtures test ownership/rates/evidence, not audible quality. Actual phonemes, instructional dialect, acoustic quality/pitch preservation, physical iOS/Android/Safari behavior, touch feel, offline readiness and parent/child enjoyment remain unverified. The full release browser command was not requested or run. This round is committed locally after verification; the user manages pushes.
+
+## Previous round: Milestone 2 implementation complete; playtesting deferred
 
 Finished content-only JSON/full ZIP export, import previews, metadata conflict choices, parent-confirmed full replacement, and recent-confusion reporting. Together with prior scheduling/review, ages/priorities, inventory/progression, Ice Ring and twin cannon work, this completes Milestone 2 implementation. The parent explicitly requested committing it and continuing to Milestone 3 before their later playtest; this is not a claim that hardware or enjoyment gates have passed.
 

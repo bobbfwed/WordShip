@@ -5,6 +5,7 @@ import type { Profile } from '../storage/repository';
 import type { WordScene } from './scenes/WordScene';
 import { PageSpeech, type PageSpeechHandle, type SpeechPage } from '../audio/PageSpeech';
 import type { Loadout } from '../learning/progression';
+import { subjectNames } from '../learning/subjects';
 
 export type MissionRun = { mission: WordMission; audio: WordAudio; release: () => void; profile: Profile; loadout: Loadout };
 
@@ -104,13 +105,14 @@ export function MissionView({ run, profile, voices, onToggleSpeech, onFinished }
     : state.phase === 'burst' ? 'Boost ready. Clear the drones!'
     : state.phase === 'rescue' ? 'Rescue drone on the way. You’re safe.'
     : ['landing', 'ended'].includes(state.phase) ? 'Heading home…'
+    : state.subject === 'math' ? state.instruction
     : state.revealed ? `Let’s learn: ${state.target?.displayText ?? ''}`
-    : state.attempt > 0 ? 'Let’s try that one again.' : 'Listen and collect';
+    : state.attempt > 0 ? 'Let’s try that one again.' : state.instruction;
 
-  return <div className="mission-shell" ref={root} data-testid="word-mission" data-phase={state.phase}>
+  return <div className="mission-shell" ref={root} data-testid="word-mission" data-phase={state.phase} data-subject={state.subject}>
     <header className="mission-hud"><span aria-label={`${state.shields} shields`} className="shields">{'◆'.repeat(state.shields)}{'◇'.repeat(3 - state.shields)}</span><span className="mission-time" aria-label="Mission time remaining">{Math.floor(state.remainingSeconds / 60)}:{String(state.remainingSeconds % 60).padStart(2, '0')}</span><span className="mission-stars" aria-label={`${state.stars} Build Stars this mission`}>✦ {state.stars}</span><button className="button secondary" onClick={() => { userPause.current = !blocked; run.mission.pause('user', userPause.current); if (!userPause.current) surface.current?.focus(); }}>{blocked ? 'Resume' : 'Pause'}</button></header>
-    <PageSpeech ref={reader} page="mission" title="Word mission" profile={profile} voices={voices} onToggle={onToggleSpeech} mission={run.mission} />
-    <div className="mission-banner" aria-live="polite"><span aria-hidden="true">{state.speaking ? '♫' : '✦'}</span><strong>{banner}</strong>{state.modeled && <small>Teaching practice</small>}</div>
+    <PageSpeech ref={reader} page="mission" title={run.mission.session.plannedSubjects.length === 1 && run.mission.session.plannedSubjects[0] === 'words' ? 'Word mission' : 'Mission'} profile={profile} voices={voices} onToggle={onToggleSpeech} mission={run.mission} />
+    <div className="mission-banner" aria-live="polite"><span aria-hidden="true">{state.speaking ? '♫' : '✦'}</span><strong>{banner}</strong><small className="subject-badge">{subjectNames[state.subject]}{state.modeled ? ' · Teaching practice' : ''}{state.effect ? ` · ${state.effect === 'shield' ? 'Shield bubble' : state.effect === 'slow' ? 'Slow field' : 'Pickup magnet'} active` : ''}</small></div>
     <main className="mission-field">
       <div className="mission-canvas" ref={surface} tabIndex={0} role="group" aria-label="Fly your ship with WASD, arrow keys, or relative drag." data-testid="mission-flight" />
       {choices && !layoutError && state.options.map(word => <button key={`${state.promptId}:${state.attempt}:${word.id}`} type="button"
@@ -121,6 +123,11 @@ export function MissionView({ run, profile, voices, onToggleSpeech, onFinished }
       {blocked && <div className="mission-notice"><strong>{layoutError ? 'More room for your words' : 'Taking a break'}</strong><span>{layoutError || 'Resume when you’re ready.'}</span><button className="button secondary" onClick={() => void run.mission.end()}>Finish now</button></div>}
       {(state.audioError || state.saveError || sceneError) && <div className="mission-notice" role="alert"><p>{state.audioError || state.saveError || sceneError}</p>{state.audioError && <button className="button primary" onClick={() => run.mission.replay()}>Replay audio</button>}{state.saveError && <button className="button primary" onClick={() => void run.mission.retrySave()}>Retry saving</button>}<button className="button secondary" onClick={() => void run.mission.end()}>Finish now</button></div>}
       {state.phase === 'rescue' && <div className="rescue-label">RESCUE / ALL PARTS SAFE</div>}
+      {choices && state.revealed && state.subject === 'math' && state.target && 'fact' in state.target && <div className="math-support" aria-label={`Counting help: ${state.target.fact.answer}`}>
+        <strong>{state.instruction.replace('?', String(state.target.fact.answer))}</strong>
+        <div className="ten-frame">{Array.from({ length: 10 }, (_, i) => <span key={i} className={i < (state.target && 'fact' in state.target ? state.target.fact.answer : 0) ? 'filled' : ''} aria-hidden="true" />)}</div>
+        <span>{state.target.fact.answer} counting dots · guided practice</span>
+      </div>}
     </main>
     <footer className="mission-controls"><button className="button secondary" disabled={!['announce', 'choice', 'assist', 'feedback'].includes(state.phase) || blocked} onClick={() => { surface.current?.focus(); run.mission.replay(); }}>Replay</button><button className="button secondary" disabled={!choices || blocked} onClick={() => { surface.current?.focus(); run.mission.help(); }}>Help</button><button className="button primary" disabled={state.power < 3 || blocked} onClick={() => { surface.current?.focus(); run.mission.power(); }}>{state.queuedPower ? 'Power queued' : `Power ${state.power}/3`}</button><button className="button secondary" onClick={() => void run.mission.end()}>Finish now</button></footer>
     {state.supportOffered && choices && !state.revealed && <p className="support-note">Take your time. Replay or Help is here.</p>}

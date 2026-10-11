@@ -92,11 +92,11 @@ export class FlightScene extends Phaser.Scene {
       this.effects.fillStyle(star.speed > 60 ? 0xa6ccf4 : 0x43597c)
         .fillRect(star.x, star.y, star.speed > 60 ? 3 : 2, star.speed > 60 ? 6 : 2);
     }
-    this.effects.fillStyle(this.loadout.trail === 'gold' ? 0xfacb70 : 0x75edda, 0.7).fillRect(this.ship.x - 7, this.ship.y + 38, 14, 20 + Math.sin(elapsed / 90) * 6);
+    this.effects.fillStyle(this.loadout.trail === 'gold' ? 0xfacb70 : 0x75edda, 0.7).fillRect(this.ship.x - 7, this.ship.y + 38, 14, (this.loadout.trail === 'flare' ? 50 : 20) + Math.sin(elapsed / 90) * 6);
     for (let i = 0; i < 6; i++) {
       const y = this.ship.y - 45 - ((elapsed * 0.5 + i * 170) % 1050);
       if (y > 0) for (const offset of this.loadout.weapon === 'twin' ? [-22, 22] : [0])
-        this.effects.fillStyle(0x8cebe0, 0.65).fillRect(this.ship.x + offset - 2, y, 4, 16);
+        this.effects.fillStyle(this.loadout.weapon === 'prism' ? 0xdac0ff : 0x8cebe0, 0.65).fillRect(this.ship.x + offset - 2, y, this.loadout.weapon === 'prism' ? 12 : 4, this.loadout.weapon === 'prism' ? 70 : 16);
     }
     if (performance.now() - this.reportAt > 100) {
       this.reportAt = performance.now();

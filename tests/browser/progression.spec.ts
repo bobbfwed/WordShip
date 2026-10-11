@@ -20,7 +20,7 @@ async function seedPilot(page: Page, stars: number) {
       const tx = db.transaction(['inventory', 'profiles', 'words'], 'readwrite');
       tx.objectStore('inventory').put({ profileId: 'local-player', lifetimeStars: stars });
       const profile = tx.objectStore('profiles').get('local-player');
-      profile.onsuccess = () => tx.objectStore('profiles').put({ ...profile.result, voiceURI: 'progress-local', precision: true,
+      profile.onsuccess = () => tx.objectStore('profiles').put({ ...profile.result, subjectMode: 'words', voiceURI: 'progress-local', precision: true,
         pageSpeech: { hangar: false, flight: false, preflight: false, mission: false, results: false } });
       const words = tx.objectStore('words').getAll();
       words.onsuccess = () => words.result.forEach(word => tx.objectStore('words').put({ ...word,
@@ -42,6 +42,26 @@ async function inventory(page: Page) {
     db.close(); return saved;
   });
 }
+
+test('Titan, Prism and Magma stay decorative during choices; queued Magnet activates in combat', async ({ page }, testInfo) => {
+  test.setTimeout(45000); await seedPilot(page, 100);
+  for (const [label, value] of [['Hull', 'titan'], ['Weapon', 'prism'], ['Engine trail', 'flare'], ['Adventure map', 'magma'], ['Burst ability', 'magnet']]) await page.getByLabel(label, { exact: true }).selectOption(value);
+  await page.getByRole('button', { name: 'Equip ship', exact: true }).click(); await expect(page.getByText('Ship equipped and saved. Your stars stay yours.')).toBeVisible();
+  await page.reload(); await openBuilder(page); await expect(page.getByLabel('Hull', { exact: true })).toHaveValue('titan');
+  await expect(page.getByTestId('builder-preview').locator('img')).toHaveAttribute('src', /titan-classic-silver-none-prism/);
+  await page.getByRole('button', { name: 'Play mission' }).click(); await page.getByRole('button', { name: 'Start teaching practice' }).click();
+  const mission = page.getByTestId('word-mission'), flight = page.getByTestId('mission-flight');
+  for (let i = 0; i < 3; i++) { await expect(mission).toHaveAttribute('data-phase', 'assist'); await expect(flight).toHaveAttribute('data-active-shots', '0'); await expect(flight).toHaveAttribute('data-gate', 'none');
+    await page.locator('.modeled-pod').click(); await expect(mission).toHaveAttribute('data-phase', 'burst'); await expect(flight).toHaveAttribute('data-gate', 'warning');
+    await expect.poll(async () => Number(await flight.getAttribute('data-active-shots'))).toBeGreaterThan(0);
+    await expect(flight).toHaveAttribute('data-gate', 'moving');
+    if (i === 0) await page.screenshot({ path: testInfo.outputPath('titan-prism-magma.png') });
+  }
+  await expect(mission).toHaveAttribute('data-phase', 'assist'); await page.getByRole('button', { name: 'Power 3/3', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Power queued', exact: true })).toBeVisible(); await expect(flight).toHaveAttribute('data-power-effect', 'none'); await expect(page.locator('.modeled-pod')).toHaveText('class');
+  await page.locator('.modeled-pod').click(); await expect(mission).toHaveAttribute('data-phase', 'burst'); await expect(flight).toHaveAttribute('data-power-effect', 'magnet');
+  await page.getByRole('button', { name: 'Finish now', exact: true }).click(); await expect(page.getByText('✦ 4 Build Stars', { exact: true })).toBeVisible(); expect((await inventory(page)).lifetimeStars).toBe(104);
+});
 
 test('new pilots see their next part and cannot equip locked rewards', async ({ page }) => {
   await seedPilot(page, 0);
@@ -70,7 +90,7 @@ test('equipped Ice Ring and twin cannon persist; guided completion unlocks perma
   await openBuilder(page);
   await expect(page.getByLabel('Adventure map')).toHaveValue('ice');
   await expect(page.getByLabel('Weapon', { exact: true })).toHaveValue('twin');
-  await page.getByRole('button', { name: 'Play word mission' }).click();
+  await page.getByRole('button', { name: 'Play mission' }).click();
   await page.getByRole('button', { name: 'Start teaching practice' }).click();
   const flight = page.getByTestId('mission-flight');
   await expect(flight).toHaveAttribute('data-loadout', JSON.stringify(saved.loadout));
@@ -99,7 +119,7 @@ test('equipped Ice Ring and twin cannon persist; guided completion unlocks perma
 
 test('Comet unlock reveals and assembled hull survives reload with every earned part', async ({ page }, testInfo) => {
   await seedPilot(page, 44);
-  await page.getByRole('button', { name: 'Play word mission' }).click();
+  await page.getByRole('button', { name: 'Play mission' }).click();
   await page.getByRole('button', { name: 'Start teaching practice' }).click();
   await page.locator('.modeled-pod').click();
   await expect(page.getByTestId('word-mission')).toHaveAttribute('data-phase', 'burst');

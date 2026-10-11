@@ -1,6 +1,6 @@
 # WordShip
 
-A family arcade learning game built with TypeScript, Phaser 4.2.1, React, and Vite. The current build implements **words-only missions**, Milestone 2 word scheduling, and permanent ship customization through the Comet hull from [the game design](Wordship_Game_Design.md). Parent playtesting and physical-device review remain necessary before expanding to other subjects.
+A family arcade learning game built with TypeScript, Phaser 4.2.1, React, and Vite. Milestone 2 is implemented and committed. The current Milestone 3 build adds **Words, Sounds, Math and mixed missions**, remaining ship parts/maps/powers, and separate learning evidence from [the game design](Wordship_Game_Design.md). Sounds requires actual parent-reviewed phoneme recordings; none are bundled. Parent playtesting and physical-device review are deferred at the parent's request.
 
 ## Run locally
 
@@ -20,7 +20,13 @@ Before the first mission:
 1. Hold **Parent area** for three seconds (mouse/touch, Space, or Enter).
 2. Under Controls and sound, preview the mission cues, check that they are clear, and save parent settings. Precision controls let a tap/click command capture; otherwise steer directly.
 3. Open each word, preview its recording, then approve its pronunciation. Starter files use Microsoft David Desktop and require your review. You can upload a whole-word recording instead, or choose a device voice and preview/approve new words with it. Remote voices require explicit consent.
-4. Return to the hangar and choose **Play word mission**, then Start. Every enabled word needs usable approved audio; the game lists missing approvals. New pasted words need the same review, without code changes.
+4. Return to the hangar and choose **Play mission**, then **Words** and Start. Every enabled word needs usable approved audio; the game lists missing approvals. New pasted words need the same review, without code changes.
+
+Choose **Math** to play visible addition/subtraction equations without requiring a voice. Parent settings select 0–10 (default) or 0–5 and either operation. All operands, results and choices remain in that range; zero is included. Help displays the correct result and an accurate ten-frame, marking the completion assisted. Ordered facts such as 3+4, 4+3 and 7−4 have separate histories.
+
+For **Sounds**, open Reviewed letter sounds in the parent area, upload a real phoneme clip under 5 MB, confirm all valid letters, preview, then approve. Proposed /m/, /s/, /t/, /p/, short a and short u begin disabled. Review stop consonants for an added vowel and vowels against the family's instruction/dialect. A selected device voice can speak neutral instructions but never replaces a phoneme clip. Mapping edits and replacement clips need renewed approval. New sound targets receive modeled teaching before independent questions; alternative valid letters for the same sound never appear as incorrect decoys. A single available sound remains teaching-only.
+
+**Mixed** uses short blocks with approximately 60% Words / 20% Sounds / 20% Math, switching only between resolved questions. Parent toggles and relative weights rescale enabled subjects; zero weight disables a subject. All-disabled configurations remain visibly blocked. Missing content produces a preflight message and an explicit option to continue with available subjects; the game never silently omits a requested subject. Mode selection saves for next time. Subject controls and separate first-pick/help/teaching counts live in the parent area.
 
 Use WASD, arrow keys, or relative touch drag to steer. Hold the ship in a pod for 200 ms to collect it. New words are first taught visibly; later questions speak the target and keep it out of the banner. Replay (`R`) repeats audio. Help models the answer and pauses active time. Pause (`Esc`) and Finish now are always available. A full power meter queues a burst during a question; Power, Shift, or right-click activates it during combat.
 
@@ -32,11 +38,13 @@ Missions default to **three minutes** of active play. A parent can select **1–
 
 The optional untimed flight check and original sound check remain available for testing controls and device audio. Nicknames, words, approvals, recordings, first attempts, assisted completions, and stars are saved locally in this browser. The seven starter words import once, with introduction dates assigned on first load.
 
-Your hangar and results show the next reward and lifetime Build Star progress. Unlocks are permanent and do not spend stars: **5** unlocks Sunrise paint and a gold engine trail; **12** the twin cannon; **20** Ice Ring; **30** swept wings and a star cockpit decal; **45** the Comet hull. Results reveal each threshold crossed in that mission, including guided practice. Mistakes, rescues, and finishing early keep every earned part.
+Your hangar and results show the next reward and lifetime Build Star progress. Unlocks are permanent and do not spend stars: **5** unlocks Sunrise paint and a gold engine trail; **12** the twin cannon; **20** Ice Ring; **30** swept wings and a star cockpit decal; **45** Comet; **60** Magma Station; **75** Prism beam; **100** Titan and large decorative exhaust. Results reveal each crossed threshold, including guided practice in every subject. Mistakes, rescues, and finishing early keep every earned part.
+
+Choose a **Burst ability** in Build your ship: Nova clears drones, Shield absorbs ordinary combat damage, Slow reduces world/pod approach equally, or Magnet attracts decorative scrap. Powers cost three charges and requests during questions queue until the next combat burst. Effects last six active seconds; paused/Help time does not consume them. Shield never suppresses incorrect-choice evidence or its shield cost. Scrap gives no stars, charge or learning credit. Magma uses furnace scenery and moving combat gates with a one-second warning; gates and beams disappear before unresolved questions. All hulls keep the same hitbox and steering.
 
 Use **Build your ship** to try hulls, wings, trails, paint, weapons, decals, and maps. **Preview engine + weapon** shows effects before equipping; **Equip ship** commits the whole outfit locally. Locked options show their required stars. The assembled ship appears in the hangar, untimed flight check, mission, and results. A mission keeps the outfit selected at launch; newly earned parts are available on returning home. Hulls share the same movement and collection hitbox. The twin cannon fires two streams only after a word is collected. Ice Ring has pixel crystals, blue aurora/ring scenery and gently curved combat drone paths, with ordinary steering and unchanged answer lanes.
 
-Existing saves need no schema upgrade. Unlock availability derives from committed lifetime stars; the optional outfit is stored with inventory in one transaction, preserving concurrent reward grants. Old saves keep their five-star gold trail until an outfit is chosen. Later Magma Station, Prism beam, and Titan assets remain Milestone 3 work; this builder does not advertise unfinished equipment.
+Unlock availability derives from committed lifetime stars; the optional outfit is stored with inventory in one transaction, preserving concurrent reward grants. Old saves keep their five-star gold trail until an outfit is chosen, and outfits without a burst ability default to Nova. Schema 4 adds sound metadata without resetting existing equipment or rewards.
 
 In the parent area, **Backups and manual transfer** exports a **word-list JSON** or **full backup ZIP**. JSON previews new words and conflicts, then merges with an explicit choice to keep existing dates/priorities/active settings or use those in the file. Existing IDs, creation dates, evidence, ship, and approvals are retained. Uploaded recordings travel only in full ZIP; newly imported device-voice words require pronunciation review.
 
@@ -56,7 +64,7 @@ The word scheduler combines age, parent priority, recent first-choice difficulty
 
 In the parent area, each word shows **New**, **Practicing**, or **Ready for review**, its weighting factors, sample size, help/teaching counts, last practice date, and review date. Readiness requires five correct in the last six eligible first choices across three missions and two profile-local days. Reviews follow 1, 3, 7, then repeating 14-day intervals. Only an independent correct first choice on a due review in a later mission advances the interval, at most once per mission. Early practice leaves the due date unchanged; a wrong due review returns the word to practice and requires fresh readiness evidence. Help, teaching, and unanswered prompts do not advance reviews. These rules guide practice frequency; they are not a mastery assessment.
 
-Review state is reconstructed from saved events, so existing schema-3 saves need no migration. Re-pasting or editing age/priority retains the event history and review date. Local calendar dates determine age and review boundaries, including daylight-saving changes.
+Review state is reconstructed from saved word events. Schema 4 adds a phonics store while preserving schema-3 profiles, words, evidence and stars; it seeds only disabled sound metadata. Full ZIP format v2 includes subject settings, sound mappings/clips and all subject histories; v1/schema-3 backups remain accepted and restore disabled starter sound metadata. Re-pasting or editing age/priority retains history and review dates. Local calendar dates determine age and review boundaries, including daylight-saving changes.
 
 ## Installed packages
 
@@ -82,7 +90,7 @@ npm run build
 npm run test:e2e
 ```
 
-`test:e2e` is the routine browser suite: it excludes voice/audio-focused tests tagged `@audio`. It currently runs 28 desktop/touch cases covering parent content and persistence, backup downloads/merge/restore, review evidence, answer integrity, Help evidence, concurrent missions, layout, controls, timing, and saved ship progression/customization. Some mixed workflow tests still play a short recording; routine verification is not completely silent and is not a full audio check.
+`test:e2e` is the routine browser suite: it excludes voice/audio-focused tests tagged `@audio`. It currently selects 36 desktop/touch cases covering subject setup and math, parent content/persistence, backups, review/Help evidence, answer integrity, concurrent missions, layout, controls, timing, progression/customization and queued powers. Some workflows still play short audio; routine verification is not completely silent and is not a full audio check.
 
 Run voice/audio checks when changing narration, speech speed, playback, pronunciation assets, voice consent, or audio interruption/ownership:
 
@@ -96,7 +104,7 @@ When a full regression is explicitly requested, such as before a key release:
 npm run test:e2e:full
 ```
 
-The audio suite currently has 22 cases; the full suite has all 50. No tests were removed. `npm test` retains all inexpensive unit tests, including audio safety. Use `-- --list` after any browser command to inspect its selection without launching browsers. New tests dedicated to voice or audio should carry `@audio`; gameplay/persistence checks should remain in the routine suite.
+The audio suite currently selects 24 cases; the full suite selects all 60. `npm test` retains all inexpensive unit tests, including audio safety. Use `-- --list` after any browser command to inspect selection without launching browsers. New tests dedicated to voice or audio should carry `@audio`; gameplay/persistence checks stay in the routine suite.
 
 On a fresh computer, install the test browser before `test:e2e`:
 
@@ -145,4 +153,4 @@ Each completed development round receives a descriptive local Git commit. **The 
 
 Mission ships, drones, and effects use original grid-drawn art, with animated exhaust and a scrolling Starfield. The optional flight check retains its simpler spike art. Audio files were synthesized locally with Microsoft David Desktop; they are not verified phonics clips or human recordings. Device speech still needs an audible real-device check. New or unreviewed words require pronunciation approval.
 
-Age/priority/evidence weighting, introductory coverage, older-word reservations, cooldowns, and review scheduling are implemented. The rest of Milestone 2 (progress rail, ship builder/unlocks, additional map/weapon, and content/full backups), phonics/math, and PWA cache remain deferred; cloud sync is outside v1. A small gold engine glow appears at five lifetime stars. Browser storage is local and can be cleared; pending failed writes require retry before closing. The canvas is not claimed to be fully screen-reader accessible. Physical phones, Safari, offline operation, and pronunciation quality still need manual review. See [implementation status](IMPLEMENTATION_STATUS.md) for actual test evidence.
+Milestone 2 implementation is complete. Milestone 3 code includes three subjects and remaining v1 equipment; the verified phoneme-content gate remains open until actual clips are supplied and reviewed. Optional CVC blending is deferred. Milestone 4 PWA/offline hardening and physical-device release verification remain next; cloud sync is outside v1. Browser storage is local and can be cleared; failed writes require retry before closing. The canvas is not claimed to be fully screen-reader accessible. Physical phones, Safari, offline operation, pronunciation, and parent/child playtesting need manual review. See [implementation status](IMPLEMENTATION_STATUS.md) for actual test evidence.

@@ -33,7 +33,7 @@ async function seed(page: Page, kind: 'recording' | 'tts') {
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction(['profiles', 'words', 'events'], 'readwrite');
       const profileRequest = tx.objectStore('profiles').get('local-player');
-      profileRequest.onsuccess = () => tx.objectStore('profiles').put({ ...profileRequest.result, precision: true, cuesReviewed: true, voiceURI: kind === 'tts' ? 'test-local' : '' });
+      profileRequest.onsuccess = () => tx.objectStore('profiles').put({ ...profileRequest.result, subjectMode: 'words', precision: true, cuesReviewed: true, voiceURI: kind === 'tts' ? 'test-local' : '' });
       const wordsRequest = tx.objectStore('words').getAll();
       wordsRequest.onsuccess = () => wordsRequest.result.forEach(word => {
         tx.objectStore('words').put({ ...word, active: kind === 'tts' || word.normalizedText === 'class',
@@ -50,7 +50,7 @@ async function seed(page: Page, kind: 'recording' | 'tts') {
     }); db.close();
   }, kind);
   await page.reload();
-  await page.getByRole('button', { name: 'Play word mission' }).click();
+  await page.getByRole('button', { name: 'Play mission' }).click();
 }
 
 test('parent review evidence, due weighting and date survive reload and priority edits', async ({ page }, testInfo) => {
@@ -111,7 +111,8 @@ test('parent review evidence, due weighting and date survive reload and priority
 test('parent hold, import deduplication, and recording review persist', async ({ page }, testInfo) => {
   await page.goto('/');
   await expect(page.getByText('Local save loaded', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Play word mission' }).click();
+  await page.getByRole('button', { name: 'Play mission' }).click();
+  await page.getByRole('button', { name: 'Words', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Start word mission', exact: true })).toBeDisabled();
   const hold = page.getByRole('button', { name: 'Parent area · hold 3 seconds' });
   await hold.click(); await expect(page.getByText('Words for the next adventure.')).not.toBeVisible();
@@ -140,7 +141,7 @@ test('parent hold, import deduplication, and recording review persist', async ({
   await page.screenshot({ path: testInfo.outputPath('parent-editor.png'), fullPage: true });
   await page.reload();
   expect((await readSave(page)).words.find(word => word.normalizedText === 'class').audioStatus).toBe('approved_recording');
-  await page.getByRole('button', { name: 'Play word mission' }).click();
+  await page.getByRole('button', { name: 'Play mission' }).click();
   await expect(page.getByText('2 minutes of active play.', { exact: false })).toBeVisible();
 });
 
@@ -240,7 +241,7 @@ test('mission lock rejects a second tab and releases after landing', async ({ pa
   await seed(page, 'recording'); await page.getByRole('button', { name: 'Start teaching practice' }).click();
   await expect(page.getByTestId('word-mission')).toHaveAttribute('data-phase', 'assist', { timeout: 10000 });
   const other = await page.context().newPage(); await other.goto('/');
-  await other.getByRole('button', { name: 'Play word mission' }).click();
+  await other.getByRole('button', { name: 'Play mission' }).click();
   await other.getByRole('button', { name: 'Start teaching practice' }).click();
   await expect(other.getByText('A mission is already running', { exact: false })).toBeVisible();
   await page.bringToFront(); await page.getByRole('button', { name: 'Finish now', exact: true }).first().click();
@@ -269,7 +270,7 @@ test('long words stay readable in stacked lanes', async ({ page }, testInfo) => 
       }; tx.oncomplete = () => resolve();
     }); db.close();
   });
-  await page.reload(); await page.getByRole('button', { name: 'Play word mission' }).click();
+  await page.reload(); await page.getByRole('button', { name: 'Play mission' }).click();
   await page.getByRole('button', { name: 'Start word mission', exact: true }).click();
   await expect(page.getByTestId('word-mission')).toHaveAttribute('data-phase', 'choice');
   const labels = page.getByTestId('answer-pod'); await expect(labels).toHaveCount(2);

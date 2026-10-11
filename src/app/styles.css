@@ -175,5 +175,22 @@ progress::-webkit-progress-value { background: #facb70; border-radius: 8px; }
 @keyframes preview-engine { to { height: 38px; } }
 .unlock-reveal { border: 1px solid #facb70; border-radius: 14px; padding: 18px; color: #ffe6a6; background: #372c2144; }
 .parent-form { border: 0; padding: 0; margin: 0; min-width: 0; }
+.subject-setting { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; }
+.subject-setting > label { min-width: 140px; }
+.subject-setting input[type=number] { width: 110px; display: block; }
+.evidence-table { overflow-x: auto; }
+.evidence-table table { width: 100%; border-collapse: collapse; text-align: left; }
+.evidence-table th, .evidence-table td { padding: 12px; border-bottom: 1px solid #35415f; }
+.math-support { position: absolute; top: 6%; left: 50%; transform: translateX(-50%); width: min(88%, 290px); border: 1px solid #facb70; border-radius: 12px; padding: 12px; background: #101e35; text-align: center; pointer-events: none; }
+.math-support strong { font-size: 24px; }
+.math-support > span { font-size: 13px; }
+.ten-frame { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; border: 1px solid #8094b1; padding: 6px; margin: 8px 0; }
+.ten-frame span { height: 22px; border: 1px solid #697d9b; border-radius: 50%; }
+.ten-frame span.filled { background: #facb70; }
+.weapon-preview.prism { width: 16px; height: 75px; left: 52px; background: #dac0ff; box-shadow: 0 0 12px #dac0ff; }
+.flare-engine .scout-engine { height: 55px; background: #95e7fc; }
+.builder-preview.flare-engine { height: 170px; }
+.magma-preview { background: radial-gradient(ellipse at 70% 20%, #b25e3d66, transparent 65%), #211626; }
+.magma-preview .planet { border-radius: 8%; background: repeating-linear-gradient(#81523e 0 16px, #e89850 16px 20px); }
 .import-preview { padding: 18px; margin: 16px 0; border: 1px solid #355856; border-radius: 12px; overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) { .weapon-preview, .scout-engine { animation: none !important; } }

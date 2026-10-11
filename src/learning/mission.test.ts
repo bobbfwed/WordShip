@@ -2,13 +2,14 @@ import { describe, expect, it } from 'vitest';
 import starter from '../../starter-content.json';
 import { newProfile, type Word } from '../storage/repository';
 import type { PracticeEvent, ProgressRepository, Session } from './records';
-import { CaptureDwell, WordMission, type SpeechMode } from './mission';
+import { CaptureDwell, WordMission, type SpeechMode, type MissionPlan } from './mission';
+import { subjectSettings } from './subjects';
 import { parseWords, seededRandom, shuffle, wordWeight } from './words';
 
 const words = starter.words.map(word => ({ ...word, priority: 'normal', introducedDate: '2026-10-10', createdAt: '2026-10-10T12:00:00Z' })) as Word[];
 const settle = async () => { for (let i = 0; i < 8; i++) await Promise.resolve(); };
 
-function setup(modeled = false, missionMinutes?: number, historyProfileId = 'local-player') {
+function setup(modeled = false, missionMinutes?: number, historyProfileId = 'local-player', plan?: MissionPlan) {
   let time = 0, total = 0, fail = false;
   const events: PracticeEvent[] = [], sessions: Session[] = [], grants = new Set<string>();
   const speech: { mode: SpeechMode; rate?: number }[] = [];
@@ -27,11 +28,58 @@ function setup(modeled = false, missionMinutes?: number, historyProfileId = 'loc
     deviceId: 'fixture', subject: 'words', phase: 'assist', choice: word.normalizedText,
     replayCount: 0, inputMode: 'precision', activeMs: 0 }));
   const mission = new WordMission(words, { ...newProfile(), missionMinutes }, repository,
-    { async play(_word, mode, rate) { speech.push({ mode, rate }); }, cancel() {} }, history, 0, '2026-10-10', 42, () => time);
+    { async play(_word, mode, rate) { speech.push({ mode, rate }); }, cancel() {} }, history, 0, '2026-10-10', 42, () => time, undefined, plan);
   return { mission, events, sessions, speech, fail: (value: boolean) => { fail = value; }, advance: async (delta: number) => { time += delta; mission.tick(); await settle(); } };
 }
 
 describe('word mission integrity', () => {
+  it('sound introductions are modeled and revisit as independent sound evidence after intervening sounds', async () => {
+    const phonics = starter.proposedPhonicsItems.slice(0, 3).map(sound => ({ id: sound.id, soundId: sound.soundId, parentLabel: sound.parentLabel,
+      allowedGraphemes: sound.allowedGraphemes, enabled: true, approved: true, audioRef: `clip-${sound.id}` }));
+    const { mission, advance, events } = setup(false, undefined, 'local-player', { subjects: ['phonics'], settings: subjectSettings(), phonics });
+    await mission.start(); await settle();
+    for (let i = 0; i < 3; i++) { expect(mission.snapshot()).toMatchObject({ subject: 'phonics', modeled: true, revealed: true, assisted: true }); await mission.capture(mission.snapshot().target!.id, 'precision'); await settle(); await advance(600); await advance(3000); }
+    expect(mission.snapshot()).toMatchObject({ subject: 'phonics', modeled: false, revealed: false, assisted: false }); expect(mission.snapshot().options).toHaveLength(2);
+    await mission.capture(mission.snapshot().target!.id, 'precision'); expect(events.map(event => event.outcome)).toEqual(['modeled_completion', 'modeled_completion', 'modeled_completion', 'independent_correct']);
+    expect(events.every(event => event.subject === 'phonics')).toBe(true);
+  });
+  it('switches subjects only after resolving the current question, never partway through it', async () => {
+    const { mission, advance, events } = setup(false, undefined, 'local-player', { subjects: ['words', 'math'], settings: subjectSettings(), phonics: [] });
+    await mission.start(); await settle(); const initial = mission.snapshot();
+    await advance(150000); expect(mission.snapshot().target!.id).toBe(initial.target!.id); expect(mission.snapshot().subject).toBe('words');
+    await mission.capture(initial.target!.id, 'precision'); await settle(); await advance(600); await advance(3000);
+    expect(mission.snapshot()).toMatchObject({ subject: 'math', phase: 'choice', revealed: false, modeled: false });
+    expect(mission.snapshot().instruction).toMatch(/^\d+ [−+] \d+ = \?$/);
+    await mission.capture(mission.snapshot().target!.id, 'precision'); expect(events.map(event => event.subject)).toEqual(['words', 'math']);
+  });
+  it('math Help retains the first mistake and pauses timing without inflating independent evidence', async () => {
+    const { mission, advance, events } = setup(false, undefined, 'local-player', { subjects: ['math'], settings: { ...subjectSettings(), mathMax: 5 }, phonics: [] });
+    await mission.start(); await settle(); mission.replay(); await settle(); expect(mission.snapshot().assisted).toBe(false);
+    const wrong = mission.snapshot().options.find(option => option.id !== mission.snapshot().target!.id)!;
+    await mission.capture(wrong.id, 'touch'); await settle(); mission.help(); await settle(); const before = mission.snapshot().activeMs;
+    await advance(15000); expect(mission.snapshot()).toMatchObject({ revealed: true, assisted: true, activeMs: before });
+    await mission.capture(mission.snapshot().target!.id, 'touch'); expect(events.map(event => [event.subject, event.outcome, event.firstChoice])).toEqual([['math', 'independent_incorrect', true], ['math', 'assisted_correct', false]]);
+    expect(mission.snapshot().stars).toBe(1);
+  });
+  it.each(['nova', 'shield', 'slow', 'magnet'] as const)('queues %s until choices are resolved, preserves answer pods and uses temporary active time', async ability => {
+    const { mission, advance, events } = setup(false, undefined, 'local-player', { subjects: ['math'], settings: subjectSettings(), phonics: [], ability });
+    await mission.start(); await settle();
+    for (let i = 0; i < 3; i++) { await mission.capture(mission.snapshot().target!.id, 'precision'); await settle(); await advance(600); await advance(3000); }
+    expect(mission.snapshot().power).toBe(3); const options = mission.snapshot().options;
+    mission.power(); expect(mission.snapshot()).toMatchObject({ queuedPower: true, effect: null, nova: 0, options });
+    const wrong = options.find(option => option.id !== mission.snapshot().target!.id)!;
+    await mission.capture(wrong.id, 'precision'); await settle(); expect(mission.snapshot().shields).toBe(2);
+    await mission.capture(mission.snapshot().target!.id, 'precision'); await settle(); await advance(600);
+    expect(mission.snapshot()).toMatchObject({ phase: 'burst', power: 0, queuedPower: false, effect: ability === 'nova' ? null : ability, nova: ability === 'nova' ? 1 : 0 });
+    const shields = mission.snapshot().shields; mission.combatHit(); expect(mission.snapshot().shields).toBe(ability === 'shield' ? shields : shields - 1);
+    await advance(3000); expect(mission.snapshot().phase).toBe('choice');
+    const beforeWrong = mission.snapshot().shields, newWrong = mission.snapshot().options.find(option => option.id !== mission.snapshot().target!.id)!;
+    await mission.capture(newWrong.id, 'precision'); await settle(); expect(mission.snapshot().shields).toBe(beforeWrong - 1);
+    expect(events.at(-1)).toMatchObject({ outcome: 'independent_incorrect', firstChoice: true, priorHelp: false });
+    mission.pause('background', true); await advance(10000); expect(mission.snapshot().effect).toBe(ability === 'nova' ? null : ability);
+    mission.pause('background', false); await advance(6000); expect(mission.snapshot().effect).toBeNull();
+    expect(events.filter(event => event.firstChoice && event.priorHelp)).toHaveLength(0); expect(mission.snapshot().stars).toBe(4);
+  });
   it('slows teaching, Replay, Help and corrections while keeping ordinary prompts and confirmations normal', async () => {
     const teaching = setup(true); await teaching.mission.start(); await settle();
     expect(teaching.speech.at(-1)).toEqual({ mode: 'model', rate: .75 });

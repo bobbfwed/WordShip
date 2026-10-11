@@ -5,6 +5,8 @@ import type { AudioAsset, Inventory, PracticeEvent, ProgressRepository, RewardGr
 import { localDate } from '../learning/dates';
 import { validateLoadout, type Loadout } from '../learning/progression';
 import type { SaveSnapshot } from './backups';
+import { validatePhonics, type PhonicsItem } from '../learning/challenges';
+import type { SubjectSettings, SubjectMode } from '../learning/subjects';
 export { localDate } from '../learning/dates';
 
 export type Profile = {
@@ -24,6 +26,8 @@ export type Profile = {
   effectsVolume?: number;
   musicVolume?: number;
   missionMinutes?: number;
+  subjects?: SubjectSettings;
+  subjectMode?: SubjectMode;
   pageSpeech?: Partial<Record<'hangar' | 'flight' | 'parent' | 'preflight' | 'mission' | 'results', boolean>>;
 };
 
@@ -40,6 +44,7 @@ interface WordShipDB extends DBSchema {
   inventory: { key: string; value: Inventory };
   sessions: { key: string; value: Session };
   audio: { key: string; value: AudioAsset };
+  phonics: { key: string; value: PhonicsItem };
 }
 
 export interface ProfileRepository {
@@ -62,7 +67,7 @@ export class IndexedDBProfileRepository implements ProfileRepository, ProgressRe
   constructor(private readonly name = 'wordship', private readonly now = () => new Date()) {}
 
   private db(): Promise<IDBPDatabase<WordShipDB>> {
-    this.database ??= openDB<WordShipDB>(this.name, 3, {
+    this.database ??= openDB<WordShipDB>(this.name, 4, {
       upgrade(db, previous, _version, transaction) {
         if (previous < 1) {
           db.createObjectStore('profiles', { keyPath: 'id' });
@@ -77,6 +82,11 @@ export class IndexedDBProfileRepository implements ProfileRepository, ProgressRe
           db.createObjectStore('audio', { keyPath: 'id' });
         }
         if (previous < 3) transaction.objectStore('events').createIndex('decision', ['profileId', 'sessionId', 'promptId', 'attemptIndex']);
+        if (previous < 4) {
+          const sounds = db.createObjectStore('phonics', { keyPath: 'id' });
+          for (const sound of starter.proposedPhonicsItems) sounds.add({ id: sound.id, soundId: sound.soundId,
+            parentLabel: sound.parentLabel, allowedGraphemes: sound.allowedGraphemes, enabled: false, audioRef: null, approved: false });
+        }
       },
       blocking: () => { void this.close(); this.database = undefined; },
     });
@@ -109,7 +119,7 @@ export class IndexedDBProfileRepository implements ProfileRepository, ProgressRe
     await tx.done;
   }
 
-  async updatePreferences(patch: Partial<Pick<Profile, 'voiceURI' | 'remoteVoiceConsent' | 'pageSpeech'>>): Promise<void> {
+  async updatePreferences(patch: Partial<Pick<Profile, 'voiceURI' | 'remoteVoiceConsent' | 'pageSpeech' | 'subjectMode'>>): Promise<void> {
     const db = await this.db();
     const tx = db.transaction('profiles', 'readwrite');
     const profile = await tx.store.get('local-player');
@@ -217,17 +227,46 @@ export class IndexedDBProfileRepository implements ProfileRepository, ProgressRe
 
   async audioAssets(): Promise<AudioAsset[]> { return (await this.db()).getAll('audio'); }
 
+  async phonicsItems(): Promise<PhonicsItem[]> { return (await this.db()).getAll('phonics'); }
+  async savePhonics(item: PhonicsItem): Promise<void> {
+    validatePhonics(item); const db = await this.db(), tx = db.transaction('phonics', 'readwrite'), current = await tx.store.get(item.id);
+    if (!current || item.soundId !== current.soundId || item.audioRef !== current.audioRef || item.approved && (!current.approved || JSON.stringify(item.allowedGraphemes) !== JSON.stringify(current.allowedGraphemes))) {
+      tx.abort(); await tx.done.catch(() => {}); throw new Error('Preview and approve sound mapping changes before enabling them.');
+    }
+    await tx.store.put(item); await tx.done;
+  }
+  async uploadSound(item: PhonicsItem, blob: Blob): Promise<void> {
+    validatePhonics({ ...item, enabled: false, approved: false });
+    if (blob.size < 12 || blob.size > 5 * 1024 * 1024 || !['audio/wav', 'audio/x-wav', 'audio/mpeg', 'audio/mp4', 'audio/ogg', 'audio/webm'].includes(blob.type)) throw new Error('Choose a sound recording under 5 MB.');
+    const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()))].map(value => value.toString(16).padStart(2, '0')).join('');
+    const db = await this.db(), tx = db.transaction(['phonics', 'audio'], 'readwrite');
+    const current = await tx.objectStore('phonics').get(item.id);
+    if (!current || current.soundId !== item.soundId) { tx.abort(); await tx.done.catch(() => {}); throw new Error('Reload the sound list.'); }
+    const id = crypto.randomUUID();
+    await tx.objectStore('audio').put({ id, wordId: item.id, blob, mimeType: blob.type, hash, transcript: item.soundId, approved: false });
+    await tx.objectStore('phonics').put({ ...current, allowedGraphemes: item.allowedGraphemes, audioRef: id, approved: false, enabled: false }); await tx.done;
+  }
+  async approveSound(item: PhonicsItem): Promise<void> {
+    validatePhonics({ ...item, enabled: false, approved: false });
+    const db = await this.db(), tx = db.transaction(['phonics', 'audio'], 'readwrite');
+    const current = await tx.objectStore('phonics').get(item.id), asset = current?.audioRef ? await tx.objectStore('audio').get(current.audioRef) : undefined;
+    if (!current || !asset || current.audioRef !== item.audioRef || asset.wordId !== item.id || asset.transcript !== current.soundId) { tx.abort(); await tx.done.catch(() => {}); throw new Error('Upload and preview a real phoneme recording first.'); }
+    const updated = { ...current, allowedGraphemes: item.allowedGraphemes, approved: true, enabled: true }; validatePhonics(updated);
+    await tx.objectStore('audio').put({ ...asset, approved: true }); await tx.objectStore('phonics').put(updated); await tx.done;
+  }
+
   async snapshot(): Promise<SaveSnapshot> {
     const db = await this.db();
-    const tx = db.transaction(['profiles', 'words', 'events', 'grants', 'sessions', 'inventory', 'audio'], 'readonly');
-    const [profile, words, events, grants, sessions, inventory, audio] = await Promise.all([
+    const tx = db.transaction(['profiles', 'words', 'events', 'grants', 'sessions', 'inventory', 'audio', 'phonics'], 'readonly');
+    const [profile, words, events, grants, sessions, inventory, audio, phonics] = await Promise.all([
       tx.objectStore('profiles').get('local-player'), tx.objectStore('words').getAll(),
       tx.objectStore('events').getAll(), tx.objectStore('grants').getAll(), tx.objectStore('sessions').getAll(),
       tx.objectStore('inventory').get('local-player'), tx.objectStore('audio').getAll(),
+      tx.objectStore('phonics').getAll(),
     ]);
     await tx.done;
     if (!profile) throw new Error('Load the profile before exporting a backup.');
-    return { profile, words, events, grants, sessions, audio,
+    return { profile, words, events, grants, sessions, audio, phonics,
       inventory: inventory ?? { profileId: profile.id, lifetimeStars: 0 } };
   }
 
@@ -252,9 +291,9 @@ export class IndexedDBProfileRepository implements ProfileRepository, ProgressRe
   // confirmation. All stores replace in one transaction or the old save survives.
   async replaceSnapshot(snapshot: SaveSnapshot): Promise<void> {
     const db = await this.db();
-    const tx = db.transaction(['profiles', 'words', 'events', 'grants', 'sessions', 'inventory', 'audio'], 'readwrite');
+    const tx = db.transaction(['profiles', 'words', 'events', 'grants', 'sessions', 'inventory', 'audio', 'phonics'], 'readwrite');
     try {
-      for (const name of ['profiles', 'words', 'events', 'grants', 'sessions', 'inventory', 'audio'] as const) await tx.objectStore(name).clear();
+      for (const name of ['profiles', 'words', 'events', 'grants', 'sessions', 'inventory', 'audio', 'phonics'] as const) await tx.objectStore(name).clear();
       await tx.objectStore('profiles').put(snapshot.profile);
       await tx.objectStore('inventory').put(snapshot.inventory);
       for (const word of snapshot.words) await tx.objectStore('words').add(word);
@@ -262,6 +301,7 @@ export class IndexedDBProfileRepository implements ProfileRepository, ProgressRe
       for (const grant of snapshot.grants) await tx.objectStore('grants').add(grant);
       for (const session of snapshot.sessions) await tx.objectStore('sessions').add(session);
       for (const asset of snapshot.audio) await tx.objectStore('audio').add(asset);
+      for (const sound of snapshot.phonics) await tx.objectStore('phonics').add(sound);
       await tx.done;
     } catch (error) { try { tx.abort(); } catch { /* already aborted by IndexedDB */ } await tx.done.catch(() => {}); throw error; }
   }

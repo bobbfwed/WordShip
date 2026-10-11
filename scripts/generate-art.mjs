@@ -75,8 +75,8 @@ for (const [name, rows] of Object.entries(sprites)) {
 // same pixel grid. All outfits share the same display size and flight hitbox.
 mkdirSync(`${directory}/ships`, { recursive: true });
 const outfits = [];
-for (const hull of ['scout', 'comet']) for (const wings of ['classic', 'swept'])
-for (const paint of ['silver', 'sunrise']) for (const decal of ['none', 'star']) for (const weapon of ['pulse', 'twin']) {
+for (const hull of ['scout', 'comet', 'titan']) for (const wings of ['classic', 'swept'])
+for (const paint of ['silver', 'sunrise']) for (const decal of ['none', 'star']) for (const weapon of ['pulse', 'twin', 'prism']) {
   const grid = Array.from({ length: 29 }, () => Array(32).fill('.'));
   for (let y = 0; y < 29; y++) for (let x = 0; x < 32; x++) {
     const center = x >= 12 && x <= 20;
@@ -97,6 +97,13 @@ for (const paint of ['silver', 'sunrise']) for (const decal of ['none', 'star'])
     if (y >= 6 && y <= 12) for (let x = 15; x <= 17; x++) grid[y][x] = y === 6 || y === 12 ? 't' : 'c';
     if (y >= 24) for (let x = 15; x <= 17; x++) grid[y][x] = 't';
   }
+  if (hull === 'titan') for (let y = 1; y < 28; y++) {
+    const half = y < 6 ? 3 : y < 23 ? 5 : 4;
+    for (let x = 16 - half; x <= 16 + half; x++) grid[y][x] = x === 16 - half || x === 16 + half ? 'o' : y % 6 === 0 ? 's' : x < 16 ? 'w' : 'b';
+    if (y >= 7 && y <= 12) for (let x = 14; x <= 18; x++) grid[y][x] = y === 7 || y === 12 ? 't' : 'c';
+    if (y >= 24) for (let x = 14; x <= 18; x++) grid[y][x] = 'g';
+  }
+  if (weapon === 'prism') for (let y = 0; y < 6; y++) for (let x = 14; x <= 18; x++) grid[y][x] = x === 16 ? 'c' : 'p';
   if (decal === 'star') for (const [x, y] of [[16, 14], [15, 15], [16, 15], [17, 15], [16, 16]]) grid[y][x] = 'g';
   if (weapon === 'twin') for (const x of [7, 24]) for (let y = 7; y < 15; y++) {
     grid[y][x] = y < 9 ? 'c' : 's'; grid[y][x + 1] = 'w';

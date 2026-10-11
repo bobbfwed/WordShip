@@ -9,9 +9,11 @@ import type { AudioAsset, PracticeEvent } from '../learning/records';
 import { IndexedDBProfileRepository, localDate, type Profile, type Word } from '../storage/repository';
 import { BackupPanel } from './BackupPanel';
 import { recentConfusions, totalReplays } from '../learning/confusions';
+import { SubjectSettingsPanel, SubjectEvidence, PhonicsPanel } from './SubjectPanel';
+import type { PhonicsItem } from '../learning/challenges';
 
 type Props = { repository: IndexedDBProfileRepository; profile: Profile; words: Word[]; assets: AudioAsset[];
-  events: PracticeEvent[]; voices: SpeechSynthesisVoice[]; onRefresh: () => Promise<void>; onBack: () => void };
+  sounds: PhonicsItem[]; events: PracticeEvent[]; voices: SpeechSynthesisVoice[]; onRefresh: () => Promise<void>; onBack: () => void };
 
 export function WordEditor(props: Props) {
   const [paste, setPaste] = useState('');
@@ -57,6 +59,9 @@ export function WordEditor(props: Props) {
     <fieldset className="parent-form" disabled={transferBusy}>
     <p>Changes apply to the next mission. Re-pasting a word keeps its age and practice history. Archive words instead of deleting their evidence.</p>
     <div className="parent-summary"><span>First picks: <strong>{firstChoices.filter(event => event.outcome === 'independent_correct').length} of {firstChoices.length}</strong></span><span>Completed with help: <strong>{profileEvents.filter(event => event.outcome === 'assisted_correct').length}</strong></span><span>Teaching completions: <strong>{profileEvents.filter(event => event.outcome === 'modeled_completion').length}</strong></span></div>
+    <SubjectEvidence events={profileEvents} sounds={props.sounds} />
+    <SubjectSettingsPanel profile={settings} onChange={setSettings} />
+    <PhonicsPanel key={restoreGeneration} sounds={props.sounds} assets={props.assets} repository={props.repository} preview={previewAudio} onRefresh={props.onRefresh} />
     <section className="parent-panel" aria-labelledby="paste-heading">
       <h2 id="paste-heading">Paste this week’s words</h2>
       <label className="field-label" htmlFor="word-paste">One word per line, or separate with commas, semicolons, or tabs.</label>
@@ -110,7 +115,7 @@ function WordRow(props: Props & { word: Word; previewAudio: AudioPreview }) {
   const voice = props.voices.find(entry => entry.voiceURI === props.profile.voiceURI);
   const bundle = starterRecordings.find(asset => asset.transcript === draft.normalizedText);
   const recording = recordingFor(draft, props.assets, false) ?? bundle?.path;
-  const events = props.events.filter(event => event.profileId === props.profile.id && event.contentId === draft.id);
+  const events = props.events.filter(event => event.profileId === props.profile.id && event.subject === 'words' && event.contentId === draft.id);
   const practice = summarizePractice(events, props.profile.timezone);
   const today = localDate(new Date(), props.profile.timezone);
   const factors = weightFactors(draft, today, practice);

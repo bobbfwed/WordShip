@@ -44,7 +44,7 @@ async function reviewedWords(page: Page, precision = true) {
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction(['words', 'events', 'profiles'], 'readwrite');
       const profile = tx.objectStore('profiles').get('local-player');
-      profile.onsuccess = () => tx.objectStore('profiles').put({ ...profile.result, precision, cuesReviewed: false });
+      profile.onsuccess = () => tx.objectStore('profiles').put({ ...profile.result, subjectMode: 'words', precision, cuesReviewed: false });
       const request = tx.objectStore('words').getAll();
       request.onsuccess = () => request.result.forEach(word => {
         tx.objectStore('words').put({ ...word, active: ['class', 'black'].includes(word.normalizedText),
@@ -81,10 +81,10 @@ test('titles, hover and focus reading use the chosen voice; page switches persis
   await expect.poll(async () => (await savedProfile(page)).pageSpeech.hangar).toBe(false);
   await page.reload();
   await expect(page.getByRole('button', { name: 'Page speech: Off' })).toBeVisible();
-  await page.getByRole('button', { name: 'Play word mission' }).focus();
+  await page.getByRole('button', { name: 'Play mission' }).focus();
   await page.waitForTimeout(550);
   expect(await spoken(page)).toEqual([]);
-  await page.getByRole('button', { name: 'Play word mission' }).click();
+  await page.getByRole('button', { name: 'Play mission' }).click();
   await expect.poll(async () => (await spoken(page)).some(entry => entry.text === 'Ready to collect?')).toBe(true);
   await page.getByRole('button', { name: 'Page speech: On', exact: true }).click();
   await expect.poll(async () => (await savedProfile(page)).pageSpeech.preflight).toBe(false);
@@ -106,7 +106,7 @@ test('Replay slows speech without revealing the answer; Help and correction slow
   await page.getByLabel('Device voice', { exact: true }).selectOption('local-b');
   await expect.poll(async () => (await savedProfile(page)).voiceURI).toBe('local-b');
   await reviewedWords(page);
-  await page.getByRole('button', { name: 'Play word mission' }).click();
+  await page.getByRole('button', { name: 'Play mission' }).click();
   await page.getByRole('button', { name: 'Start word mission', exact: true }).click();
   const mission = page.getByTestId('word-mission');
   await expect(mission).toHaveAttribute('data-phase', 'choice');
@@ -154,7 +154,7 @@ test('global voice overrides reviewed recordings and page speech off leaves game
   await page.getByLabel('Device voice', { exact: true }).selectOption('local-b');
   await expect.poll(async () => (await savedProfile(page)).voiceURI).toBe('local-b');
   await reviewedWords(page);
-  await page.getByRole('button', { name: 'Play word mission' }).click();
+  await page.getByRole('button', { name: 'Play mission' }).click();
   await expect(page.getByRole('button', { name: 'Start word mission', exact: true })).toBeEnabled();
   await page.getByRole('button', { name: 'Start word mission', exact: true }).click();
   const mission = page.getByTestId('word-mission');
@@ -184,7 +184,7 @@ test('hearing a hovered or focused pod pauses play and records help without high
   await page.getByLabel('Device voice', { exact: true }).selectOption('local-b');
   await expect.poll(async () => (await savedProfile(page)).voiceURI).toBe('local-b');
   await reviewedWords(page);
-  await page.getByRole('button', { name: 'Play word mission' }).click();
+  await page.getByRole('button', { name: 'Play mission' }).click();
   await page.getByRole('button', { name: 'Start word mission', exact: true }).click();
   await expect(page.getByTestId('word-mission')).toHaveAttribute('data-phase', 'choice');
   const target = (await spoken(page)).reverse().find(entry => entry.text.startsWith('Find '))!.text.replace(/^Find /, '').replace(/\.$/, '');
@@ -215,13 +215,13 @@ test('selected remote voice requires consent for both page reading and game prom
   await page.getByRole('button', { name: 'Hear title', exact: true }).click();
   await expect(page.getByText('This voice needs remote speech consent in the hangar.', { exact: true })).toBeVisible();
   expect((await spoken(page)).some(entry => entry.voice === 'remote')).toBe(false);
-  await page.getByRole('button', { name: 'Play word mission' }).click();
+  await page.getByRole('button', { name: 'Play mission' }).click();
   await expect(page.getByRole('button', { name: 'Start word mission', exact: true })).toBeDisabled();
   await page.getByRole('button', { name: 'Back to hangar', exact: true }).click();
   await page.getByLabel('Allow a remote device voice to process preview text and game narration.').check();
   await expect.poll(async () => (await savedProfile(page)).remoteVoiceConsent).toBe(true);
   await expect.poll(async () => (await spoken(page)).some(entry => entry.voice === 'remote')).toBe(true);
-  await page.getByRole('button', { name: 'Play word mission' }).click();
+  await page.getByRole('button', { name: 'Play mission' }).click();
   await page.getByRole('button', { name: 'Start word mission', exact: true }).click();
   await expect(page.getByTestId('word-mission')).toHaveAttribute('data-phase', 'choice');
   expect((await spoken(page)).reverse().find(entry => entry.text.startsWith('Find '))!.voice).toBe('remote');
@@ -232,7 +232,7 @@ test('free-steering pods can be read without changing mouse flight controls', { 
   await page.getByLabel('Device voice', { exact: true }).selectOption('local-b');
   await expect.poll(async () => (await savedProfile(page)).voiceURI).toBe('local-b');
   await reviewedWords(page, false);
-  await page.getByRole('button', { name: 'Play word mission' }).click();
+  await page.getByRole('button', { name: 'Play mission' }).click();
   await page.getByRole('button', { name: 'Start word mission', exact: true }).click();
   await expect(page.getByTestId('word-mission')).toHaveAttribute('data-phase', 'choice');
   const pod = page.getByTestId('answer-pod').first();
@@ -248,7 +248,7 @@ test('hover reading waits for a required word prompt to finish', { tag: '@audio'
   await page.getByLabel('Device voice', { exact: true }).selectOption('local-b');
   await expect.poll(async () => (await savedProfile(page)).voiceURI).toBe('local-b');
   await reviewedWords(page);
-  await page.getByRole('button', { name: 'Play word mission' }).click();
+  await page.getByRole('button', { name: 'Play mission' }).click();
   await page.evaluate(() => { (window as unknown as { speechDelay: number }).speechDelay = 1200; });
   await page.getByRole('button', { name: 'Start word mission', exact: true }).click();
   await expect.poll(async () => (await spoken(page)).some(entry => entry.text.startsWith('Find '))).toBe(true);

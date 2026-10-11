@@ -1,0 +1,56 @@
+import { describe, expect, it } from 'vitest';
+import starter from '../../starter-content.json';
+import { mathFacts, mathChallenge, soundChallenge, validatePhonics, type PhonicsItem } from './challenges';
+import { selectedSubjects, subjectAt, subjectBlocks, subjectSettings } from './subjects';
+import { seededRandom } from './words';
+
+export const soundFixtures: PhonicsItem[] = starter.proposedPhonicsItems.map(item => ({ id: item.id, soundId: item.soundId,
+  parentLabel: item.parentLabel, allowedGraphemes: item.allowedGraphemes, enabled: true, approved: true, audioRef: `clip-${item.id}` }));
+describe('subject challenges', () => {
+  it.each([5, 10] as const)('generates the entire bounded ordered domain including zero at max %i', max => {
+    for (const operation of ['addition', 'subtraction'] as const) {
+      const facts = mathFacts(max, operation); expect(facts).toHaveLength((max + 1) * (max + 2) / 2);
+      expect(new Set(facts.map(fact => fact.id)).size).toBe(facts.length);
+      for (const fact of facts) { expect(fact.answer).toBe(operation === 'addition' ? fact.a + fact.b : fact.a - fact.b); expect(fact.answer).toBeGreaterThanOrEqual(0); expect(fact.answer).toBeLessThanOrEqual(max); }
+      expect(facts.some(fact => fact.a === 0 && fact.b === 0)).toBe(true);
+    }
+    const settings = { ...subjectSettings(), mathMax: max }, random = seededRandom(412);
+    let previous: string | undefined; const seen = new Set<string>();
+    for (let i = 0; i < 3000; i++) { const challenge = mathChallenge(settings, random, previous); expect(challenge.target.id).not.toBe(previous); previous = challenge.target.id; seen.add(previous);
+      expect(challenge.options).toHaveLength(2); expect(new Set(challenge.options.map(option => option.displayText)).size).toBe(2);
+      expect(challenge.options.filter(option => Number(option.displayText) === challenge.target.fact.answer)).toHaveLength(1);
+      expect(challenge.options.every(option => Number(option.displayText) >= 0 && Number(option.displayText) <= max)).toBe(true);
+      expect(challenge.instruction.endsWith('= ?')).toBe(true);
+    }
+    expect(seen.size).toBe(mathFacts(max, 'addition').length * 2);
+  });
+  it('keeps ordered facts separate while linking their fact family and honors operation toggles', () => {
+    const sum = mathFacts(10, 'addition').find(fact => fact.a === 3 && fact.b === 4)!, reverse = mathFacts(10, 'addition').find(fact => fact.a === 4 && fact.b === 3)!, subtract = mathFacts(10, 'subtraction').find(fact => fact.a === 7 && fact.b === 4)!;
+    expect(new Set([sum.id, reverse.id, subtract.id]).size).toBe(3); expect(sum.familyId).toBe(reverse.familyId); expect(sum.familyId).toBe(subtract.familyId);
+    const settings = { ...subjectSettings(), addition: false }; expect(mathChallenge(settings, seededRandom(1)).target.fact.operation).toBe('subtraction');
+    expect(() => mathChallenge({ ...settings, subtraction: false }, seededRandom(1))).toThrow('Enable');
+  });
+  it('never offers two valid graphemes for the same sound, including split equivalent mappings', () => {
+    const k = { ...soundFixtures[0], id: 'k', soundId: 'k', allowedGraphemes: ['c', 'k'] };
+    const alias = { ...k, id: 'alias', allowedGraphemes: ['ck'] };
+    const other = { ...soundFixtures[1], allowedGraphemes: ['ck', 's'] };
+    const random = seededRandom(1);
+    for (let i = 0; i < 200; i++) { const task = soundChallenge(k, [k, alias, other], random, false); expect(task.modeled).toBe(false); expect(task.options.map(option => option.displayText).filter(text => ['c', 'k', 'ck'].includes(text))).toHaveLength(1); expect(task.options.some(option => option.displayText === 's')).toBe(true); }
+    expect(soundChallenge(k, [k, alias], random, false).modeled).toBe(true);
+  });
+  it('rejects invalid sound metadata and unavailable audio without inventing a sound', () => {
+    for (const patch of [{ allowedGraphemes: [] }, { allowedGraphemes: ['c', 'c'] }, { allowedGraphemes: ['C'] }, { allowedGraphemes: 'm' }, { audioRef: null }, { approved: false }]) expect(() => validatePhonics({ ...soundFixtures[0], ...patch } as PhonicsItem)).toThrow();
+    expect(() => soundChallenge({ ...soundFixtures[0], enabled: false }, soundFixtures, seededRandom(1), false)).toThrow('enabled');
+  });
+});
+describe('subject blocks', () => {
+  it('uses 60/20/20 short blocks and rescales enabled subjects; zero weight never spawns', () => {
+    const settings = subjectSettings(); expect(subjectBlocks(['words', 'phonics', 'math'], settings, 180000)).toEqual([
+      { subject: 'words', startMs: 0, endMs: 54000 }, { subject: 'phonics', startMs: 54000, endMs: 90000 }, { subject: 'words', startMs: 90000, endMs: 144000 }, { subject: 'math', startMs: 144000, endMs: 180000 }]);
+    settings.enabled.phonics = false; settings.weights.math = 0;
+    const enabled = selectedSubjects('mixed', settings); expect(enabled).toEqual(['words']);
+    expect(subjectAt(enabled, settings, 60000, 59999)).toBe('words');
+    expect(selectedSubjects('phonics', settings)).toEqual([]); settings.enabled.words = false;
+    expect(() => subjectAt(selectedSubjects('mixed', settings), settings, 60000, 0)).toThrow('at least one');
+  });
+});

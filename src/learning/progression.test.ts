@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { earnedRewards, equipment, nextReward, resolveLoadout, validateLoadout, type LoadoutSlot } from './progression';
 
 describe('permanent ship progression', () => {
-  it.each([[4, 5], [11, 12], [19, 20], [29, 30], [44, 45]])('reveals the reward at %i -> %i exactly once', (before, after) => {
+  it.each([[4, 5], [11, 12], [19, 20], [29, 30], [44, 45], [59, 60], [74, 75], [99, 100]])('reveals the reward at %i -> %i exactly once', (before, after) => {
     expect(nextReward(before)?.stars).toBe(after);
     expect(earnedRewards(before, after)).toHaveLength(1);
     expect(earnedRewards(after, after)).toEqual([]);
@@ -10,8 +10,9 @@ describe('permanent ship progression', () => {
   });
   it('handles several crossed thresholds and a completed collection without spending stars', () => {
     expect(earnedRewards(4, 45).map(reward => reward.stars)).toEqual([5, 12, 20, 30, 45]);
-    expect(nextReward(45)).toBeUndefined();
-    expect(earnedRewards(45, 100)).toEqual([]); // Later-release assets are not promised by this slice.
+    expect(nextReward(45)?.stars).toBe(60);
+    expect(earnedRewards(45, 100).map(reward => reward.stars)).toEqual([60, 75, 100]);
+    expect(nextReward(100)).toBeUndefined();
   });
   it('rejects every locked slot, accepts it at its threshold, and leaves other slots unchanged', () => {
     for (const slot of Object.keys(equipment) as LoadoutSlot[]) for (const item of equipment[slot]) {
