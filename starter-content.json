@@ -1,31 +1,226 @@
-# Wordship - Codex design handoff
-
-This package contains the design for a family educational arcade game, not a playable application.
-
-## Contents
-
-- `WORDSHIP_DESIGN.md`: authoritative product, gameplay, learning, technical, and testing specification.
-- `CODEX_START_HERE.md`: a copyable implementation instruction and critical constraints.
-- `starter-content.json`: seven deduplicated homework words, provisional sound content requiring approval/audio, and math bounds.
-- `default-config.json`: explicit starting tuning values, subject timing, scheduler weights, and progression thresholds.
-- `references/`: three earlier generated mockups from the conversation, for appearance/layout inspiration only.
-
-## Recommended first step
-
-Place this folder in the Codex working project and begin with `CODEX_START_HERE.md`. Implement the platform spike and words-only vertical slice before adding the other subjects. The complete first release includes words, phonics, and math; sentence reading and spelling are later modules.
-
-## Key decisions
-
-TypeScript + Phaser 4.2.1; web/PWA delivery; four-minute active missions; 1990s pixel-art gameplay with modern readable menus; permanent customizable ships/weapons; independent local saves with manual backup; parent-pasted weekly words with editable age and priority.
-
-## What is not included
-
-No game source code, compiled app, audio recordings, production sprite sheets, hosting account, native package, or working cloud service is included. The JSON files specify intended data and defaults; they are not executable gameplay. The generated mockups contain illustrative words, counters, colors, and future-mode concepts that must not be copied as educational rules or as the child's real progress.
-
-## Reference images
-
-`pixel-arcade-mobile-concept.png` best illustrates the pixel-art direction, but shows deferred spelling/math concepts rather than an implemented screen. `parent-dashboard-concept.png` illustrates parent content management. `desktop-layout-concept.png` illustrates a central portrait field with side space; its density and printed word lists are inappropriate for independent-question gameplay. Follow the correction notes in the main design.
-
-## Validation scope
-
-The handoff was checked for valid JSON, the seven-word deduplicated seed, consistent four-minute subject timings, bounded arithmetic facts, referenced file existence, and package integrity. No application/device tests could be performed because implementation has not begun. Package checks are not evidence that gameplay, learning outcomes, audio, or browser compatibility has been validated.
+{
+  "schemaVersion": 1,
+  "packId": "wordship-homework-starter-v1",
+  "locale": "en-US",
+  "status": "Design seed data; audio assets are not supplied in this handoff.",
+  "importPolicy": {
+    "assignMissingIntroductionDatesOnFirstImport": true,
+    "preserveExistingIntroductionDates": true,
+    "preserveExistingPracticeHistory": true,
+    "deduplicateByNormalizedText": true,
+    "autoGeneratePhonicsMappings": false
+  },
+  "words": [
+    {
+      "id": "seed-word-en-us-class",
+      "normalizedText": "class",
+      "displayText": "class",
+      "introducedDate": null,
+      "priority": "normal",
+      "active": true,
+      "source": "parent-supplied sample list",
+      "tags": [
+        "starter-homework"
+      ],
+      "audioRef": null,
+      "audioStatus": "needs_preview_or_approved_clip",
+      "pronunciationOverride": null,
+      "phonicsMetadataRef": null
+    },
+    {
+      "id": "seed-word-en-us-black",
+      "normalizedText": "black",
+      "displayText": "black",
+      "introducedDate": null,
+      "priority": "normal",
+      "active": true,
+      "source": "parent-supplied sample list",
+      "tags": [
+        "starter-homework"
+      ],
+      "audioRef": null,
+      "audioStatus": "needs_preview_or_approved_clip",
+      "pronunciationOverride": null,
+      "phonicsMetadataRef": null
+    },
+    {
+      "id": "seed-word-en-us-plug",
+      "normalizedText": "plug",
+      "displayText": "plug",
+      "introducedDate": null,
+      "priority": "normal",
+      "active": true,
+      "source": "parent-supplied sample list",
+      "tags": [
+        "starter-homework"
+      ],
+      "audioRef": null,
+      "audioStatus": "needs_preview_or_approved_clip",
+      "pronunciationOverride": null,
+      "phonicsMetadataRef": null
+    },
+    {
+      "id": "seed-word-en-us-what",
+      "normalizedText": "what",
+      "displayText": "what",
+      "introducedDate": null,
+      "priority": "normal",
+      "active": true,
+      "source": "parent-supplied sample list",
+      "tags": [
+        "starter-homework"
+      ],
+      "audioRef": null,
+      "audioStatus": "needs_preview_or_approved_clip",
+      "pronunciationOverride": null,
+      "phonicsMetadataRef": null
+    },
+    {
+      "id": "seed-word-en-us-put",
+      "normalizedText": "put",
+      "displayText": "put",
+      "introducedDate": null,
+      "priority": "normal",
+      "active": true,
+      "source": "parent-supplied sample list",
+      "tags": [
+        "starter-homework"
+      ],
+      "audioRef": null,
+      "audioStatus": "needs_preview_or_approved_clip",
+      "pronunciationOverride": null,
+      "phonicsMetadataRef": null
+    },
+    {
+      "id": "seed-word-en-us-rug",
+      "normalizedText": "rug",
+      "displayText": "rug",
+      "introducedDate": null,
+      "priority": "normal",
+      "active": true,
+      "source": "parent-supplied sample list",
+      "tags": [
+        "starter-homework"
+      ],
+      "audioRef": null,
+      "audioStatus": "needs_preview_or_approved_clip",
+      "pronunciationOverride": null,
+      "phonicsMetadataRef": null
+    },
+    {
+      "id": "seed-word-en-us-kids",
+      "normalizedText": "kids",
+      "displayText": "kids",
+      "introducedDate": null,
+      "priority": "normal",
+      "active": true,
+      "source": "parent-supplied sample list",
+      "tags": [
+        "starter-homework"
+      ],
+      "audioRef": null,
+      "audioStatus": "needs_preview_or_approved_clip",
+      "pronunciationOverride": null,
+      "phonicsMetadataRef": null
+    }
+  ],
+  "proposedPhonicsItems": [
+    {
+      "id": "seed-sound-en-us-m",
+      "taskKind": "sound_to_grapheme",
+      "soundId": "m",
+      "parentLabel": "/m/",
+      "allowedGraphemes": [
+        "m"
+      ],
+      "locale": "en-US",
+      "enabled": false,
+      "enableAfterParentReview": true,
+      "approvedAudioRef": null,
+      "audioStatus": "verified_recording_required"
+    },
+    {
+      "id": "seed-sound-en-us-s",
+      "taskKind": "sound_to_grapheme",
+      "soundId": "s",
+      "parentLabel": "/s/",
+      "allowedGraphemes": [
+        "s"
+      ],
+      "locale": "en-US",
+      "enabled": false,
+      "enableAfterParentReview": true,
+      "approvedAudioRef": null,
+      "audioStatus": "verified_recording_required"
+    },
+    {
+      "id": "seed-sound-en-us-t",
+      "taskKind": "sound_to_grapheme",
+      "soundId": "t",
+      "parentLabel": "/t/",
+      "allowedGraphemes": [
+        "t"
+      ],
+      "locale": "en-US",
+      "enabled": false,
+      "enableAfterParentReview": true,
+      "approvedAudioRef": null,
+      "audioStatus": "verified_recording_required"
+    },
+    {
+      "id": "seed-sound-en-us-p",
+      "taskKind": "sound_to_grapheme",
+      "soundId": "p",
+      "parentLabel": "/p/",
+      "allowedGraphemes": [
+        "p"
+      ],
+      "locale": "en-US",
+      "enabled": false,
+      "enableAfterParentReview": true,
+      "approvedAudioRef": null,
+      "audioStatus": "verified_recording_required"
+    },
+    {
+      "id": "seed-sound-en-us-short-a",
+      "taskKind": "sound_to_grapheme",
+      "soundId": "short-a",
+      "parentLabel": "short a",
+      "allowedGraphemes": [
+        "a"
+      ],
+      "locale": "en-US",
+      "enabled": false,
+      "enableAfterParentReview": true,
+      "approvedAudioRef": null,
+      "audioStatus": "verified_recording_required"
+    },
+    {
+      "id": "seed-sound-en-us-short-u",
+      "taskKind": "sound_to_grapheme",
+      "soundId": "short-u",
+      "parentLabel": "short u",
+      "allowedGraphemes": [
+        "u"
+      ],
+      "locale": "en-US",
+      "enabled": false,
+      "enableAfterParentReview": true,
+      "approvedAudioRef": null,
+      "audioStatus": "verified_recording_required"
+    }
+  ],
+  "math": {
+    "operations": [
+      "addition",
+      "subtraction"
+    ],
+    "operandMin": 0,
+    "operandMax": 10,
+    "resultMin": 0,
+    "resultMax": 10,
+    "allowNegativeResults": false,
+    "additionWeight": 0.5,
+    "subtractionWeight": 0.5
+  }
+}

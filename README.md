@@ -1,143 +1,37 @@
-{
-  "schemaVersion": 1,
-  "purpose": "Proposed implementation defaults, not executable game code.",
-  "engine": {
-    "name": "phaser",
-    "version": "4.2.1",
-    "language": "TypeScript"
-  },
-  "mission": {
-    "activeDurationMs": 240000,
-    "clockPausedDuring": [
-      "explicit_pause",
-      "help",
-      "background",
-      "audio_recovery",
-      "loading"
-    ],
-    "subjectWeights": {
-      "words": 0.6,
-      "phonics": 0.2,
-      "math": 0.2
-    },
-    "plannedBlocks": [
-      {
-        "startMs": 0,
-        "endMs": 72000,
-        "subject": "words"
-      },
-      {
-        "startMs": 72000,
-        "endMs": 120000,
-        "subject": "phonics"
-      },
-      {
-        "startMs": 120000,
-        "endMs": 192000,
-        "subject": "words"
-      },
-      {
-        "startMs": 192000,
-        "endMs": 240000,
-        "subject": "math"
-      }
-    ],
-    "switchOnlyBetweenQuestions": true,
-    "missingContentAction": "show_preflight_choice_do_not_silently_disable"
-  },
-  "display": {
-    "logicalWidth": 720,
-    "logicalHeight": 1280,
-    "minimumAnswerFontCssPx": 24,
-    "minimumTouchTargetCssPx": 44,
-    "initialChoices": 2,
-    "maxChoices": 3,
-    "pixelArtSprites": true,
-    "pixelatedLearningText": false
-  },
-  "gameplay": {
-    "captureDwellMs": 200,
-    "maxShields": 3,
-    "maxQuestionDamage": 1,
-    "combatDamageCooldownMs": 1500,
-    "offerSupportAfterMs": 8000,
-    "combatBurstMs": 3000,
-    "autoFire": true,
-    "missionRestartOnZeroHealth": false,
-    "unresolvedAnswerPodsWeaponImmune": true,
-    "magnetAffectsAnswers": false,
-    "powerMeterMax": 3,
-    "powerPerCompletedPracticeCycle": 1,
-    "powerUseCost": 3,
-    "powerDuringQuestion": "queue_for_next_burst",
-    "retainPermanentRewardsAfterMistakeOrQuit": true
-  },
-  "scheduling": {
-    "recentDaysExclusive": 7,
-    "intermediateDaysExclusive": 21,
-    "recencyWeights": [
-      6,
-      3,
-      1
-    ],
-    "priorityWeights": {
-      "rare": 0.35,
-      "normal": 1.0,
-      "focus": 3.0,
-      "paused": 0.0
-    },
-    "needWeights": {
-      "recentWrong": 2.0,
-      "sparseEvidence": 1.5,
-      "reviewNotDue": 0.5,
-      "default": 1.0
-    },
-    "dueReviewMultiplier": 2.0,
-    "reserveOlderEveryNWordTargets": 5,
-    "olderMinimumAgeDays": 7,
-    "distinctTargetCooldown": 2,
-    "readyForReview": {
-      "minimumCorrect": 5,
-      "lastNFirstChoices": 6,
-      "minimumMissions": 3,
-      "minimumLocalDays": 2
-    },
-    "reviewIntervalsDays": [
-      1,
-      3,
-      7,
-      14
-    ]
-  },
-  "progression": {
-    "starsPerPlayerCompletedPrompt": 1,
-    "starsForPassiveTimeOrCombat": 0,
-    "spendableCurrency": false,
-    "unlockThresholds": [
-      0,
-      5,
-      12,
-      20,
-      30,
-      45,
-      60,
-      75,
-      100
-    ]
-  },
-  "audio": {
-    "preferredLocale": "en-US",
-    "preferApprovedRecordings": true,
-    "allowGenericTtsForPhonemes": false,
-    "remoteTtsRequiresParentConsent": true,
-    "replayCountsAsAnswerRevealingHelp": false,
-    "narrationOverlapAllowed": false
-  },
-  "save": {
-    "backend": "indexeddb",
-    "cloudSync": false,
-    "contentExportFormat": "json",
-    "fullBackupFormat": "zip",
-    "fullRestoreDefault": "replace_after_parent_confirmation"
-  }
-}
+# Wordship - Codex design handoff
+
+This package contains the design for a family educational arcade game, not a playable application.
+
+## Handoff status
+
+The imported files had mismatched names. Their original contents have been preserved and moved to the matching Markdown, JSON, and `references/` paths. Both JSON files now parse correctly and the seven starter words are present.
+
+**The full `WORDSHIP_DESIGN.md` specification was not supplied.** The original file with that name contained the starter JSON. Until the specification is restored, use `CODEX_START_HERE.md` and the supplied defaults for development setup and platform checks; do not claim that the full gameplay acceptance criteria have been implemented or validated.
+
+## Contents
+
+- `WORDSHIP_DESIGN.md`: authoritative product, gameplay, learning, technical, and testing specification.
+- `CODEX_START_HERE.md`: a copyable implementation instruction and critical constraints.
+- `starter-content.json`: seven deduplicated homework words, provisional sound content requiring approval/audio, and math bounds.
+- `default-config.json`: explicit starting tuning values, subject timing, scheduler weights, and progression thresholds.
+- `references/`: three earlier generated mockups from the conversation, for appearance/layout inspiration only.
+
+## Recommended first step
+
+Place this folder in the Codex working project and begin with `CODEX_START_HERE.md`. Implement the platform spike and words-only vertical slice before adding the other subjects. The complete first release includes words, phonics, and math; sentence reading and spelling are later modules.
+
+## Key decisions
+
+TypeScript + Phaser 4.2.1; web/PWA delivery; four-minute active missions; 1990s pixel-art gameplay with modern readable menus; permanent customizable ships/weapons; independent local saves with manual backup; parent-pasted weekly words with editable age and priority.
+
+## What is not included
+
+No game source code, compiled app, audio recordings, production sprite sheets, hosting account, native package, or working cloud service is included. The JSON files specify intended data and defaults; they are not executable gameplay. The generated mockups contain illustrative words, counters, colors, and future-mode concepts that must not be copied as educational rules or as the child's real progress.
+
+## Reference images
+
+`pixel-arcade-mobile-concept.png` best illustrates the pixel-art direction, but shows deferred spelling/math concepts rather than an implemented screen. `parent-dashboard-concept.png` illustrates parent content management. `desktop-layout-concept.png` illustrates a central portrait field with side space; its density and printed word lists are inappropriate for independent-question gameplay. Follow the correction notes in the main design.
+
+## Validation scope
+
+The handoff was checked for valid JSON, the seven-word deduplicated seed, consistent four-minute subject timings, bounded arithmetic facts, referenced file existence, and package integrity. No application/device tests could be performed because implementation has not begun. Package checks are not evidence that gameplay, learning outcomes, audio, or browser compatibility has been validated.
