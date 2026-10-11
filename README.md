@@ -6,11 +6,11 @@ This package contains the design for a family educational arcade game, not a pla
 
 The imported files had mismatched names. Their original contents have been preserved and moved to the matching Markdown, JSON, and `references/` paths. Both JSON files now parse correctly and the seven starter words are present.
 
-**The full `WORDSHIP_DESIGN.md` specification was not supplied.** The original file with that name contained the starter JSON. Until the specification is restored, use `CODEX_START_HERE.md` and the supplied defaults for development setup and platform checks; do not claim that the full gameplay acceptance criteria have been implemented or validated.
+The original `WORDSHIP_DESIGN.md` contained starter JSON. The user subsequently supplied the full specification as **`Wordship_Game_Design.md`**; that document is now the implementation authority. Start with its Milestone 0 and then its words-only Milestone 1.
 
 ## Contents
 
-- `WORDSHIP_DESIGN.md`: authoritative product, gameplay, learning, technical, and testing specification.
+- `Wordship_Game_Design.md`: authoritative product, gameplay, learning, technical, and testing specification.
 - `CODEX_START_HERE.md`: a copyable implementation instruction and critical constraints.
 - `starter-content.json`: seven deduplicated homework words, provisional sound content requiring approval/audio, and math bounds.
 - `default-config.json`: explicit starting tuning values, subject timing, scheduler weights, and progression thresholds.

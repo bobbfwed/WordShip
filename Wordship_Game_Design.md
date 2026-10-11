@@ -1,0 +1,843 @@
+# Wordship: Arcade Learning
+## Game design and Codex implementation specification
+
+Version: 1.0 | Prepared: October 10, 2026 | Status: Design handoff, not an implemented game
+
+**Product promise:** Fly a satisfying 1990s-style arcade spaceship, collect the answer you hear, blast through a spectacular reward wave, and visibly build a better-looking ship by practicing.
+
+This specification is the implementation authority. Reference images are mood boards only. Numeric tuning values are initial design hypotheses, not validated educational prescriptions. Do not claim that this game treats a condition or that in-game performance proves reading mastery.
+
+## 1. Decisions and boundaries
+
+### 1.1 User-confirmed requirements
+
+| Area | Decision |
+| --- | --- |
+| Player | A six-year-old who likes Minecraft and is comfortable with WASD, a mouse, and mobile games. |
+| First game's appearance | 1990s pixel-art ships, enemies, maps, and effects; modern, readable menus. |
+| Mission length | Four minutes of active mission time. Pauses, explicit help breaks, loading, and menus are outside that clock. |
+| Content | Parent can paste weekly words and inspect/edit their age and encounter frequency. New words should appear more often. |
+| Subjects | Start with two or three; blend by default, allow individual selection and disabling. |
+| Rewards | Permanent, visible achievements; new ships, weapons, and customizable ship parts. |
+| Maps | Different environments with distinct visual challenges; no substantial story. |
+| Platforms | PC, iOS, Android. |
+| Save behavior | Independent progress per browser/device initially; support future sync architecturally, but do not implement it in v1. |
+| Sound | Clear friendly narrator, replay, separate volumes, and appropriate phonics audio. |
+
+### 1.2 Defaults chosen to complete the design
+
+Implement **three subjects** in the first complete release: word recognition, basic letter-sound phonics, and addition/subtraction within 0-10. Implement a words-only vertical slice first, not all three simultaneously.
+
+Use a forgiving shield/rescue system with no mission restart, no loss of earned parts, no streak reset, and no speed-based learning score. These are design defaults based on the user's priorities; the user did not explicitly choose a traditional failure rule.
+
+Default subject allocation is approximately **60% words / 20% phonics / 20% math**, delivered in short blocks rather than changing subjects every answer. Default effects are energetic after a choice and quieter while reading. Start with one local child profile and a simple parent area.
+
+### 1.3 Explicitly outside v1
+
+Sentence missions, spelling bosses, cloud accounts/sync, native app-store packages, multiplayer, leaderboards, voice grading, generative AI during play, subscriptions, ads, loot boxes, purchase currency, daily streaks, a substantial story, a general-purpose level editor, and a second game genre.
+
+Preserve extension points for these learning modes, but do not build speculative screens or backend services. Sentence reading and spelling are described in Section 17 as future extensions, not unfinished v1 requirements.
+
+## 2. Technology decision
+
+### 2.1 Selected stack
+
+- **Language:** TypeScript with strict checking.
+- **Game engine:** Phaser **4.2.1**, pinned exactly for the initial implementation.
+- **Build:** Vite.
+- **Menus and parent interface:** React, HTML, and CSS; no per-frame gameplay state in React.
+- **Delivery:** Browser-first Progressive Web App (PWA), served over HTTPS.
+- **Data:** IndexedDB for local profile, content, events, and imported audio blobs.
+- **Offline:** Versioned service-worker caching for the shell, art, and approved audio assets.
+- **Tests:** Vitest for pure logic; Playwright for browser workflows; manual testing on actual iOS and Android devices.
+- **Backend:** None in v1. No required paid API or provider key.
+
+Phaser's official stable download page identified 4.2.1, released July 9, 2026, when checked for this design. Use the matching v4 API documentation and a tested compatible starter; do not mix a Phaser 3 tutorial's renderer internals with v4 code. Pin resolved dependencies and commit the lockfile. If the implementation environment cannot obtain the pinned version, report the exact blocker rather than silently substituting another major version. [S1]
+
+This choice prioritizes one web-first codebase and a low-friction URL launch over native app-store delivery. A later Capacitor wrapper is possible, but packaging, native SDK setup, store review, and testing would remain separate work. [S2]
+
+### 2.2 Platform contract
+
+The supported release target is desktop Chrome/Edge, Safari on iPhone/iPad, and Chrome on Android, with current device/browser versions recorded in the test report. Home-screen installation is an enhancement, not a requirement to play. Do not require fullscreen or a successful orientation-lock request.
+
+Use HTTPS for deployed PWA functionality. Development can use the appropriate localhost setup; opening the built HTML with `file://` is not the supported launch path. Cache installation must complete before claiming that the app is offline-ready. Service workers enable this caching, but do not by themselves guarantee that every asset or voice works offline. [S3]
+
+### 2.3 Reality checks
+
+Browser speech voices vary by device and can be local or remote. A browser TTS utterance is not a downloadable audio file; do not represent it as a cached recording. The Web Speech API's `localService` flag is useful capability information, not a substitute for an airplane-mode test. [S4]
+
+Browser storage is not a permanent backup. User clearing, quota pressure, or eviction can remove data. Request persistence where available, handle failures, and offer a portable full backup. [S5]
+
+No game, audio pack, production sprite sheet, or platform compatibility test is delivered with this document. Codex must implement and verify them.
+
+## 3. The learning and play contract
+
+The design separates **recognition/learning**, **motor control**, and **rewards**. It must never equate a collision, a missed object, or an unanswered question with definitive evidence that the child cannot read.
+
+Reading practice should include letter-sound connections and decoding, not exclusively repeated whole-word matching. Foundational reading guidance also includes connected-text practice; this first release supplements, rather than replaces, reading sentences/books with an adult. [S6]
+
+Five non-negotiable rules:
+
+1. Before a choice, answer correctness must not be detectable from color, sprite, motion, position, audio, particles, collision behavior, or weapon interaction.
+2. Large action rewards happen after an answer is resolved; the reading area stays legible during a choice.
+3. Help, correction, and unassisted first choices are recorded differently. A revealed answer is not independent success.
+4. Previously earned items are permanent. Rescues, mistakes, and quitting do not take them away.
+5. The parent sees practice evidence, not a diagnostic score or an unqualified "mastered" label.
+
+## 4. Player journey and four-minute mission
+
+### 4.1 First launch
+
+First launch offers a large Play button, a brief audio check, and an optional nickname. Do not require an account, date of birth, reading test, or email. A 30-45 second optional flight tutorial is outside the mission timer and teaches moving, collecting one demonstrated pod, replaying speech, and pausing.
+
+The parent can accept the seven supplied sample words, preview their voices, and enable the starter phonics pack after its audio is available. Audio-dependent subjects without a working voice/asset must not silently produce silent questions.
+
+### 4.2 Normal daily loop
+
+`Hangar -> choose map and subject mix -> four-minute mission -> earned-parts reveal -> customize ship -> Done or Play again`
+
+The hangar shows the actual assembled ship prominently. One persistent construction rail shows the next visible part and its progress. Show one primary Play button; place parent controls behind a deliberate three-second hold or parent-set PIN. That gate is an accidental-access barrier, not a security boundary.
+
+### 4.3 Default subject schedule
+
+Plan these blocks against the active mission clock:
+
+| Planned interval | Subject |
+| --- | --- |
+| 0-72 seconds | Words |
+| 72-120 seconds | Phonics |
+| 120-192 seconds | Words |
+| 192-240 seconds | Math |
+
+Switch only between questions. A question that crosses a planned boundary remains the same question; the next one uses the subject appropriate to the current clock. The allocation is a target, not a promise of an exact number of questions or exposures.
+
+A small icon change and brief spoken cue announce a subject switch. Never leave old answer pods alive when changing a subject or spoken target.
+
+The pre-mission screen provides Mixed, Words, Sounds, and Math. An advanced panel toggles subjects and adjusts proportions. Disabling subjects renormalizes the remaining weights and rebuilds the block schedule. A single enabled subject occupies all four minutes. Never silently re-enable a disabled subject; prevent launch when all are disabled.
+
+If an enabled subject has no valid content or audio, show that before launch and offer to continue with the available enabled subjects. Do not make that choice silently.
+
+### 4.4 Time and stopping rules
+
+The 240-second mission clock uses monotonic elapsed time, not frame counts or the system calendar. It advances during normal prompts, choices, feedback, and combat. It stops during explicit pause/help breaks, backgrounding, interrupted audio recovery, and loading. Thus elapsed wall-clock play can exceed four minutes.
+
+At 240 seconds, stop spawning and scoring. Finish any already-playing short spoken clip, clear unresolved pods without damage, mark unresolved questions `mission_end_unanswered`, and play a short landing transition outside the clock. Never require a final correct answer to exit. A prompt interrupted by landing is not scored wrong.
+
+Pause exposes Resume and Finish now. Finish now preserves earned parts and resolved-practice rewards; there is no abandonment penalty. No automatic next mission and no countdown urging another round. The normal result screen emphasizes the new part, offers Done prominently, and keeps accuracy in the parent area.
+
+## 5. Core arcade mechanics
+
+### 5.1 The repeating cycle
+
+`Announce -> answer pods descend -> choose -> short feedback -> powered combat burst -> next question`
+
+The background continuously scrolls during ordinary play. Pods descend in stable lanes. The ship is animated throughout. The game should feel alive, but only one educational target is active at a time.
+
+Typical initial cycle: about 1-2 seconds of speech, a variable choice period, and 2-4 seconds of rewarding combat. These are tuning ranges, not answer deadlines. Aim initially for roughly 10-18 resolved questions per mission, but never add pressure or skip correction to achieve that count.
+
+### 5.2 Prompt and choice state
+
+For a word-recognition challenge, speak `Find black.` The screen shows a speaker icon and `Listen and collect`, **not** the printed word `black`. Two choices are the initial learning default; three are available after successful unassisted choices or by parent setting. Use no more than three in v1.
+
+The answer pods use the same visual treatment and approach speed, with readable horizontal text. They can pulse gently but must not rotate their labels, cross lanes, overlap, or reverse unexpectedly. Color variety is allowed only when sampled independently of correctness and reshuffled across presentations.
+
+During a choice, ordinary weapon shots and all abilities ignore **every** answer pod. There are no answer-colored shields, special correct-word glows, pre-choice targeting reticles, magnetic selection, differentiated hit sparks, or collision sounds that leak the answer.
+
+Default movement is free steering within the lower play region. Slow answer pods reach a stable collection row and hover rather than falling out of reach. After approximately eight seconds without a choice, reduce scene motion and offer Replay or Help, without speaking over the current clip. No automatic wrong answer or increasing damage occurs because the child takes time.
+
+### 5.3 Collection and movement errors
+
+A capture commits after the ship's collection field overlaps a pod's capture region for 200 milliseconds. Render a neutral capture ring on whichever pod is being approached; it does not reveal correctness. This brief dwell reduces glancing-contact errors while retaining collect-by-flying gameplay. All input modes use the same dwell rule.
+
+A parent-selectable Precision control preset allows direct tap/click on a pod to command capture, useful for separating reading choice from steering. It is available for accessibility, not required in the default shooter experience.
+
+Record the input mode, help state, collision source, and timing. Label the result as a game selection. Do not infer a clinical motor/reading explanation from the event. A clearly scripted demo, automatic assist, mission end, or user-requested skip cannot count as an independent correct response.
+
+### 5.4 Correct collection
+
+On the first correct collection or a guided retry:
+
+- Say the word or answer clearly once; use restrained praise and no overlapping chatter.
+- Close the educational question so it can be scored/rewarded only once.
+- Award one Build Star for a player-completed practice cycle, whether independent or guided.
+- Add one unit to the temporary power meter and restore one shield point, capped at three.
+- Strip labels from uncollected answer pods and convert them into obvious scrap drones.
+- Release a short combat burst with upgraded shots, enemy formations, pixel explosions, and pickups.
+
+The answer has already been selected before a laser can destroy the former decoys. This preserves the requested distant shooting and explosive payoff without allowing the weapon to solve the next question.
+
+### 5.5 Incorrect collection
+
+A first wrong collection subtracts **one shield point at most for that question**, causes a small recoil/spark, and briefly freezes harmful motion. Say `Let's try that one again`, then replay the target. Avoid a loud failure buzzer, insulting labels, a red full-screen flash, or a long lecture.
+
+Keep the same target for a supportive retry; reshuffle the remaining options so location is not the lesson. On a second wrong choice or Help, model the answer with a highlight and spoken word/sound, then let the child complete the capture. All subsequent outcomes for this question remain assisted/retry outcomes, even if the eventual selection is correct.
+
+Automatic removal of an incorrect choice is already assistance. Do not call the subsequent choice independent. Assisted completion can earn the same one Build Star; it cannot erase the original first-attempt record or advance the independent-review status.
+
+### 5.6 Health and rescue
+
+Start with three shield points. Default maps do not inflict additional environmental damage while a question is active. During combat bursts, hitting an obstacle can remove one point with at least 1.5 seconds of invulnerability between hits.
+
+At zero, a rescue drone restores shields after a short protected animation. Preserve all earned currency and all permanent parts. Cancel damaging entities and guarantee a safe restart position. A rescue does not replace or score an unresolved learning question; return to it with support.
+
+There is no Game Over screen in v1. Optional traditional arcade lives are a future mode, not an incomplete release feature.
+
+### 5.7 Weapons and temporary powers
+
+| Item | Behavior | Answer safety |
+| --- | --- | --- |
+| Pulse blaster | Starter upward shots; auto-fire by default. | Ignores every unresolved answer pod. |
+| Twin cannon | Two parallel streams in the burst phase. | No answer-specific target logic. |
+| Prism beam | Short beam across a combat lane with dramatic pixel sparks. | Disabled against all unresolved pods. |
+| Shield bubble | Absorbs ordinary combat damage. | Still records an incorrect word selection; cannot create learning credit. |
+| Slow field | Reduces world/pod approach speed. | Does not change relative pod behavior or correctness. |
+| Pickup magnet | Attracts scrap and power pickups only. | Never attracts words, letters, or answer numbers. |
+| Nova burst | Clears non-educational enemies after an answer is resolved. | Cannot remove or reveal choices. |
+
+The temporary power meter has three segments. Each player-completed practice cycle adds one, capped at three. Pressing Power at full charge spends all three for the equipped burst ability (Nova initially). An activation requested during a question is visibly queued for the next combat burst; it cannot clear choices. The ordinary post-answer burst lasts three seconds initially, independent of whether the meter is full.
+
+The first vertical slice implements the pulse blaster, shield, and powered burst. Add the other weapons/powers in the progression milestone. Keep weapon power separate from learning difficulty. A wider beam should not unlock harder words automatically.
+
+## 6. Subject implementation
+
+### 6.1 Word recognition
+
+Normalize the supplied list to seven unique lowercase entries:
+
+```text
+class
+black
+plug
+what
+put
+rug
+kids
+```
+
+`black` was provided twice. Treat it as one content item, not double weight. Preserve an optional display-case override, but use lowercase by default.
+
+Use these as the first active homework list. Do not silently replace them with easier words or import the long words pictured in earlier concept art.
+
+Suggested starter distractor pairs, always drawn from enabled approved content:
+
+| Spoken target | Example options |
+| --- | --- |
+| black | black, rug |
+| plug | plug, kids |
+| what | what, class |
+| put | put, black |
+| rug | rug, what |
+
+Do not use `plug` versus `rug`, or `put` versus `plug`, as the first trial for a new word. Similar distractors can be introduced after easier, independent successes. Avoid always using an obviously longer/shorter decoy; shape-only strategies should not consistently work.
+
+New words get a brief teach pass before their first independent test: show the word, play it, optionally highlight parent-approved sound chunks, and let the player capture it. That event is `modeled`, not independent. Revisit it after intervening targets.
+
+A normal heard-word matching task measures performance on that recognition activity. It does not prove that the child can read that word aloud or use it in connected text.
+
+### 6.2 Phonics
+
+Start with **hear a sound -> select a printed letter**, not whole-word sound-category riddles. A provisional starter sound set is `/m/`, `/s/`, `/t/`, `/p/`, short `a`, and short `u`; the parent can enable/disable each to match instruction. These are proposed starting content, not a claim that the child has already learned them.
+
+Example: play a clean `/m/` sound and present `m`, `s`, and `t`. Do not display the answer letter in the prompt. Use neutral letter cards rather than pictures that name the answer for him.
+
+Every phonics item requires a verified spoken-sound asset or an approved recording. Do not pass strings such as `/m/`, `mmm`, or a letter name to generic TTS and assume they produce the intended phoneme. Stop consonants must be professionally/parent reviewed to avoid teaching an added vowel. Sounds must match the family's instructional dialect.
+
+The content validator must know which graphemes are valid for a sound. Do not ask for one correct `/k/` answer while presenting both `c` and `k` as if only one is valid. Similarly, single-letter sounds, letter names, and multi-letter graphemes are distinct tasks.
+
+Add supported CVC blending only after enabling a reviewed mapping and sound assets. For example, `rug` can have an approved three-sound blend. Do not derive phonics eligibility from word length alone. The supplied list also contains consonant clusters and less elementary spelling-sound relationships. In particular, the `u` in `put` has the vowel shown in Cambridge's pronunciation, not the short-u sound in `rug`; it must not enter a generic short-u drill. [S7]
+
+Blending is optional within the v1 phonics content pack. If that pack is absent, letter-sound missions remain sufficient for the v1 subject. Do not auto-generate letter-to-sound mappings for arbitrary pasted words.
+
+### 6.3 Math
+
+Default mathematical domain:
+
+```text
+Addition:    a,b are integers in [0,10], and 0 <= a+b <= 10.
+Subtraction: a,b are integers in [0,10], and 0 <= a-b <= 10.
+```
+
+Thus `6 + 4` is allowed, `8 + 7` is not, and `3 - 5` is not. Include meaningful practice with zero. Balance addition and subtraction by a configurable 50/50 target; sample valid fact pools rather than rejection-looping indefinitely. Keep the learning history for `3+4`, `4+3`, and `7-4` separate, although a fact-family ID may link them.
+
+Show `4 + 3 = ?`, optionally speak it, and descend two or three unique numeric options containing exactly one `7`. Use bounded nearby distractors, not negative values or values above ten. Do not display the computed answer before the choice.
+
+Help can open a ten-frame, a number line, or counting objects with a small addition/removal animation. A representation that makes the answer visible sets `assisted=true`; it is still worthwhile practice, but not independent mental arithmetic.
+
+Start with the full 0-10 domain available and a parent option to restrict to 0-5. Do not silently raise the number range based on flying performance. Later patterns such as missing addends and comparisons are out of v1.
+
+### 6.4 Difficulty adaptation
+
+Maintain three separate settings:
+
+- Educational challenge: taught/untaught content, distractor similarity, and approved phonics patterns.
+- Reading support: two versus three choices, modeled example, hint availability, and audio replay.
+- Arcade demand: ship speed, obstacle density, visual intensity, and burst-phase enemy movement.
+
+After repeated struggle, offer or apply more reading support without making the ship feel worse. Adjust between questions, not halfway through one. Never introduce an untaught phonics pattern just because the player has been good at dodging.
+
+Repeating the spoken prompt alone is not an answer-revealing hint. Track replay count separately. Do not reward response speed or penalize requests to hear the word again.
+
+## 7. Controls and responsive layout
+
+### 7.1 PC
+
+WASD or arrow keys steer. Normalize diagonal movement. Mouse clicks operate menus and optional precision capture. Auto-fire is on initially; an optional manual-fire setting uses left mouse or Space for ordinary shots. Shift or right mouse activates an earned combat power. `R` replays the prompt and `Esc` pauses.
+
+Keyboard capture only applies while the game has focus. A parent typing `class` in the word editor must not move a hidden ship. Right-click suppression is restricted to the game surface. Use relative pointer movement for mouse-steering mode; no mandatory pointer lock.
+
+### 7.2 Touch
+
+One-finger relative drag steers, with a configurable offset that keeps the ship visible above the finger. Pointer capture and `touch-action` rules prevent scrolling the page during steering. Auto-fire avoids requiring a second finger. Large Replay, Power, and Pause controls stay outside the principal collection area.
+
+Use an actual minimum 44 CSS-pixel interactive target, not merely 44 logical canvas units. A touch intended for Pause or Replay must not also steer/select. Pointer cancellation, focus loss, and device interruption pause safely.
+
+### 7.3 Layout
+
+Use a logical **720 x 1280 portrait playfield**. On phones it fits the viewport and safe areas. On desktop/tablets it remains a stable central portrait play area, with optional decorative side panels. Side panels may show the equipped ship, next unlock, and map; they must not show the current answer or word list during an independent question.
+
+Use sharp pixel-art textures for sprites, but render words, letters, numbers, and menus with readable non-pixel type. Target at least 24 CSS pixels for answer text at the actual device scale. Reduce from three choices to two for longer words or small viewports rather than truncating, wrapping a single word, or shrinking it unreadably.
+
+Example phone structure:
+
+```text
++--------------------------------+
+| shields     flight progress  |||
+| [speaker] Listen and collect   |
+|--------------------------------|
+|                                |
+|  [ black ] [ rug ] [ kids ]     |
+|      slow, stable approach      |
+|                                |
+|         collection row         |
+|              ship              |
+|                                |
+| [Replay]   drag area   [Power]  |
++--------------------------------+
+```
+
+The sample words above illustrate choices, not correct-answer styling. The actual target is audible only in recognition mode.
+
+### 7.4 Accessibility and sensory settings
+
+Separate Narration, Effects, and Music volume. Support energetic and reduced-effects presets, with separate screen-shake control. No strobe effects or full-screen rapid flashes. Set screen shake off by default while reading; even the energetic preset reserves large effects for resolved-answer combat.
+
+Honor reduced-motion preferences on first setup while allowing a parent override. Preserve legibility and clear pod outlines independently of color. Provide visible control labels, DOM keyboard focus, a printable controls/help view, and a usable precision preset. Do not claim the fast-action canvas is fully screen-reader accessible.
+
+Game-state changes and menus should be semantically announced where appropriate, but do not accidentally announce the correct answer through accessible labels during an independent question. Equivalent answer access and help still need deliberate testing with assistive technology.
+
+## 8. Permanent progression and customization
+
+### 8.1 What is earned
+
+**Build Stars** accumulate permanently from completed practice cycles. One unique question can grant at most one Build Star, regardless of retries, crashes, or duplicated callbacks. Guided completion is rewarded; automatic capture without player participation is not.
+
+Unanswered prompts and passive time do not grant stars, but never remove existing stars. Combat kills and scrap create satisfying temporary effects and power, not extra learning credit. This prevents progress from being farmed entirely by shooting while ignoring words.
+
+Unlocks use lifetime Build Star thresholds, not a spendable economy. The child does not have to choose between buying a part and saving for another. Thresholds are initial tuning, to be adjusted after observing actual missions.
+
+| Lifetime stars | Visible reward |
+| --- | --- |
+| 0 | Scout hull, pulse blaster, Starfield map. |
+| 5 | First paint palette and engine trail. |
+| 12 | Twin cannon appearance/behavior. |
+| 20 | Ice Ring map. |
+| 30 | Second wing set and cockpit decal. |
+| 45 | Comet hull. |
+| 60 | Magma Station map. |
+| 75 | Prism beam. |
+| 100 | Titan hull and large decorative exhaust. |
+
+Tune the first visible customization to happen in the first completed ordinary mission. Do not promise a specific unlock time until playtesting confirms how many questions fit comfortably.
+
+### 8.2 The ship builder
+
+The hangar offers a small, understandable set of slots: hull, wings, engine trail, paint, and weapon. Pieces snap together visibly; preview engine and weapon effects before equipping. This is inspired by the player's interest in building, not a Minecraft clone or a full freeform construction system.
+
+Ship silhouettes can vary, but keep their gameplay hitbox and movement capabilities equivalent initially. New equipment should look and feel different without making older ships unusable or changing answer correctness. Keep a clear visual separation between permanent loadout and temporary in-mission power.
+
+### 8.3 Maps
+
+| Map | Appearance | Distinct play flavor |
+| --- | --- | --- |
+| Starfield | Navy space, neon planet edges, small asteroid silhouettes. | Straight enemy formations and generous empty space. |
+| Ice Ring | Pixel crystals, blue-white aurora, broken ice arcs. | Gentle curved drone paths during combat; no slippery controls. |
+| Magma Station | Orange furnace glows, industrial tiles, rising ember particles. | Clearly telegraphed moving gates in combat bursts; no screen-obscuring heat haze. |
+
+Map palettes and ambient motion must never alter answer readability or encode which answer is correct. The actual challenge pods retain predictable lane behavior on every map. First release does not require boss encounters.
+
+## 9. Parent content management
+
+### 9.1 Paste workflow
+
+`Parent area -> Words -> Paste -> Preview -> Add`
+
+Accept one word per line, with comma/semicolon/tab-separated input as a convenience. Trim whitespace, normalize English case for matching, remove duplicates, and show what will be added versus already present. Do not treat repeated pasted entries as extra probability.
+
+The initial importer supports single English word tokens, including internal apostrophes/hyphens, up to 12 characters. Longer tokens get a visible explanation and are not silently truncated. Multiword sentences go to a later dedicated module, not into the word tokenizer. Reject markup/control characters and render accepted text as text, never HTML.
+
+An existing word remains the same content ID, original introduction date, and history. Offer an explicit `Focus this week` action; do not silently reset its age or erase progress when pasted again. Parent edits occur outside active missions or are queued until the next mission.
+
+### 9.2 Word list columns and editing
+
+Show Word, Introduced date, Age, Practice priority, Current relative frequency, Practice state, Last practiced, and Audio status. A details drawer shows first-choice outcomes, assisted completions, replays, and recent confusions.
+
+Editable fields:
+
+- Introduced date, without changing the immutable creation timestamp.
+- Priority: Rare, Normal, Focus, or Paused.
+- Active/inactive state, tags, and an optional display spelling/case override.
+- Audio preview/override and parent-approved phonics metadata.
+
+Show dates and age in the profile's configured timezone. Age cannot become negative; warn about future dates. Editing the date changes recency weighting, not historical events. Archive rather than destroy items with history. Unarchiving retains their ID and evidence.
+
+If the spelling itself changes semantically, create a replacement content ID and retire the old item; do not transfer recognition history for `plug` to `plum`.
+
+### 9.3 Frequency is not an item rarity color
+
+Use `Practice priority` or `Appear more often` in the parent UI. Do not put rarity colors on answer pods. A Focus word should be encountered more often, not be recognizable as the correct answer from a bright special frame.
+
+The dashboard should explain the current weighting, e.g., `New this week x6; focus x3; recent difficulty x2`. Relative weight is not a guaranteed share of an individual mission because review reservations and recent-repeat limits also apply.
+
+### 9.4 Other parent controls
+
+Offer subject toggles/weights, math range and operation toggles, enabled phonics patterns, default support preset, audio volumes, effects, and backup/restore. Save immediately with a visible confirmation and surface storage failures without discarding the unsaved form.
+
+Keep progress reports descriptive: `First picks: 6 of 8`, `Completed with help: 2`, `Needs more practice`, `Ready for spaced review`. Do not present a child-facing grade or a definitive reading age.
+
+## 10. Word scheduling and spaced review
+
+### 10.1 Select targets, not merely background words
+
+The scheduler controls how often a word is the **spoken target requiring an answer**. Seeing it only as a distractor does not count as target practice, successful recognition, or a review. Keep distractor exposures separately if useful.
+
+Use explicit, deterministic functions with injected time and seeded randomness for tests. Do not put scheduler logic in the render loop.
+
+### 10.2 Initial weighting formula
+
+For each active, unpaused, audio-eligible word:
+
+```text
+ageDays = max(0, profile-local calendar days since introducedDate)
+
+recency = 6 when ageDays < 7
+          3 when 7 <= ageDays < 21
+          1 otherwise
+
+priority = 0.35 for Rare
+           1.00 for Normal
+           3.00 for Focus
+           0.00 for Paused
+
+need = 2.00 if at least one of the last three eligible first choices was wrong
+       1.50 otherwise, if there are fewer than two eligible first choices
+       0.50 otherwise, if ready-for-review and not yet due
+       1.00 otherwise
+
+reviewDue = 2.00 if an established review date is due
+            1.00 otherwise
+
+weight = recency * priority * need * reviewDue
+```
+
+These factors are configurable product heuristics, not an evidence-based optimal prescription. With otherwise equal factors, a word added this week starts at six times the sampling weight of a word introduced at least 21 days ago. The UI must not claim that it will appear exactly six times in every mission.
+
+A wrong moving-game selection can increase practice frequency without being labeled a proven reading error. This factor helps decide what to practice; it is not an assessment diagnosis.
+
+### 10.3 Review reservation and anti-repetition
+
+For every fifth newly scheduled word target, reserve the slot for an eligible word at least seven days old when such words exist. Weight within that older pool using the same formula. Other slots draw from all eligible words. This prevents a large new weekly list from entirely crowding out old content.
+
+Normally exclude the last two distinct target IDs. If too few candidates remain, relax to excluding only the immediately previous target; if still empty, relax the cooldown. Apply the same policy to the reservation pool before falling back to the full pool. Explain sparse-list behavior in tests and comments.
+
+A retry does not increment the scheduler's new-target counter. A modeled first introduction is a target exposure but not an independent success. After a modeled introduction, prefer at least two other target IDs before testing it; relax only for small lists.
+
+Keep a short coverage queue so every newly activated word gets an initial modeled introduction before repeatedly favoring a small subset. Drain that queue in ordinary, non-reserved word slots. The main weighting formula governs subsequent practice. Parent-paused words never enter any target or distractor pool.
+
+With only one eligible word, offer visibly labeled Teach-only practice, with no independent recognition status; do not invent a false-choice assessment. With zero eligible words, show a setup requirement. An optional separate decoy library must be parent-approved, not silently injected.
+
+### 10.4 Practice status, not a mastery claim
+
+Maintain statistics separately for recognition, phonics skill, math fact, and future spelling/reading tasks. Recognizing `black` does not establish that the child can spell it.
+
+Use these parent-facing statuses:
+
+- **New:** no eligible independent first-choice evidence yet.
+- **Practicing:** some evidence exists, but review criteria are not met.
+- **Ready for review:** at least five of the last six eligible first choices were correct, spanning at least three missions and two local calendar days.
+
+An eligible first choice occurs before answer-revealing help on a genuinely multi-choice question. Speech replay alone is allowed. A wrong first choice remains wrong in this metric even if a guided retry succeeds. Timeouts, interruption, and no answer are excluded from this accuracy denominator and displayed separately.
+
+This readiness threshold is a conservative design heuristic for scheduling, not a validated test. Display the sample size and assistance count with the status.
+
+After becoming ready, schedule review at one day, then three, seven, and fourteen days after successful due reviews in later missions. Do not advance multiple review intervals in one mission. An early extra practice success does not postpone an already scheduled review. A wrong due-review first choice returns the item to practice; no reward is revoked.
+
+### 10.5 Distractor generator
+
+Select unique, parent-approved items appropriate to the subject. Do not include an equivalent correct answer twice, a homophone that makes an isolated spoken-word prompt ambiguous, or two graphemes that both satisfy the same sound question.
+
+For unfamiliar targets, use reasonably distinct decoys. Introduce similar known alternatives gradually after independent successes. Use word length and edit distance only as hints to a reviewed rule set; these do not determine phonics difficulty or pronunciation.
+
+Randomize position independently on each question/retry. Randomize decorative color independently from position and correctness. Do not persist a word-to-color or word-to-lane mapping.
+
+## 11. Audio implementation and content quality
+
+### 11.1 Delivery order
+
+Use this audio resolution order for a target:
+
+1. Parent-provided or bundled, approved recorded clip.
+2. A selected local device TTS voice for whole words and ordinary sentences/numbers, after preview.
+3. A remote device TTS voice only after the parent accepts that text may be processed by that service.
+4. A visible audio-unavailable state; never silently substitute a printed answer and still score the trial independent.
+
+The first release does not require an online speech-generation service. A consistent friendly US-English narrated starter pack is preferred, with a voice preview and replacement mechanism. Weekly words can use device TTS immediately where it works; they do not require re-deploying the app.
+
+For phonemes, skip generic TTS fallbacks: use verified clips or disable the unsupported sound item. A placeholder beep is not phonics audio. Distinguish `recorded`, `device_tts_local`, `device_tts_remote`, and `unavailable` in diagnostics.
+
+### 11.2 Speech playback rules
+
+Create/resume the Web Audio context from the user's Play/Enable sound interaction. Handle suspended contexts and reinitialization after a phone call/backgrounding. Browser autoplay behavior requires explicit attention to user interaction. [S8]
+
+Only one instructional voice plays at a time. Cancel stale queued speech when changing screens, targets, or replaying. Replay repeats the current question, not the next queued one. Completion/error callbacks must be tied to the current prompt ID to prevent late speech events advancing the wrong state.
+
+Duck music and effects while narration plays. Keep word endings audible; do not pitch-shift instructional speech for power-ups. Show an unobtrusive sound-activity indicator without spelling the hidden target. No countdown or collision damage may run while recovering from missing/interrupted prompt audio.
+
+### 11.3 Parent audio controls
+
+Provide a selected-voice preview, per-word preview, pronunciation override text, and optional audio-file upload. TTS override text is separate from the printed word. Do not change display spelling to fix pronunciation.
+
+A bundled clip must carry an asset ID, locale/dialect, transcript or sound ID, approval state, and content hash. Maintain an audio coverage report for active words and sounds. Audio assets referred to in future manifests must exist; do not create code paths that silently succeed for missing files.
+
+### 11.4 Offline claims
+
+Expose separate states: `Game assets cached`, `Active recorded audio cached`, and `Device speech requires verification`. An Offline ready label is permitted only for a playable selected content set with available audio, not merely because a service worker is registered.
+
+Support recorded-audio offline play after download. Custom weekly words depending on a remote voice require an honest connectivity warning or an uploaded recording. Do not claim to capture browser speech as a reusable audio file. [S3, S4]
+
+### 11.5 Audio and privacy scope
+
+No child's voice recording, speech recognition, microphone permission, or cloud transmission is needed by the main game. Parent audio upload works without a microphone. An in-app parent recording tool is optional and should not delay v1.
+
+Keep web assets local to the deployment when practical. No analytics, advertising, or third-party tracking SDK. Do not put API secrets in the browser bundle. Future cloud TTS/sync requires a new explicit design and consent review.
+
+## 12. Data model and local persistence
+
+### 12.1 Required records
+
+| Record | Essential fields |
+| --- | --- |
+| Profile | id, optional nickname, createdAt, timezone, locale, settings, deviceId. |
+| Word | id, normalizedText, displayText, createdAt, updatedAt, introducedDate, priority, active, source, tags, audioRef, pronunciationOverride, phonicsMetadataRef. |
+| Phonics item | id, taskKind, soundId, allowedGraphemes, reviewedMappings, locale, approvedAudioRef, enabled. |
+| Math fact | stable fact key, operation, a, b, result, factFamilyId. |
+| Practice event | eventId, profileId, deviceId, sessionId, promptId, contentId, subject, phase, attemptIndex, choice, firstChoice, priorHelp, replayCount, inputMode, outcome, timestamp. |
+| Session | id, seed, plannedSubjects, activeDurationMs, startedAt, endedAt, endReason, completedPromptCount. |
+| Practice aggregate | profileId/contentId/skill key, eligibleFirstChoices, assistedCompletions, lastPracticedAt, practiceStatus, reviewDueAt, reviewStage. |
+| Reward grant | unique grantKey, profileId, sessionId, promptId, stars, createdAt. |
+| Inventory/loadout | unlocked item IDs, lifetimeStars, hull, wings, trail, paint, weapon. |
+| Audio asset | id, source, transcript/soundId, locale, approval, hash, mimeType, blob or bundled path. |
+
+Use UUIDs or comparably collision-resistant IDs for newly created user content/events. Seed content has explicit stable IDs. Do not use an array index as identity. Store UTC event timestamps and calculate parent-facing dates using the profile timezone. The bundled starter pack leaves dates unset; assign introduction dates when first imported rather than pretending homework began on this document's date.
+
+### 12.2 Event semantics
+
+Suggested outcome enum:
+
+```text
+independent_correct
+independent_incorrect
+assisted_correct
+assisted_incorrect
+modeled_completion
+no_response
+user_skipped
+mission_end_unanswered
+interrupted
+```
+
+Record first attempt and eventual resolution separately under one prompt ID. Do not retroactively overwrite an incorrect first choice with `correct` after a retry. `modeled_completion` and `assisted_correct` can earn a practice reward when the player completes capture, but never advance independent review evidence.
+
+Score results from logical prompt state, not from sprite text, colors, animation names, or scene positions. Store the correct answer only in the challenge data needed by local game logic; this is a local learning game, not anti-cheat software, but it must not leak into the ordinary UI.
+
+### 12.3 Transactional safety
+
+Persist the practice event and associated reward changes atomically when resolving a question. Enforce a unique reward grant key based on `(profileId, sessionId, promptId)`. Multiple collisions, duplicate callbacks, reload, or retrying a failed write cannot grant a second star.
+
+Persist first-choice evidence when committed, not only at the final results screen. Keep in-memory state and the saved event ledger consistent through a repository API. On a failed write, show a parent-visible nonfatal warning, retain pending data for retry, and never say Saved when it was not saved.
+
+Maintain a schema version and test migrations with backups. Avoid destructive automatic migration on a parsing/version error. Prevent simultaneous active play in multiple tabs for the same local profile, or coordinate writes so state/rewards cannot race.
+
+### 12.4 Backup and manual transfer
+
+Provide two separate exports:
+
+- **Word list JSON:** content, introduction dates, priorities, and approved metadata for moving homework lists; no automatic replacement of progression.
+- **Full backup ZIP:** versioned manifest, profile, content, settings, session/event data, inventory, and imported audio blobs. Built-in assets can be referenced by version/hash rather than duplicated.
+
+On import, validate schema, sizes, media types, references, and version. Show a preview. Full restore replaces the selected local profile only after explicit parent confirmation and offers a backup of the existing state first. Content-only import merges by explicit ID or normalized word, preserving history and asking about conflicting dates/priorities.
+
+Use conservative import limits, such as 5 MB for JSON and 100 MB uncompressed for a full backup; reject oversized archive entries and paths that escape the package. Treat all imported text as untrusted display data.
+
+Manual transfer is not synchronization. Explain that progress on two devices will diverge and there is no v1 automatic merge. Browser and installed-home-screen storage behavior must be tested; do not promise that every launch context shares one save. [S5]
+
+### 12.5 Future synchronization seam
+
+Define a `ProgressRepository` interface backed by a local implementation. Keep stable content IDs, event IDs, device IDs, timestamps, and a reward ledger so a later sync service can reconcile them. Do not create fake login screens, an inactive cloud database, or pretend that `updatedAt` alone solves event conflicts.
+
+## 13. Game architecture and state machine
+
+### 13.1 Suggested project structure
+
+```text
+src/
+  app/                  React shell, routes, menus, accessible controls
+  parent/               word editor, content settings, reports, backup UI
+  game/
+    scenes/             boot, play, effects, hangar preview
+    entities/           ship, pod, enemy, pickup
+    systems/            movement, collision, weapon, effect, challenge bridge
+  learning/
+    challenge/          shared challenge contract and validators
+    words/              content normalization, decoys, word task generator
+    phonics/            reviewed sound/grapheme tasks
+    math/               bounded fact generation and numeric decoys
+    scheduling/         weighting, coverage queue, review, anti-repeat
+    evidence/           event aggregation and practice-state rules
+  progression/          reward grants, unlock definitions, loadout validation
+  audio/                audio resolution, speech queue, ducking, capability check
+  storage/              IndexedDB repository, migrations, backup import/export
+  platform/             pause/visibility, touch, viewport, PWA integration
+  content/              starter pack, map definitions, content validation
+  config/               tuning constants and feature flags
+  tests/                unit fixtures and deterministic scenarios
+public/
+  assets/               real sprite/audio files and asset manifests
+```
+
+### 13.2 Learning module contract
+
+A module generates a validated Challenge with `promptId`, `subject`, `contentId`, instruction/audio reference, answer options, expected correct option IDs, support options, and evidence rules. It does not know about ship coordinates, particle emitters, or React components.
+
+The game maps options to generic answer pods. On capture, it passes `choiceId` and support/input context back to the learning layer. The learning layer returns correctness and the next support state; progression separately grants rewards after a player-completed cycle.
+
+For v1, each normal challenge has exactly one correct option. Future multi-select modules must explicitly change the contract; never infer multi-select from several matching strings.
+
+### 13.3 States and invariants
+
+```text
+BOOT -> HANGAR -> PREFLIGHT -> INTRO -> ACTIVE -> LANDING -> RESULTS
+
+ACTIVE substate:
+  ANNOUNCE -> CHOICE -> FEEDBACK -> BURST -> ANNOUNCE
+                 |          |
+                 |          -> ASSIST -> FEEDBACK
+                 -> ASSIST
+
+RESCUE is an interruption of ACTIVE that preserves its unresolved prompt.
+PAUSED preserves every active substate without advancing physics/time/audio.
+```
+
+One current prompt ID owns every answer pod and every speech callback. Entering a new prompt destroys the old pods and cancels old callbacks. Only CHOICE or ASSIST can accept an answer. Burst enemies must never be registered as answer objects.
+
+During ASSIST, freeze harmful world motion and the mission clock while leaving supportive input active. During explicit pause/backgrounding, also suspend input and narration; on resume, replay the current prompt if its audio was interrupted. Use a reason-counted pause mechanism so closing a menu cannot resume a still-backgrounded game.
+
+The mission clock and gameplay physics share a consistent paused state. Visual decorative tweening can continue on a pause menu only if it does not advance game state or violate reduced-motion settings.
+
+### 13.4 Determinism and configuration
+
+Inject a clock, RNG seed, audio provider, and repository into testable domain modules. Centralize tuning in a versioned config object. No magic numbers spread across scenes. Seeded tests should reproduce target selection, option positions, and reward outcomes.
+
+Keep scene rendering out of learning unit tests. Avoid dependencies on a network service during ordinary play or automated tests. Use explicit audio mocks in tests, while marking real audio/device checks separately.
+
+## 14. Art direction, assets, and reference limits
+
+### 14.1 Visual language
+
+Use richly colored arcade pixel art for the spacecraft and environment, with modern panels and large clean typography. Suggested base sprite sizes are 32/48/64 pixels for ships/pickups, 16/32 pixels for projectiles, and tiled background elements. These are source-art guidelines, not a requirement to render the text at low resolution.
+
+Prioritize clear silhouettes, satisfying engine animation, enemy entry patterns, distinct weapon trails, and expressive particle bursts. Use no copyrighted Minecraft ships, sounds, textures, or copied commercial arcade sprites.
+
+The answer label sits on an opaque, high-contrast panel with padding. Decorative trails appear behind, not across, the label. Animation may increase during the combat burst, never by making the answer text wobble unpredictably.
+
+### 14.2 Minimum asset checklist for complete v1
+
+Three hulls, at least two interchangeable wing sets, three engine trails, several paint palettes, three weapon visuals, three enemy silhouettes, three map background sets, answer-pod shell, neutral letter/number cards, shield/slow/magnet/nova icons, build-star pickup, two or more explosion animations, hit/rescue/launch animations, a small modern menu icon set, and complete sound effects/music/narration coverage for enabled content.
+
+Use developer placeholder shapes only during the earliest functional spike. The first approved visual slice must contain at least one real animated pixel-art ship, readable pods, enemy motion, and satisfying effects. Do not present a colored rectangle prototype as the finished art direction.
+
+Track every external asset's source and license. Record which assets are generated, commissioned, original, or third-party. References supplied with this package are not production sprite sheets or an audio source.
+
+### 14.3 Included mood boards
+
+The `references/` folder contains earlier generated concept images from this conversation. They illustrate atmosphere and possible layouts only. They intentionally do not override the decisions above.
+
+Specific corrections to those images:
+
+- The spelling image prints the target word; future independent spelling must hide it.
+- Different answer colors must not reveal which option is correct.
+- The word lists and progress percentages in the parent mockup are illustrative, not this child's data.
+- The wide dashboard image is too information-dense for the child's active phone screen.
+- The concept math ten-frame and decorative counters are not authoritative numerical content; compute all actual educational representations from validated data.
+- Do not implement sentence/spelling screens just because they appear in an image.
+- No word list or printed current answer appears in the desktop sidebar during independent recognition.
+
+## 15. Performance and engineering quality targets
+
+Target 60 frames per second on the actual test devices where practical, with graceful degradation to a readable, playable 30 rather than freezing. This is an implementation target, not a measured claim. Record devices, browser versions, observed frame timing, and limitations.
+
+Pool frequently spawned projectiles/particles, cap particle counts, and reduce decorative effects before reducing text clarity or breaking the simulation. Keep audio/event queues bounded. Defer optional map art loading until it is needed, but preflight all selected mission assets before launch.
+
+Use appropriate texture filtering for pixel art and high-resolution text. Do not force every layer through one low-resolution framebuffer if that blurs words. Resize the logical view consistently; convert pointer coordinates through the same scaling transform used for rendering.
+
+No instruction, hint, or word selection depends on a tiny touch target, hover state, desktop-only keyboard action, or a disappearing toast. Display an intelligible loading/error view instead of a blank canvas when initialization fails.
+
+## 16. Phased execution and release gates
+
+### Milestone 0 - Platform, input, and audio spike
+
+Build the TypeScript/Phaser/React shell; render a moving placeholder ship; demonstrate WASD and one-finger relative drag; play one recorded word and test a device TTS word; verify resize, background pause, and IndexedDB save/load. Establish matching engine APIs and actual device testing early.
+
+**Gate:** A basic scene works in desktop, iOS Safari, and Android Chrome test sessions, or limitations are explicitly documented. No claims of complete mobile support from desktop emulation alone.
+
+### Milestone 1 - Polished words-only vertical slice
+
+Implement the seven starter words, parent paste/edit/deduplicate, audio preview, two-choice pods, protected answer phase, capture dwell, corrections, three shields, rescue, four-minute timer, one map, real pixel-art ship animation, and one satisfying powered burst. Persist events and idempotent Build Stars.
+
+**Gate:** A full mission is enjoyable and legible; wrong choices cannot cascade into multiple shield losses; shooting cannot reveal the answer; new words require no code edits. Test with the parent before widening scope. Do not block this milestone on all customization assets.
+
+### Milestone 2 - Visible persistence and content scheduling
+
+Implement all weighting/review/cooldown rules, the progress rail, ship/part unlocks, hangar customization, word ages/priorities, event-based parent reporting, and content-only/full backup import/export. Add the second map and weapon as the first visible progression reward.
+
+**Gate:** Reopening restores loadout and word history; re-pasting does not reset age; reward duplication tests pass; backup restores including user audio. Tuning evidence and caveats appear in the parent report.
+
+### Milestone 3 - Three-subject release candidate
+
+Add verified letter-sound content, bounded math generation, subject blocks/toggles, per-skill evidence, the third map, and remaining v1 powers/loadouts. Implement reduced effects, audio capability gates, and assistance-aware scoring across all modules.
+
+**Gate:** Disabled subjects never spawn; invalid/ambiguous phonics options are rejected; arithmetic never leaves the configured domain; turning help on cannot inflate independent accuracy.
+
+### Milestone 4 - PWA/offline and release verification
+
+Complete caching, home-screen guidance, interruption recovery, local-save resilience, migrations, performance work, physical device tests, and asset/license review. Cache updates wait until the hangar and never hot-swap code/assets in the middle of a mission.
+
+**Gate:** The final test matrix below passes where claimed. Record missing physical device tests or audio gaps honestly. Do not label the release offline-ready while selected sounds depend on an unavailable service.
+
+## 17. Future sentence and spelling modules
+
+### 17.1 Sentence missions
+
+Add a dedicated parent sentence list. Use approved homework text and taught words/patterns, rather than assuming the seven initial words can form useful sentences alone.
+
+A future docking screen can show `The kids see a black rug.` only after `the`, `see`, and `a` have also been approved. Ask a simple meaning question or let the player rebuild the sentence from chunks. A read-aloud help button is available, but after using it the activity is listening-supported comprehension, not independently observed reading.
+
+Do not use device speech recognition to claim the child read a sentence correctly. Reading aloud can be practiced with an adult; automated oral grading is a separate future project.
+
+### 17.2 Spelling missions
+
+Speak the target while hiding its spelling. First offer supported segment/chunk selection, then letter-by-letter collection. For `ship`, letter spelling has four letters, whereas a reviewed phoneme activity treats `sh` as a sound-spelling unit; do not label four letter tiles as four phonemes.
+
+Each correct segment charges a beam against a robot/obstacle. Undo and replay stay available. Showing the whole target changes the activity into modeled/copy practice and must set assistance. Keep spelling history separate from recognition history. A printed `SPELL: SHIP` is a teaching scaffold, not independent spelling assessment.
+
+### 17.3 Other later extensions
+
+Optional traditional arcade mode, more maps, native app packaging, and actual cross-device sync can follow after the first game works. They are not prerequisites for a useful family release.
+
+## 18. Acceptance test matrix
+
+Automated tests should be deterministic where possible. Mark each item Automated, Manual, Both, or Not yet verified in the implementation report.
+
+### Content and scheduling
+
+- Importing `Class, black, plug, what, put, black, rug, kids` creates seven unique words.
+- Re-importing `black` preserves its ID, introduction date, and events.
+- Focus changes selection weight; Paused prevents target and distractor appearance.
+- Clock-injected tests confirm the 7-day and 21-day recency boundaries.
+- With equal factors, raw new/old weights have the required 6:1 ratio; random trials are not expected to have exact per-mission counts.
+- Reservation slots select older eligible content, and sparse pools relax cooldown without an infinite loop.
+- A retry is not a fresh scheduler target or a second reward opportunity.
+- A distractor exposure does not increment target practice.
+- One-word and zero-word configurations use their specified safe paths.
+
+### Choice integrity and learning evidence
+
+- The actual target string is absent from the independent prompt banner/sidebar and accessible prompt name.
+- No unresolved pod reacts differently to a laser, shield, magnet, nova, or shot because it is correct.
+- Option colors and positions are independent of correctness; repeated seeds exercise all lanes.
+- Correctness is evaluated once even when multiple collisions fire in one frame.
+- No answer/hint/first-choice state leaks between consecutive prompt IDs.
+- Hint/model/corrective retry cannot become an independent success.
+- First wrong selection remains in evidence after guided completion.
+- No response, skip, or mission end does not become an incorrect answer.
+- A phonics item without approved audio cannot launch as a sound question.
+- A sound question cannot have two equivalent correct graphemes under a single-answer contract.
+- `put` cannot be auto-assigned to short-u practice based only on its letter `u`.
+
+### Math
+
+- Exhaustively generate all allowed integer pairs for both operations and validate operand/result bounds.
+- Addition contains 66 ordered `(a,b)` facts within 0-10; subtraction contains 66 nonnegative ordered facts.
+- Include zero cases and boundary answers 0 and 10.
+- Distractor numbers are distinct and bounded, and exactly one option is correct.
+- A seven-item visual hint really shows seven items; ten-frames never have inconsistent counts.
+- Turning on a revealing visual support changes assistance evidence, not the arithmetic answer.
+
+### Timing, controls, and game rules
+
+- Active duration is 240 seconds within one render-frame tolerance; pause/help/background time is excluded.
+- Landing does not penalize an unresolved question or begin a new one.
+- A rescue preserves current prompt, stars, and unlocked parts.
+- One wrong prompt cannot cause several shield deductions through repeated overlap.
+- Touch drag has correct coordinates after resize and never scrolls the game page.
+- Touching UI does not simultaneously select/move the ship.
+- All functions necessary for a mobile mission are available without a keyboard.
+- Typing in the parent editor does not control gameplay.
+- A delayed/cancelled speech callback cannot advance a later question.
+
+### Persistence, PWA, and privacy
+
+- Reload retains content, settings, inventory, and evidence.
+- The same prompt cannot grant two Build Stars across retries/reloads.
+- A quota/write failure surfaces a warning and preserves unsaved edits for retry.
+- Full backup round-trips imported audio and progression; invalid versions/archives fail safely.
+- Content-only import does not wipe the child's ship progression.
+- The app makes no analytics or hidden speech-service requests during recorded-audio play.
+- First-load, cached reload, airplane-mode launch, and a custom-word audio gap are tested separately.
+- A service-worker update does not interrupt an active session.
+- New schema migration preserves a representative older save fixture.
+
+### Visual and physical-device checks
+
+- Test a small phone, a larger phone, a tablet, and desktop; record their actual viewport/device/browser details.
+- Answer labels remain at the intended real CSS size with no clipping or accidental answer hints.
+- iOS home-screen and Safari launches, audio interruption, and safe areas are checked on hardware.
+- Android touch, back navigation, audio resume, and offline behavior are checked on hardware.
+- Reduced-effects settings actually reduce shake/particles and persist.
+- No enemy/explosion obscures a currently readable answer label.
+- Ship customization and next-unlock progress are clearly visible without opening the parent report.
+
+Playwright device emulation adjusts properties such as viewport, user agent, and touch support. It is useful automation, not proof of behavior on a physical iPhone or Android device. [S9]
+
+## 19. Required Codex deliverables
+
+Deliver a repository with source, real included assets or clearly documented external asset requirements, pinned dependency lockfile, starter content, a README with installation/development/build/test/deployment steps, tests, and an implementation status report mapped to the milestones.
+
+The finished project must expose working equivalents of development, production build, typecheck, unit test, and browser test commands. Document exact commands in its README rather than assuming a script exists.
+
+The implementation report must distinguish implemented/tested, implemented/unverified, and not implemented. Include device evidence, asset/audio gaps, known limitations, and any deviations from this design. Do not say a native app, cloud sync, oral-reading assessment, or offline speech feature exists merely because its architecture was considered.
+
+Build the first milestone fully, then expand. Avoid stubbing every planned feature while leaving the core collect-and-blast loop unfinished. No additional product questions are required to start; use the explicit defaults here and document minor implementation choices.
+
+## 20. Sources and verification notes
+
+The following sources support platform constraints and the limited educational facts above. Gameplay numbers, reward thresholds, module allocation, and scheduler weights are original design choices and require playtesting. Source content was checked October 10, 2026; package and platform information may change after that date.
+
+- **[S1] Phaser, official stable download.** Phaser 4.2.1 and release date. `https://phaser.io/download/release/v4.2.1`
+- **[S2] Capacitor, official documentation.** Web-first native runtime and later packaging option. `https://capacitorjs.com/docs`
+- **[S3] MDN, Using Service Workers.** Secure-context deployment and explicit asset caching. `https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API/Using_Service_Workers`
+- **[S4] MDN, SpeechSynthesisVoice.localService, and SpeechSynthesis.** Device voice selection, local/remote distinction, and speech lifecycle. `https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesisVoice/localService` and `https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesis`
+- **[S5] WebKit, Updates to Storage Policy.** Best-effort/persistent storage, quotas, and eviction. `https://webkit.org/blog/14403/updates-to-storage-policy/`
+- **[S6] Institute of Education Sciences / What Works Clearinghouse, Foundational Skills to Support Reading for Understanding in Kindergarten Through 3rd Grade.** Letter-sound connections, decoding, and connected-text practice. `https://ies.ed.gov/ncee/WWC/PracticeGuide/21`
+- **[S7] Cambridge Dictionary, pronunciation of put.** Vowel and sound-by-sound pronunciation. `https://dictionary.cambridge.org/pronunciation/english/put`
+- **[S8] MDN, Web Audio API best practices.** User-gesture audio startup and user controls. `https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API/Best_practices`
+- **[S9] Playwright, Emulation.** Scope of emulated device properties. `https://playwright.dev/docs/emulation`
