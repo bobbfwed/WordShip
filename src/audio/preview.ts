@@ -1,0 +1,67 @@
+export class AudioPreview {
+  private recording?: HTMLAudioElement;
+  private pending?: (error: Error) => void;
+  private generation = 0;
+
+  voices(): SpeechSynthesisVoice[] {
+    return 'speechSynthesis' in window
+      ? speechSynthesis.getVoices().filter(voice => voice.lang.toLowerCase().startsWith('en'))
+      : [];
+  }
+
+  cancel(): void {
+    this.generation++;
+    this.recording?.pause();
+    this.recording = undefined;
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    const reject = this.pending;
+    this.pending = undefined;
+    reject?.(new Error('Audio interrupted. Press preview to listen again.'));
+  }
+
+  playSample(): Promise<void> {
+    this.cancel();
+    const audio = new Audio('/assets/audio/class-preview.wav');
+    this.recording = audio;
+    return this.run((resolve, reject) => {
+      audio.onended = resolve;
+      audio.onerror = () => reject(new Error('The audio sample could not play.'));
+      void audio.play().catch(() => reject(new Error('Audio is unavailable. Try the preview button again.')));
+    });
+  }
+
+  speak(voice: SpeechSynthesisVoice, consent: boolean): Promise<void> {
+    this.cancel();
+    if (!voice.localService && !consent) return Promise.reject(new Error('Enable remote voice consent before using this voice.'));
+    return this.run((resolve, reject) => {
+      const utterance = new SpeechSynthesisUtterance('class');
+      utterance.voice = voice;
+      utterance.lang = voice.lang;
+      utterance.onend = resolve;
+      utterance.onerror = () => reject(new Error('This voice could not play. Choose another voice or try again.'));
+      speechSynthesis.speak(utterance);
+    });
+  }
+
+  private run(start: (resolve: () => void, reject: (error: Error) => void) => void): Promise<void> {
+    const generation = this.generation;
+    return new Promise((resolve, reject) => {
+      let settled = false;
+      let timeout: ReturnType<typeof setTimeout>;
+      const finish = (error?: Error) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timeout);
+        if (this.generation === generation) this.pending = undefined;
+        if (error) reject(error);
+        else resolve();
+      };
+      this.pending = finish;
+      timeout = setTimeout(() => {
+        if (this.generation === generation) this.cancel();
+        finish(new Error('Audio did not finish. Try another preview.'));
+      }, 15000);
+      start(() => finish(), error => finish(error));
+    });
+  }
+}

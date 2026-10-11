@@ -1,37 +1,88 @@
-# Wordship - Codex design handoff
+# WordShip
 
-This package contains the design for a family educational arcade game, not a playable application.
+A family arcade learning game built with TypeScript, Phaser 4.2.1, React, and Vite. The first development build is a **platform and flight check**, following Milestone 0 of [the game design](Wordship_Game_Design.md). Word missions are not implemented yet.
 
-## Handoff status
+## Run locally
 
-The imported files had mismatched names. Their original contents have been preserved and moved to the matching Markdown, JSON, and `references/` paths. Both JSON files now parse correctly and the seven starter words are present.
+Install **Node.js 24 LTS, version 24.20.0 or newer in the 24.x line**. npm is included. Git, Node.js, npm, project dependencies, and the Chromium test browser were installed during initial setup on this computer. Reopen your terminal after installing Node.js so Windows picks up its PATH changes.
 
-The original `WORDSHIP_DESIGN.md` contained starter JSON. The user subsequently supplied the full specification as **`Wordship_Game_Design.md`**; that document is now the implementation authority. Start with its Milestone 0 and then its words-only Milestone 1.
+From this folder:
 
-## Contents
+```powershell
+npm ci
+npm run dev
+```
 
-- `Wordship_Game_Design.md`: authoritative product, gameplay, learning, technical, and testing specification.
-- `CODEX_START_HERE.md`: a copyable implementation instruction and critical constraints.
-- `starter-content.json`: seven deduplicated homework words, provisional sound content requiring approval/audio, and math bounds.
-- `default-config.json`: explicit starting tuning values, subject timing, scheduler weights, and progression thresholds.
-- `references/`: three earlier generated mockups from the conversation, for appearance/layout inspiration only.
+`npm ci` installs the exact versions in `package-lock.json`; it is useful for a fresh checkout. Dependencies are already installed on the initial development computer, so you can start with `npm run dev`. Open the Local URL printed by Vite, normally `http://localhost:5173`. If PowerShell blocks `npm.ps1`, use `npm.cmd` in place of `npm` without changing the machine execution policy.
 
-## Recommended first step
+Launch the flight check and tap/click the flight area. Use WASD, arrows, or relative drag to steer. Escape or Pause flight pauses; Finish check returns to the ship preview. The flight scene pauses when it loses focus or the tab is backgrounded. Resume does not override a separate focus/background pause.
 
-Place this folder in the Codex working project and begin with `CODEX_START_HERE.md`. Implement the platform spike and words-only vertical slice before adding the other subjects. The complete first release includes words, phonics, and math; sentence reading and spelling are later modules.
+Preview the saved “class” sample or choose a device voice. Remote voices require explicit consent. Save a nickname and audio settings, then reload to check the local save. The seven starter words are imported once with introduction dates assigned on first load.
 
-## Key decisions
+## Installed packages
 
-TypeScript + Phaser 4.2.1; web/PWA delivery; four-minute active missions; 1990s pixel-art gameplay with modern readable menus; permanent customizable ships/weapons; independent local saves with manual backup; parent-pasted weekly words with editable age and priority.
+| Package | Purpose |
+| --- | --- |
+| Phaser 4.2.1 | Game rendering and input; engine version pinned by the design. |
+| React and React DOM | Menus and accessible HTML controls. |
+| idb | Typed IndexedDB access for local saves. |
+| TypeScript | Strict type checking. |
+| Vite and its React plugin | Local development server and production build. |
+| Vitest and fake-indexeddb | Deterministic unit tests, including saved data. |
+| Playwright | Browser workflow tests. Its Chromium browser is a separate test download. |
 
-## What is not included
+Every direct package is pinned exactly. `package-lock.json` records the resolved dependency tree. No backend, paid API, provider key, or native phone SDK is required for this phase.
 
-No game source code, compiled app, audio recordings, production sprite sheets, hosting account, native package, or working cloud service is included. The JSON files specify intended data and defaults; they are not executable gameplay. The generated mockups contain illustrative words, counters, colors, and future-mode concepts that must not be copied as educational rules or as the child's real progress.
+## Verification commands
 
-## Reference images
+```powershell
+npm run typecheck
+npm test
+npm run build
+npm run test:e2e
+```
 
-`pixel-arcade-mobile-concept.png` best illustrates the pixel-art direction, but shows deferred spelling/math concepts rather than an implemented screen. `parent-dashboard-concept.png` illustrates parent content management. `desktop-layout-concept.png` illustrates a central portrait field with side space; its density and printed word lists are inappropriate for independent-question gameplay. Follow the correction notes in the main design.
+On a fresh computer, install the test browser before `test:e2e`:
 
-## Validation scope
+```powershell
+npx playwright install chromium
+```
 
-The handoff was checked for valid JSON, the seven-word deduplicated seed, consistent four-minute subject timings, bounded arithmetic facts, referenced file existence, and package integrity. No application/device tests could be performed because implementation has not begun. Package checks are not evidence that gameplay, learning outcomes, audio, or browser compatibility has been validated.
+The browser tests start and stop their own local server on port 4173. They cover desktop Chromium and Chromium with Pixel 7 touch/viewport emulation. Neither is a physical-device test or an actual Safari test.
+
+To inspect the production build:
+
+```powershell
+npm run build
+npm run preview
+```
+
+For a phone on the same trusted network, `npm run dev -- --host 0.0.0.0` exposes the dev server at the printed network URL. Windows Firewall may need to allow it on your private network. This is a development check; HTTPS and offline/PWA work come later. Opening `index.html` directly with `file://` is unsupported.
+
+## Source and design
+
+- `Wordship_Game_Design.md`: authoritative full specification supplied by the user.
+- `CODEX_START_HERE.md`: implementation instructions and critical constraints.
+- `default-config.json`: supplied engine, display, gameplay, and progression defaults.
+- `starter-content.json`: seven homework words, provisional disabled phonics items, and math bounds.
+- `src/app/`: React shell and styles.
+- `src/game/`: Phaser flight scene and lifecycle bridge.
+- `src/platform/`: steering and reason-based active-time tracking.
+- `src/audio/`: cancellable audio preview and device voice consent.
+- `src/storage/`: IndexedDB initialization and local profile persistence.
+- `tests/browser/`: desktop and touch browser workflows.
+- `public/assets/audio/`: synthesized sample and provenance manifest.
+- `references/`: supplied generated mood boards, not production assets or gameplay rules.
+- `IMPLEMENTATION_STATUS.md`: actual verification and remaining work.
+
+The initial import had mismatched filenames. File contents were preserved and moved to their matching paths. The original `WORDSHIP_DESIGN.md` contained starter JSON; the user then supplied `Wordship_Game_Design.md`, which is now the authority.
+
+## Git workflow
+
+Each completed development round receives a descriptive local Git commit. **The user manages pushes.** Use `git log --oneline` to review commits and `git push` when ready.
+
+## Current limits
+
+The flight ship and effects are original procedural placeholders for Milestone 0. The saved sample was synthesized locally with Microsoft David Desktop and is labeled as awaiting parent review; it is not a verified phonics clip or a human-recorded starter pack. Device speech depends on the browser's available voices and still needs an audible real-device check.
+
+This build has no scored word mission, parent word editor, progression, PWA cache, full backup, or cloud sync. Browser storage is local and can be cleared. Do not treat this build as a complete game or as offline-ready. These features follow the design's staged milestones.

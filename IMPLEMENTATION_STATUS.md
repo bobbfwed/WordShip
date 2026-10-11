@@ -1,0 +1,75 @@
+# Implementation status
+
+Date: October 10, 2026 (America/Los_Angeles). Authority: `Wordship_Game_Design.md`.
+
+## Current round: Milestone 0 platform foundation
+
+Implemented a runnable TypeScript/React/Vite shell and a Phaser 4.2.1 flight check. This is the platform spike, not the words-only mission or a complete game. All changes are committed locally; the user manages pushes.
+
+### Files changed
+
+- `package.json`, `package-lock.json`, `tsconfig.json`, `vite.config.ts`, `playwright.config.ts`, `index.html`: pinned dependencies, strict checking, development/build/test commands.
+- `src/main.tsx`, `src/app/App.tsx`, `src/app/styles.css`: responsive flight deck, audio and save checks, accessible DOM controls.
+- `src/game/FlightDeck.tsx`, `src/game/scenes/FlightScene.ts`: lazy-loaded portrait Phaser scene, placeholder ship, scrolling starfield, normalized keyboard and relative drag input, lifecycle cleanup.
+- `src/platform/flight.ts`: bounded steering and injected-clock pause handling with independent reasons.
+- `src/storage/repository.ts`: version-1 IndexedDB profile and word stores, one-time starter import, stable seed IDs and introduction dates, transaction-based saves.
+- `src/audio/preview.ts`, `public/assets/audio/`: saved synthesized sample, device voice preview, remote voice consent, cancellation, error handling, and asset provenance.
+- `src/**/*.test.ts`, `tests/browser/platform.spec.ts`: domain, persistence, audio safety, and browser checks.
+- `.gitignore`, `README.md`, this report: generated-output exclusions, commands, workflow, and verification limits.
+
+Earlier rounds repaired the mislabeled handoff files without changing their bytes and adopted the full specification subsequently supplied by the user. `AGENTS.md` records the requested local-commit/no-push workflow.
+
+### Actual commands and results
+
+The terminal's existing PATH predates Node installation, so automation used the equivalent commands through `C:\Program Files\nodejs\npm.cmd` with that directory added to the process PATH.
+
+| Command | Result |
+| --- | --- |
+| `winget install --id OpenJS.NodeJS.LTS ...` | Installed Node.js 24.20.0 and npm 11.19.0; user accepted the Windows installer prompt. |
+| `npm install` | Installed the pinned dependency tree and wrote the lockfile; npm reported zero known vulnerabilities. |
+| `node node_modules/playwright/cli.js install chromium` | Installed Chromium/Chrome Headless Shell 156.0.8078.4 and its test support files. |
+| `npm test` | 11 tests passed across three files. |
+| `npm run build` | Strict TypeScript check and production build passed. |
+| `npm run test:e2e` | Final run: 8 passed, none skipped, in 21.0 seconds. |
+| `git diff --check` | Passed. |
+
+Initial build errors in seed-data typing and Vite 8 chunk configuration were fixed. The initial browser run caught a one-frame stale diagnostic clock value at pause; it was fixed and subsequent checks passed. Sandbox browser-server cleanup stalled during the first run; complete browser runs were then performed outside the sandbox. Test servers exited after verification.
+
+The build emits Vite's large-chunk warning for the Phaser engine (approximately 1.375 MB minified / 358 KB gzip). Phaser is a separate lazy-loaded chunk requested when launching the flight check; the warning remains visible. Actual phone performance has not been measured.
+
+### Implemented and automatically verified
+
+- Seven starter words imported once; later reloads preserve IDs and introduction dates. Concurrent initialization does not duplicate seeds.
+- Nickname, device voice choice, remote consent, and sample-review settings survive a new IndexedDB connection and browser reload.
+- Keyboard movement is normalized diagonally; relative drag applies movement deltas and stays within the lower playfield bounds.
+- Browser checks exercised keyboard steering on desktop and touch steering with Chromium's touch-event emulation.
+- Explicit pause freezes active time. Unit tests cover overlapping pause reasons, and browser tests simulate visibility events to verify that Resume cannot override a still-backgrounded scene.
+- Editor focus pauses flight. Canvas rendering remains within its resized container.
+- Saved WAV playback reaches its completion callback. The file has a valid RIFF header and a provenance manifest with its verified SHA-256 hash.
+- Local US-English device TTS completed its preview in both browser projects on this Windows host. Remote speech requires consent; audio unit tests cover interruption and stale callback handling.
+- Desktop and touch screenshots were visually inspected. Flight controls were moved directly below the canvas and its height constrained to keep them accessible in the phone layout.
+
+### Test environment
+
+Windows x64, Node.js 24.20.0, npm 11.19.0, Playwright 1.64.0, Chromium 156.0.8078.4. Desktop project: 1280 × 720 CSS-pixel viewport. Touch project: Playwright's Pixel 7 preset (393 × 851 CSS pixels, touch/mobile emulation, device scale factor 2.75). Both execute Chromium on this Windows computer, not on an Android phone. Browser resize checks also used 600 × 850 CSS pixels.
+
+### Implemented but awaiting manual/device review
+
+- Real keyboard/mouse feel, drag sensitivity, and usable resize behavior on actual hardware.
+- iOS Safari, iPad, Android Chrome, actual app switching, pointer cancellation, phone-call interruptions, and browser audio recovery.
+- Audible clarity of “class” and the selected device voice; automated completion callbacks do not prove speaker output or pronunciation quality.
+- Airplane-mode audio behavior. No offline-ready claim is made.
+- Screen-reader behavior and all assistive-technology pathways.
+- Storage quota/eviction failures and their recovery UI; no forced browser quota failure was exercised.
+
+### Assets and audio gap
+
+The ship is original procedural placeholder art, with a matching CSS hangar illustration. It is explicitly an early functional spike, not the approved final pixel-art slice. The supplied images are generated mood boards used only as references.
+
+No human-recorded or approved narrated starter pack was supplied. For the Milestone 0 file-playback path, a real WAV file saying “class” was synthesized locally using Windows System.Speech and Microsoft David Desktop. Its manifest marks it `needs_parent_review`. This substitution is documented; it is not claimed as human-recorded audio, verified phonics, or a complete narration pack. It can be previewed and its review setting saved. No microphone, external speech generation service, or provider key was used.
+
+## Next round: Milestone 1
+
+Implement the complete words-only collect-and-blast mission: parent paste/edit/deduplicate and per-word preview, two-choice protected pods, 200 ms capture dwell, assistance-aware corrections, shields/rescue, four-minute active timer, one polished pixel-art ship/map/burst, practice events, and idempotent Build Stars. Preserve the seven homework words and obtain parent audio/visual review before widening scope.
+
+Milestones 2–4 remain unimplemented: full scheduler/review/progression/customization/backup, phonics and math subjects, and PWA/offline/physical-device release verification. No speculative screens or backend services have been created for them.

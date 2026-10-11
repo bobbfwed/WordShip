@@ -1,0 +1,12 @@
+{
+  "id": "class-platform-preview-v1",
+  "path": "class-preview.wav",
+  "transcript": "class",
+  "locale": "en-US",
+  "source": "Windows System.Speech synthesis with Microsoft David Desktop",
+  "kind": "synthesized_audio_file",
+  "approval": "needs_parent_review",
+  "sha256": "3610a61cfe2d18741dbf4c007d6e0bf794aeedac7992d4172c91d0af039eb66c",
+  "mimeType": "audio/wav",
+  "usage": "Platform playback check only; not a phonics recording."
+}

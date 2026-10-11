@@ -1,0 +1,85 @@
+:root { font-family: 'Segoe UI', system-ui, sans-serif; color: #e8eef9; background: #080f24; font-synthesis: none; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: radial-gradient(ellipse at 85% 15%, #1b2447 0, transparent 45%), #080f24; }
+button, input, select { font: inherit; }
+button, a, input, select { -webkit-tap-highlight-color: transparent; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #79edda; outline-offset: 4px; }
+a { color: inherit; text-decoration: none; }
+.app-shell { max-width: 1360px; margin: auto; padding: 0 max(24px, env(safe-area-inset-left)) max(20px, env(safe-area-inset-bottom)); }
+.masthead { min-height: 108px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #27304b; gap: 16px; }
+.brand { display: flex; gap: 12px; align-items: center; font-size: 25px; font-weight: 900; letter-spacing: -1px; }
+.brand span span { color: #7ae5d1; }
+.brand-mark { font-size: 42px; color: #facb70; }
+.brand small { display: block; font-size: 9px; letter-spacing: 3px; font-weight: 600; margin-top: 4px; color: #94a4be; }
+.build-tag, .eyebrow, .deck-heading, .deck-footer, .site-footer { font-size: 10px; letter-spacing: 2px; font-weight: 700; }
+.build-tag { color: #8c9eba; border: 1px solid #35415f; border-radius: 20px; padding: 11px 15px; }
+.deck-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(310px, 470px); gap: clamp(24px, 5vw, 88px); padding: 54px 28px 56px; align-items: start; }
+.briefing { max-width: 600px; }
+.eyebrow { color: #84daca; display: block; line-height: 1.8; }
+.status-dot { display: inline-block; width: 6px; height: 6px; background: #79edda; border-radius: 50%; margin-right: 7px; box-shadow: 0 0 12px #79edda66; }
+h1 { font-size: clamp(36px, 4vw, 54px); line-height: 1.13; letter-spacing: -2px; margin: 20px 0; }
+h1 em { color: #facb70; font-style: normal; }
+h2 { font-size: 22px; letter-spacing: -.5px; margin: 8px 0 12px; }
+p { font-size: 15px; line-height: 1.7; color: #a8b8d0; }
+.intro { max-width: 440px; font-size: 17px; margin-bottom: 30px; }
+.launch-card { padding: 26px; background: linear-gradient(135deg, #19323b, #162439); border: 1px solid #355856; border-radius: 18px; margin: 24px 0; }
+.controls-legend { display: flex; gap: 9px; flex-wrap: wrap; align-items: center; color: #93a7be; font-size: 12px; margin: 20px 0; }
+kbd { background: #091624; border: 1px solid #314950; border-bottom-width: 3px; border-radius: 6px; padding: 8px; font: 12px 'Segoe UI', sans-serif; letter-spacing: 2px; color: #dcebea; }
+.button { display: inline-flex; gap: 14px; align-items: center; justify-content: center; border-radius: 9px; border: 0; min-height: 48px; padding: 12px 18px; font-size: 14px; font-weight: 700; cursor: pointer; transition: background .15s; }
+.primary { background: #7ae5d1; color: #082629; box-shadow: 0 4px 24px #79edda18; }
+.primary:hover { background: #a5f3e4; }
+.secondary { border: 1px solid #39465f; color: #dce6f6; background: #182239; }
+.secondary:hover { background: #24334e; }
+.button:disabled { opacity: .5; cursor: default; }
+.button-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.fine-print { font-size: 12px; color: #91a2bb; margin-bottom: 0; }
+.setup-card { padding: 24px 0; border-bottom: 1px solid #28324b; }
+.setup-card p { max-width: 490px; }
+.field-label { display: block; font-size: 13px; font-weight: 600; margin: 20px 0 8px; }
+input:not([type=checkbox]), select { display: block; width: 100%; border: 1px solid #3c4a65; background: #101c31; border-radius: 8px; padding: 13px; min-height: 48px; color: #edf1f9; margin-bottom: 16px; }
+.check-label { display: flex; gap: 10px; align-items: start; font-size: 13px; color: #b7c4d8; line-height: 1.5; margin: 18px 0; padding: 8px 0; min-height: 44px; cursor: pointer; }
+input[type=checkbox] { accent-color: #7ae5d1; width: 20px; height: 20px; flex-shrink: 0; margin: 0; }
+.feedback { font-size: 13px; color: #a5e6d7; min-height: 22px; }
+.visual-deck { position: sticky; top: 24px; border: 1px solid #35405e; border-radius: 22px; overflow: hidden; background: #0b142a; box-shadow: 0 24px 80px #0005; }
+.deck-heading { display: flex; justify-content: space-between; padding: 20px; border-bottom: 1px solid #2b3650; color: #a8bbd5; }
+.hangar-preview { position: relative; aspect-ratio: 720 / 1120; background: radial-gradient(circle at 30% 25%, #375ca088 1px, transparent 2px) 0 0 / 73px 81px, radial-gradient(circle at 60% 60%, #617dbe66 1px, transparent 2px) 0 0 / 41px 56px, linear-gradient(150deg, #101a37, #080f24); overflow: hidden; }
+.planet { position: absolute; width: 250px; height: 250px; border-radius: 50%; top: 30px; right: -120px; background: linear-gradient(130deg, #274472, #14233c 70%); box-shadow: -5px -4px 0 #45648c55, 0 0 80px #45648c25; }
+.orbit { position: absolute; border: 1px solid #5b779733; width: 350px; height: 350px; border-radius: 50%; top: 60px; left: 50%; transform: translateX(-50%); }
+.scout-illustration { position: absolute; width: 160px; height: 180px; left: 50%; top: 34%; transform: translateX(-50%); filter: drop-shadow(0 16px 35px #79edda22); }
+.scout-body { position: absolute; width: 56px; height: 116px; left: 52px; background: #dcebf2; clip-path: polygon(35% 0,65% 0,65% 14%,80% 14%,80% 70%,100% 70%,100% 100%,0 100%,0 70%,20% 70%,20% 14%,35% 14%); box-shadow: inset -12px 0 #98acc5; }
+.scout-window { position: absolute; width: 22px; height: 35px; left: 69px; top: 25px; background: #69dcca; border: 5px solid #264463; }
+.scout-wing { position: absolute; width: 54px; height: 65px; top: 68px; background: #557dad; border-bottom: 12px solid #f4bc63; }
+.scout-wing.left { left: 4px; clip-path: polygon(100% 0,100% 100%,0 100%,0 65%,30% 65%,30% 30%); }
+.scout-wing.right { right: 4px; clip-path: polygon(0 0,0 100%,100% 100%,100% 65%,70% 65%,70% 30%); }
+.scout-engine { position: absolute; left: 69px; top: 116px; width: 22px; height: 56px; background: linear-gradient(#d6fff4, #7ae5d1 40%, transparent); }
+.hangar-title { position: absolute; bottom: 12%; left: 10%; right: 10%; text-align: center; display: grid; gap: 14px; }
+.hangar-title strong { font-size: 42px; letter-spacing: -1px; }
+.hangar-title > span:last-child { color: #a5b7cc; font-size: 13px; }
+.deck-footer { padding: 20px; display: flex; justify-content: space-between; border-top: 1px solid #2b3650; color: #8d9db5; }
+.deck-footer span:last-child { color: #facb70; }
+.flight-frame { position: relative; height: min(800px, calc(100svh - 290px)); min-height: 280px; }
+.flight-surface { position: absolute; inset: 0; touch-action: none; overflow: hidden; outline-offset: -4px; }
+.flight-surface:focus-visible { outline: 3px solid #7ae5d1; }
+.flight-surface canvas { display: block; touch-action: none; }
+.flight-overlay { position: absolute; left: 5%; right: 5%; top: 30%; display: grid; justify-items: center; gap: 15px; padding: 24px; border-radius: 18px; background: #080f24dd; text-align: center; pointer-events: none; }
+.flight-overlay strong { font-size: 23px; }
+.flight-overlay span:last-child { color: #a8b8d0; font-size: 14px; }
+.orbit-symbol { font-size: 36px; color: #facb70; }
+.flight-caption { position: absolute; bottom: 14px; width: 100%; text-align: center; color: #6f869f; font-size: 10px; letter-spacing: 3px; pointer-events: none; }
+.site-footer { display: flex; justify-content: space-between; gap: 16px; color: #7487a3; padding: 24px 0; border-top: 1px solid #28324b; font-size: 9px; }
+@media (max-width: 850px) {
+  .app-shell { padding: 0 max(20px, env(safe-area-inset-left)) max(20px, env(safe-area-inset-bottom)); }
+  .deck-layout { grid-template-columns: 1fr; padding: 32px 0; gap: 30px; }
+  .visual-deck { position: static; grid-row: 1; max-width: 420px; width: 100%; margin: auto; }
+  .briefing { max-width: none; }
+  .hangar-preview { aspect-ratio: 720 / 720; }
+  .hangar-title { bottom: 8%; }
+  .scout-illustration { top: 20%; transform: translateX(-50%) scale(.8); }
+  .hangar-title strong { font-size: 32px; }
+  .build-tag { font-size: 8px; letter-spacing: 1px; padding: 8px; max-width: 140px; text-align: center; }
+  .brand { font-size: 21px; }
+  .masthead { min-height: 90px; }
+  .launch-card { padding: 22px; }
+  .site-footer { flex-direction: column; line-height: 1.8; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
