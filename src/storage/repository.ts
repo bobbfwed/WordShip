@@ -12,6 +12,7 @@ export type Profile = {
   remoteVoiceConsent: boolean;
   sampleReviewed: boolean;
   voiceReviewed?: boolean;
+  cuesReviewed?: boolean;
   deviceId?: string;
   precision?: boolean;
   reducedEffects?: boolean;
@@ -136,7 +137,9 @@ export class IndexedDBProfileRepository implements ProfileRepository, ProgressRe
     if (parseWords(word.normalizedText).accepted[0] !== word.normalizedText
       || word.displayText.toLowerCase() !== word.normalizedText) throw new Error('Changing spelling requires adding a new word; archive the old entry.');
     const today = localDate(this.now(), (await this.load()).profile.timezone);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(word.introducedDate) || !Number.isFinite(Date.parse(word.introducedDate)) || word.introducedDate > today) throw new Error('Choose a valid introduction date, no later than today.');
+    const parsedDate = Date.parse(word.introducedDate);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(word.introducedDate) || !Number.isFinite(parsedDate)
+      || new Date(parsedDate).toISOString().slice(0, 10) !== word.introducedDate || word.introducedDate > today) throw new Error('Choose a valid introduction date, no later than today.');
     const db = await this.db();
     const tx = db.transaction('words', 'readwrite');
     const existing = await tx.store.get(word.id);
@@ -147,8 +150,10 @@ export class IndexedDBProfileRepository implements ProfileRepository, ProgressRe
 
   async progress(): Promise<{ inventory: Inventory; events: PracticeEvent[]; sessions: Session[] }> {
     const db = await this.db();
+    const events = await db.getAll('events');
+    events.sort((left, right) => left.timestamp.localeCompare(right.timestamp) || left.attemptIndex - right.attemptIndex || left.eventId.localeCompare(right.eventId));
     return { inventory: await db.get('inventory', 'local-player') ?? { profileId: 'local-player', lifetimeStars: 0 },
-      events: await db.getAll('events'), sessions: await db.getAll('sessions') };
+      events, sessions: await db.getAll('sessions') };
   }
 
   async saveSession(session: Session): Promise<void> { await (await this.db()).put('sessions', session); }

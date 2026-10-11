@@ -1,7 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FlightDeck } from '../game/FlightDeck';
 import { AudioPreview } from '../audio/preview';
-import { IndexedDBProfileRepository, newProfile, type Profile } from '../storage/repository';
+import { IndexedDBProfileRepository, newProfile, localDate, type Profile, type Word } from '../storage/repository';
+import { WordAudio, audioEligible, recordingFor } from '../audio/words';
+import { WordMission, type MissionSnapshot } from '../learning/mission';
+import type { AudioAsset, PracticeEvent } from '../learning/records';
+import { MissionView, type MissionRun } from '../game/MissionView';
+import { WordEditor } from '../parent/WordEditor';
+import { HoldButton } from './HoldButton';
 
 export function App() {
   const repository = useMemo(() => new IndexedDBProfileRepository(), []);
@@ -17,12 +23,74 @@ export function App() {
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [audioState, setAudioState] = useState('Choose a preview to check your sound.');
   const [playing, setPlaying] = useState(false);
+  const [words, setWords] = useState<Word[]>([]);
+  const [assets, setAssets] = useState<AudioAsset[]>([]);
+  const [events, setEvents] = useState<PracticeEvent[]>([]);
+  const [stars, setStars] = useState(0);
+  const [screen, setScreen] = useState<'hangar' | 'parent' | 'preflight' | 'results'>('hangar');
+  const [run, setRun] = useState<MissionRun | null>(null);
+  const [result, setResult] = useState<MissionSnapshot | null>(null);
+  const [launchError, setLaunchError] = useState('');
+  const [launching, setLaunching] = useState(false);
+
+  async function refresh() {
+    const saved = await repository.load();
+    const [progress, clips] = await Promise.all([repository.progress(), repository.audioAssets()]);
+    setProfile(saved.profile); setWords(saved.words); setWordCount(saved.words.length);
+    setEvents(progress.events); setStars(progress.inventory.lifetimeStars); setAssets(clips);
+  }
+
+  const enabled = words.filter(word => word.active && word.priority !== 'paused');
+  const unready = enabled.filter(word => !audioEligible(word, assets, profile, voices));
+  const needsCues = enabled.some(word => recordingFor(word, assets)) && !profile.cuesReviewed;
+  const canLaunch = enabled.length > 0 && unready.length === 0 && !needsCues && (profile.narrationVolume ?? 1) > 0;
+
+  function openParent() { stopFlight(); setScreen('parent'); }
+
+  async function launch() {
+    if (!canLaunch || launching) return;
+    setLaunching(true); setLaunchError('');
+    let wordAudio: WordAudio | undefined, release: (() => void) | undefined;
+    try {
+      // Resume during the initiating gesture, before any storage or network await.
+      wordAudio = new WordAudio(profile, voices, assets);
+      const unlocked = wordAudio.unlock();
+      void unlocked.catch(() => {}); // Keep an early audio rejection handled while acquiring the tab lock.
+      if (!navigator.locks) throw new Error('This browser cannot coordinate local missions. Use a current browser on localhost or HTTPS.');
+      release = await new Promise<() => void>((resolve, reject) => {
+        void navigator.locks.request('wordship-play', { ifAvailable: true }, async lock => {
+          if (!lock) { reject(new Error('A mission is already running in another tab. Finish it there before launching here.')); return; }
+          await new Promise<void>(done => resolve(done));
+        }).catch(reject);
+      });
+      await unlocked; await wordAudio.prepare(enabled);
+      const savedProfile = { ...profile, deviceId: profile.deviceId ?? crypto.randomUUID() };
+      await repository.saveProfile(savedProfile); setProfile(savedProfile);
+      const progress = await repository.progress();
+      const mission = new WordMission(enabled, savedProfile, repository, wordAudio, progress.events,
+        progress.inventory.lifetimeStars, localDate(new Date(), profile.timezone), crypto.getRandomValues(new Uint32Array(1))[0]);
+      setRun({ mission, audio: wordAudio, release, profile: savedProfile });
+    } catch (error) {
+      wordAudio?.dispose(); release?.();
+      setLaunchError(error instanceof Error ? error.message : 'Could not prepare the mission. Try again.');
+    } finally { setLaunching(false); }
+  }
+
+  function finish(snapshot: MissionSnapshot) {
+    if (!run) return;
+    run.mission.dispose(); run.audio.dispose(); run.release();
+    setRun(null); setResult(snapshot); setScreen('results');
+    void refresh().catch(() => setSaveState('Could not refresh the hangar. Reload to read your saved progress.'));
+  }
 
   useEffect(() => {
     let active = true;
     void repository.load().then(result => {
       if (!active) return;
-      setProfile(result.profile); setWordCount(result.words.length);
+      setProfile(result.profile); setWords(result.words); setWordCount(result.words.length);
+      void Promise.all([repository.progress(), repository.audioAssets()]).then(([progress, clips]) => {
+        if (active) { setEvents(progress.events); setStars(progress.inventory.lifetimeStars); setAssets(clips); }
+      }).catch(() => { if (active) setSaveState('Could not read practice history. Reload before playing.'); });
       setSaveState('Local save loaded'); setLoaded(true);
     }).catch(() => {
       if (active) { setSaveState('Storage unavailable. Your edits are kept here; retry Save settings.'); setLoaded(true); }
@@ -80,16 +148,40 @@ export function App() {
     setFlying(false); setPaused(false);
   }
 
+  if (run) return <MissionView run={run} onFinished={finish} />;
+  if (screen === 'parent') return <div className="app-shell"><WordEditor repository={repository} profile={profile} words={words} assets={assets} events={events} voices={voices} onRefresh={refresh} onBack={() => setScreen('hangar')} /></div>;
+  if (screen === 'preflight') return <main className="launch-page">
+    <p className="eyebrow">WORDS / SCOUT MISSION</p><h1>Ready to collect?</h1>
+    <p>Listen for the word. Fly into its pod and hold steady to collect. First introductions show you the word; later visits ask you to find it by listening.</p>
+    <p>Four minutes of active play. Pause or finish whenever you need. Help is always welcome.</p>
+    <p>{enabled.length} active words · {enabled.length - unready.length} with approved audio</p>
+    {unready.length > 0 && <p role="alert">A parent needs to review audio for: {unready.map(word => word.displayText).join(', ')}.</p>}
+    {needsCues && <p role="alert">Preview and approve the short mission cues in the parent area’s sound settings.</p>}
+    {!enabled.length && <p role="alert">Add or enable at least one word in the parent area.</p>}
+    {(profile.narrationVolume ?? 1) === 0 && <p role="alert">Turn narration up in the parent area before playing.</p>}
+    {enabled.length === 1 && <p>This is teaching-only practice with one word. Listening recognition needs more choices.</p>}
+    <p>{profile.precision ? 'Precision controls: tap or click a pod to command your ship.' : 'Move with WASD, arrow keys, or touch and drag in the flight area.'} Replay repeats the word. Help shows you how.</p>
+    <div className="button-row"><button className="button primary" disabled={!canLaunch || launching} onClick={() => void launch()}>{launching ? 'Preparing…' : enabled.length === 1 ? 'Start teaching practice' : 'Start word mission'}</button><button className="button secondary" disabled={launching} onClick={() => setScreen('hangar')}>Back to hangar</button><HoldButton onOpen={openParent} /></div>
+    {launchError && <p role="alert">{launchError}</p>}
+  </main>;
+  if (screen === 'results' && result) return <main className="launch-page results-page">
+    <p className="eyebrow">HOME SAFE / SCOUT 01</p><img className="result-ship" src="/assets/art/scout.svg" alt="Your Scout ship" /><h1>Nice collecting{profile.nickname ? `, ${profile.nickname}` : ''}!</h1>
+    <p className="earned-stars">✦ {result.stars} Build Stars</p><p>Your parts are safe. You have {result.lifetimeStars} lifetime Build Stars.</p>
+    {result.lifetimeStars >= 5 && <p className="feedback">Your engine glows gold on your next adventure.</p>}
+    <div className="button-row"><button className="button primary" onClick={() => setScreen('hangar')}>Back to hangar</button><button className="button secondary" onClick={() => setScreen('preflight')}>Play again</button></div>
+  </main>;
+
   return <div className="app-shell">
     <header className="masthead">
       <a className="brand" href="#main"><span className="brand-mark" aria-hidden="true">✦</span><span>WORD<span>SHIP</span><small>ARCADE LEARNING</small></span></a>
-      <span className="build-tag">FLIGHT DECK · FIRST BUILD</span>
+      <span className="build-tag">WORDS / SCOUT 01</span>
     </header>
     <main id="main" className="deck-layout">
       <section className="briefing">
         <p className="eyebrow"><span className="status-dot" /> ALL PILOTS WELCOME</p>
         <h1>A little practice.<br /><em>A big adventure.</em></h1>
-        <p className="intro">Your ship starts here. Check the controls, hear a word, and get ready for your first adventure.</p>
+        <p className="intro">Listen. Collect. Light up the stars. Your next word adventure starts here.</p>
+        <div className="launch-card mission-launch"><span className="eyebrow">WORDS / FOUR MINUTES</span><h2>Let’s go, pilot.</h2><p>Collect word pods. Power your ship. Bring every part home.</p><button className="button primary" disabled={!loaded} onClick={() => { stopFlight(); setScreen('preflight'); }}>Play word mission <span aria-hidden="true">↗</span></button><p>✦ {stars} lifetime Build Stars{stars >= 5 ? ' · Gold engine glow unlocked' : ''}</p><HoldButton onOpen={openParent} /></div>
         <div className="launch-card">
           <span className="eyebrow">01 / FLIGHT CHECK</span>
           <h2>Meet your Scout</h2>
@@ -97,7 +189,7 @@ export function App() {
           <div className="controls-legend"><kbd>W A S D</kbd><span>or</span><kbd>↑ ← ↓ →</kbd><span>or drag</span></div>
           {!flying ? <button className="button primary" disabled={!loaded} onClick={() => { setFlying(true); setPaused(false); }}>Launch flight check <span aria-hidden="true">↗</span></button>
             : <p className="flight-notice">Flight check is running. Use the controls beneath the flight area to pause or finish.</p>}
-          <p className="fine-print">An untimed flight check. Word missions are coming next.</p>
+          <p className="fine-print">An untimed flight check for trying the controls.</p>
         </div>
         <section className="setup-card" aria-labelledby="sound-heading">
           <span className="eyebrow">02 / SOUND CHECK</span>
@@ -129,7 +221,7 @@ export function App() {
         <div className="deck-heading"><span><span className="status-dot" /> STARFIELD</span><span>SCOUT 01</span></div>
         {flying ? <FlightDeck paused={paused || playing} onPause={() => setPaused(true)} /> : <div className="hangar-preview">
           <div className="planet" /><div className="orbit" />
-          <div className="scout-illustration" aria-hidden="true"><div className="scout-wing left" /><div className="scout-wing right" /><div className="scout-body" /><div className="scout-window" /><div className="scout-engine" /></div>
+          <div className={`scout-illustration ${stars >= 5 ? 'gold-engine' : ''}`} aria-hidden="true"><img src="/assets/art/scout.svg" alt="" /><div className="scout-engine" /></div>
           <div className="hangar-title"><span className="eyebrow">YOUR FIRST SHIP</span><strong>The Scout</strong><span>Small ship. Endless possibilities.</span></div>
         </div>}
         <div className="deck-footer">{flying

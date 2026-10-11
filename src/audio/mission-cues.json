@@ -1,0 +1,32 @@
+[
+    {
+        "id":  "find",
+        "approval":  "needs_parent_review",
+        "source":  "Windows System.Speech / Microsoft David Desktop",
+        "kind":  "synthesized_audio_file",
+        "transcript":  "Find",
+        "mimeType":  "audio/wav",
+        "path":  "/assets/audio/words/cue-find.wav",
+        "sha256":  "6df27ee99fad6eacb7af57b892053c48c90d65eb50dcc3d11e190392676e9b84"
+    },
+    {
+        "id":  "retry",
+        "approval":  "needs_parent_review",
+        "source":  "Windows System.Speech / Microsoft David Desktop",
+        "kind":  "synthesized_audio_file",
+        "transcript":  "Let\u0027s try that one again. Find",
+        "mimeType":  "audio/wav",
+        "path":  "/assets/audio/words/cue-retry.wav",
+        "sha256":  "17e8f861c3a466294e388cbd885a8f59107e5b0ea4a3af8d191b721e2fd43744"
+    },
+    {
+        "id":  "teach",
+        "approval":  "needs_parent_review",
+        "source":  "Windows System.Speech / Microsoft David Desktop",
+        "kind":  "synthesized_audio_file",
+        "transcript":  "Let\u0027s learn",
+        "mimeType":  "audio/wav",
+        "path":  "/assets/audio/words/cue-teach.wav",
+        "sha256":  "bd5ecc998890c4b5c8c10af4fe9078fed408c39c1948ab1417790aa33e6f8128"
+    }
+]

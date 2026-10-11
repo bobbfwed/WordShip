@@ -1,10 +1,12 @@
-import recordings from '../../public/assets/audio/words/manifest.json';
+import recordings from './starter-recordings.json';
+import cues from './mission-cues.json';
 import type { AudioAsset } from '../learning/records';
 import type { MissionAudio, SpeechMode } from '../learning/mission';
 import type { Profile, Word } from '../storage/repository';
 import { AudioPreview } from './preview';
 
 export const starterRecordings = recordings;
+export const missionCues = cues;
 
 export function recordingFor(word: Word, assets: AudioAsset[], approved = true): Blob | string | undefined {
   if (word.audioRef?.startsWith('bundled-word-') && (!approved || word.audioStatus === 'approved_recording'))
@@ -31,17 +33,43 @@ export class WordAudio implements MissionAudio {
   constructor(private readonly profile: Profile, private readonly voices: SpeechSynthesisVoice[], private readonly assets: AudioAsset[]) {}
 
   async unlock(): Promise<void> { await this.context.resume(); }
+  setPaused(paused: boolean): void {
+    const action = paused ? this.context.suspend() : this.context.resume();
+    void action.catch(() => {});
+  }
 
   async prepare(words: Word[]): Promise<void> {
+    if (words.some(word => recordingFor(word, this.assets))) {
+      if (!this.profile.cuesReviewed) throw new Error('Review the mission cues before playing with recordings.');
+      for (const cue of cues) this.buffers.set(`cue-${cue.id}`, await this.decode(cue.path));
+    }
     for (const word of words) {
       const file = recordingFor(word, this.assets);
       if (!file) continue;
-      const bytes = typeof file === 'string' ? await fetch(file).then(response => {
-        if (!response.ok) throw new Error('A selected recording is unavailable.');
-        return response.arrayBuffer();
-      }) : await file.arrayBuffer();
-      this.buffers.set(word.id, await this.context.decodeAudioData(bytes));
+      this.buffers.set(word.id, await this.decode(file));
     }
+  }
+
+  private async decode(file: Blob | string): Promise<AudioBuffer> {
+    const bytes = typeof file === 'string' ? await fetch(file).then(response => {
+      if (!response.ok) throw new Error('A selected recording is unavailable.');
+      return response.arrayBuffer();
+    }) : await file.arrayBuffer();
+    return this.context.decodeAudioData(bytes);
+  }
+
+  private playBuffer(buffer: AudioBuffer, generation: number): Promise<void> {
+    if (generation !== this.generation) return Promise.reject(new Error('Interrupted audio.'));
+    return new Promise((resolve, reject) => {
+      const source = this.context.createBufferSource(), gain = this.context.createGain();
+      source.buffer = buffer; gain.gain.value = this.profile.narrationVolume ?? 1;
+      source.connect(gain); gain.connect(this.context.destination); this.source = source; this.reject = reject;
+      source.onended = () => {
+        source.disconnect(); gain.disconnect();
+        if (generation === this.generation) { this.source = undefined; this.reject = undefined; resolve(); }
+      };
+      source.start();
+    });
   }
 
   async play(word: Word, mode: SpeechMode): Promise<void> {
@@ -52,17 +80,9 @@ export class WordAudio implements MissionAudio {
     if (buffer) {
       if (this.context.state !== 'running') await this.context.resume();
       if (generation !== this.generation) throw new Error('Interrupted audio.');
-      return new Promise((resolve, reject) => {
-        const source = this.context.createBufferSource(), gain = this.context.createGain();
-        source.buffer = buffer; gain.gain.value = this.profile.narrationVolume ?? 1;
-        source.connect(gain); gain.connect(this.context.destination); this.source = source;
-        this.reject = reject;
-        source.onended = () => {
-          source.disconnect(); gain.disconnect();
-          if (generation === this.generation) { this.source = undefined; this.reject = undefined; resolve(); }
-        };
-        source.start();
-      });
+      const cue = mode === 'prompt' ? 'find' : mode === 'correction' ? 'retry' : mode === 'model' ? 'teach' : null;
+      if (cue) await this.playBuffer(this.buffers.get(`cue-${cue}`)!, generation);
+      await this.playBuffer(buffer, generation); return;
     }
     const voice = this.voices.find(entry => entry.voiceURI === this.profile.voiceURI);
     if (!voice || !audioEligible(word, this.assets, this.profile, this.voices)) throw new Error('Review the selected voice for this word first.');

@@ -1,6 +1,6 @@
 # WordShip
 
-A family arcade learning game built with TypeScript, Phaser 4.2.1, React, and Vite. The first development build is a **platform and flight check**, following Milestone 0 of [the game design](Wordship_Game_Design.md). Word missions are not implemented yet.
+A family arcade learning game built with TypeScript, Phaser 4.2.1, React, and Vite. The current build implements the **words-only Scout mission**, following Milestone 1 of [the game design](Wordship_Game_Design.md). Parent playtesting is the next gate before expanding to other subjects and ships.
 
 ## Run locally
 
@@ -15,9 +15,20 @@ npm run dev
 
 `npm ci` installs the exact versions in `package-lock.json`; it is useful for a fresh checkout. Dependencies are already installed on the initial development computer, so you can start with `npm run dev`. Open the Local URL printed by Vite, normally `http://localhost:5173`. If PowerShell blocks `npm.ps1`, use `npm.cmd` in place of `npm` without changing the machine execution policy.
 
-Launch the flight check and tap/click the flight area. Use WASD, arrows, or relative drag to steer. Escape or Pause flight pauses; Finish check returns to the ship preview. The flight scene pauses when it loses focus or the tab is backgrounded. Resume does not override a separate focus/background pause.
+Before the first mission:
 
-Preview the saved “class” sample or choose a device voice. Remote voices require explicit consent. Save a nickname and audio settings, then reload to check the local save. The seven starter words are imported once with introduction dates assigned on first load.
+1. Hold **Parent area** for three seconds (mouse/touch, Space, or Enter).
+2. Under Controls and sound, preview the mission cues, check that they are clear, and save parent settings. Precision controls let a tap/click command capture; otherwise steer directly.
+3. Open each word, preview its recording, then approve its pronunciation. Starter files use Microsoft David Desktop and require your review. You can upload a whole-word recording instead, or select/save a device voice and preview/approve that voice for each word. Remote voices require explicit consent.
+4. Return to the hangar and choose **Play word mission**, then Start. Every enabled word needs usable approved audio; the game lists missing approvals. New pasted words need the same review, without code changes.
+
+Use WASD, arrow keys, or relative touch drag to steer. Hold the ship in a pod for 200 ms to collect it. New words are first taught visibly; later questions speak the target and keep it out of the banner. Replay (`R`) repeats audio. Help models the answer and pauses active time. Pause (`Esc`) and Finish now are always available. A full power meter queues a burst during a question; Power, Shift, or right-click activates it during combat.
+
+Use a portrait phone or a sufficiently tall window. If the available playfield cannot keep the words legible and separate, the mission pauses and asks for more room; enlarging it resumes without a penalty.
+
+Each completed word earns one permanent Build Star. Wrong choices cost at most one shield per question; a rescue restores shields instead of ending the game. Shooting ignores unanswered pods. After capture, labels disappear and the drones become combat targets. Four minutes of active time ends the mission; teaching/help, pause, background, loading, and recovery time are excluded. Ending early preserves earned stars. Results do not start another mission automatically.
+
+The optional untimed flight check and original sound check remain available for testing controls and device audio. Nicknames, words, approvals, recordings, first attempts, assisted completions, and stars are saved locally in this browser. The seven starter words import once, with introduction dates assigned on first load.
 
 ## Installed packages
 
@@ -57,7 +68,7 @@ npm run build
 npm run preview
 ```
 
-For a phone on the same trusted network, `npm run dev -- --host 0.0.0.0` exposes the dev server at the printed network URL. Windows Firewall may need to allow it on your private network. This is a development check; HTTPS and offline/PWA work come later. Opening `index.html` directly with `file://` is unsupported.
+For a phone on the same trusted network, `npm run dev -- --host 0.0.0.0` exposes the dev server at the printed network URL. Windows Firewall may need to allow it on your private network. The flight check works there, but scored missions require a secure context (HTTPS or localhost) for Web Locks and storage/audio APIs. A plain HTTP network address cannot launch missions; HTTPS/device release setup comes later. Opening `index.html` directly with `file://` is unsupported.
 
 ## Source and design
 
@@ -66,12 +77,16 @@ For a phone on the same trusted network, `npm run dev -- --host 0.0.0.0` exposes
 - `default-config.json`: supplied engine, display, gameplay, and progression defaults.
 - `starter-content.json`: seven homework words, provisional disabled phonics items, and math bounds.
 - `src/app/`: React shell and styles.
-- `src/game/`: Phaser flight scene and lifecycle bridge.
+- `src/game/`: Phaser word mission, optional flight check, and lifecycle bridges.
+- `src/learning/`: seeded word selection, prompt/assistance rules, event records, and rewards.
+- `src/parent/`: paste/edit, pronunciation approvals, settings, and practice observations.
 - `src/platform/`: steering and reason-based active-time tracking.
-- `src/audio/`: cancellable audio preview and device voice consent.
-- `src/storage/`: IndexedDB initialization and local profile persistence.
+- `src/audio/`: cancellable previews, narration/effects, device consent, and synthesized-file provenance manifests.
+- `src/storage/`: versioned IndexedDB and atomic evidence/reward transactions.
 - `tests/browser/`: desktop and touch browser workflows.
-- `public/assets/audio/`: synthesized sample and provenance manifest.
+- `public/assets/audio/`: synthesized word samples and short mission cues.
+- `public/assets/art/`: original grid-drawn pixel sprites and their provenance.
+- `scripts/`: reproducible art and Windows audio generators; regenerating audio requires renewed pronunciation review.
 - `references/`: supplied generated mood boards, not production assets or gameplay rules.
 - `IMPLEMENTATION_STATUS.md`: actual verification and remaining work.
 
@@ -83,6 +98,6 @@ Each completed development round receives a descriptive local Git commit. **The 
 
 ## Current limits
 
-The flight ship and effects are original procedural placeholders for Milestone 0. The saved sample was synthesized locally with Microsoft David Desktop and is labeled as awaiting parent review; it is not a verified phonics clip or a human-recorded starter pack. Device speech depends on the browser's available voices and still needs an audible real-device check.
+Mission ships, drones, and effects use original grid-drawn art, with animated exhaust and a scrolling Starfield. The optional flight check retains its simpler spike art. Audio files were synthesized locally with Microsoft David Desktop; they are not verified phonics clips or human recordings. Device speech still needs an audible real-device check. Changing selected voices requires per-word approval again.
 
-This build has no scored word mission, parent word editor, progression, PWA cache, full backup, or cloud sync. Browser storage is local and can be cleared. Do not treat this build as a complete game or as offline-ready. These features follow the design's staged milestones.
+Age/priority weighting and introductory coverage are implemented; the complete spaced-review scheduler, ship builder, other maps/weapons, full backup, phonics/math, PWA cache, and cloud sync are deferred. A small gold engine glow appears at five lifetime stars. Browser storage is local and can be cleared; pending failed writes require retry before closing. The canvas is not claimed to be fully screen-reader accessible. Physical phones, Safari, offline operation, and pronunciation quality still need manual review. See [implementation status](IMPLEMENTATION_STATUS.md) for actual test evidence.

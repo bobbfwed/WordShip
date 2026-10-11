@@ -1,0 +1,242 @@
+import Phaser from 'phaser';
+import { WordMission, CaptureDwell, type MissionSnapshot } from '../../learning/mission';
+import { seededRandom } from '../../learning/words';
+import { relativeDrag, steer, type Point } from '../../platform/flight';
+import type { InputMode } from '../../learning/records';
+import type { WordAudio } from '../../audio/words';
+
+type Pod = { id: string; x: number; y: number; targetY: number };
+type Enemy = { image: Phaser.GameObjects.Image; active: boolean; velocity: number; phase: number };
+type Shot = { x: number; y: number; active: boolean };
+type Particle = { x: number; y: number; vx: number; vy: number; life: number; color: number };
+
+export class WordScene extends Phaser.Scene {
+  private ship!: Phaser.GameObjects.Image;
+  private world!: Phaser.GameObjects.Graphics;
+  private effects!: Phaser.GameObjects.Graphics;
+  private keys?: Record<string, Phaser.Input.Keyboard.Key>;
+  private drag?: Point;
+  private inputMode: InputMode = 'keyboard';
+  private readonly dwell = new CaptureDwell();
+  private pods: Pod[] = [];
+  private command?: string;
+  private captureArmed = false;
+  private state: MissionSnapshot;
+  private questionKey = '';
+  private layoutMessage = '';
+  private previousPhase = '';
+  private nova = 0;
+  private shotAt = 0;
+  private visualTime = 0;
+  private cosmeticTime = 0;
+  private novaAt = -Infinity;
+  private rescuer!: Phaser.GameObjects.Image;
+  private reportAt = 0;
+  private readonly random: () => number;
+  private readonly enemies: Enemy[] = [];
+  private readonly shots: Shot[] = Array.from({ length: 36 }, () => ({ x: 0, y: 0, active: false }));
+  private readonly particles: Particle[] = Array.from({ length: 128 }, () => ({ x: 0, y: 0, vx: 0, vy: 0, life: 0, color: 0 }));
+  private readonly stars = Array.from({ length: 100 }, (_, i) => ({ x: (i * 173 + 41) % 720, y: (i * 227 + 93) % 1280, speed: 20 + (i % 4) * 22 }));
+  private readonly measurement = document.createElement('canvas').getContext('2d')!;
+
+  constructor(private readonly surface: HTMLElement, private readonly mission: WordMission,
+    private readonly audio: WordAudio, private readonly precision: boolean, private readonly reduced: boolean,
+    private readonly onReady: () => void, private readonly onError: () => void, private readonly onLayout: (message: string) => void) {
+    super('word-mission'); this.state = mission.snapshot(); this.random = seededRandom(mission.session.seed ^ 0xA521);
+    this.measurement.font = '600 24px "Segoe UI", sans-serif';
+  }
+
+  preload(): void {
+    this.load.on('loaderror', this.onError);
+    this.load.svg('scout', '/assets/art/scout.svg', { width: 96, height: 87 });
+    this.load.svg('drone', '/assets/art/drone.svg', { width: 72, height: 52 });
+  }
+
+  create(): void {
+    this.cameras.main.setBackgroundColor('#071228');
+    this.world = this.add.graphics();
+    this.effects = this.add.graphics();
+    this.ship = this.add.image(360, 1080, 'scout').setDepth(3);
+    this.rescuer = this.add.image(360, 920, 'drone').setDepth(4).setVisible(false).setTint(0xffe6a6);
+    for (let i = 0; i < 10; i++) this.enemies.push({ image: this.add.image(0, 0, 'drone').setVisible(false).setDepth(2), active: false, velocity: 0, phase: 0 });
+    this.keys = this.input.keyboard?.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT', true) as typeof this.keys;
+    const releaseInput = () => { this.drag = undefined; this.command = undefined; this.dwell.reset(); Object.values(this.keys ?? {}).forEach(key => key.reset()); };
+    this.surface.addEventListener('blur', releaseInput);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.surface.removeEventListener('blur', releaseInput));
+    this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+      if (this.mission.inputEnabled) { this.captureArmed = true; this.drag = { x: pointer.x, y: pointer.y }; this.inputMode = pointer.wasTouch ? 'touch' : 'keyboard'; }
+    });
+    this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
+      if (!this.drag || !pointer.isDown || !this.mission.inputEnabled) return;
+      this.command = undefined;
+      const next = { x: pointer.x, y: pointer.y }, moved = relativeDrag(this.ship, this.drag, next);
+      this.ship.setPosition(moved.x, moved.y); this.drag = next;
+    });
+    this.input.on('pointerup', () => { this.drag = undefined; });
+    const unsubscribe = this.mission.subscribe(state => {
+      if (state.shields < this.state.shields) { this.explode(this.ship.x, this.ship.y, 0xf2c16d, 8); this.audio.effect('hit'); this.ship.y = Math.min(1170, this.ship.y + 30); }
+      if (state.phase === 'rescue' && this.state.phase !== 'rescue') { this.ship.setPosition(360, 1100); this.enemies.forEach(enemy => { enemy.active = false; enemy.image.setVisible(false); }); }
+      this.state = state;
+      if (!this.mission.inputEnabled) { this.drag = undefined; this.dwell.reset(); Object.values(this.keys ?? {}).forEach(key => key.reset()); }
+    });
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, unsubscribe);
+    this.surface.dataset.ready = 'true';
+    this.onReady();
+  }
+
+  commandCapture(id: string): void {
+    if (this.precision && this.mission.inputEnabled && this.pods.some(pod => pod.id === id)) { this.captureArmed = true; this.command = id; this.inputMode = 'precision'; }
+  }
+
+  private explode(x: number, y: number, color = 0x7ce8dc, count = 22): void {
+    let created = 0;
+    for (const particle of this.particles) {
+      if (particle.life > 0) continue;
+      const angle = this.random() * Math.PI * 2, speed = 90 + this.random() * 260;
+      Object.assign(particle, { x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, life: .35 + this.random() * .45, color });
+      if (++created >= (this.reduced ? Math.min(6, count) : count)) break;
+    }
+  }
+
+  private spawnWave(): void {
+    for (let i = 0; i < 7; i++) {
+      const enemy = this.enemies[i]; enemy.active = true; enemy.velocity = 200 + i * 18; enemy.phase = i;
+      const scrap = this.pods.find(pod => pod.id !== this.state.target?.id);
+      enemy.image.setPosition(i === 0 && scrap ? scrap.x : 90 + (i % 4) * 180,
+        i === 0 && scrap ? scrap.y : -100 - Math.floor(i / 4) * 150).setVisible(true);
+    }
+    this.audio.effect('burst');
+  }
+
+  update(_time: number, delta: number): void {
+    if (!this.ship) return;
+    this.mission.tick();
+    const state = this.state, input = this.mission.inputEnabled;
+    const dt = Math.min(50, delta) / 1000;
+    const frozen = state.paused || Boolean(state.audioError) || ['loading', 'saving', 'assist', 'landing', 'ended'].includes(state.phase);
+    const worldDt = frozen ? 0 : dt;
+    this.visualTime += worldDt;
+    if (!state.paused && !state.audioError && !['loading', 'landing', 'ended'].includes(state.phase)) this.cosmeticTime += dt;
+    this.audio.setQuiet(state.phase !== 'burst' || state.speaking);
+    if (!state.paused && !state.audioError) this.audio.music();
+
+    const key = `${state.promptId}:${state.attempt}`;
+    const rect = this.game.canvas.getBoundingClientRect();
+    const frame = this.surface.parentElement!.getBoundingClientRect();
+    const column = state.options.length === 1 || state.options.some(word => this.measurement.measureText(word.displayText).width > rect.width * .42 - 28);
+    const tooWide = state.options.some(word => this.measurement.measureText(word.displayText).width > rect.width * .85 - 28);
+    const layoutMessage = rect.height < 430 || tooWide ? 'Turn your device upright or make this window taller. Your mission will wait.' : '';
+    if (layoutMessage !== this.layoutMessage) {
+      this.layoutMessage = layoutMessage; this.mission.pause('layout', Boolean(layoutMessage)); this.onLayout(layoutMessage);
+    }
+    if (key !== this.questionKey) {
+      this.questionKey = key; this.dwell.reset(); this.command = undefined; this.captureArmed = false;
+      this.pods = state.options.map((word, index) => ({ id: word.id, x: column ? 360 : 180 + index * 360,
+        y: column && state.options.length > 1 ? 120 + index * 200 : 180,
+        targetY: column && state.options.length > 1 ? 780 + index * 200 : 900 }));
+      this.enemies.forEach(enemy => { enemy.active = false; enemy.image.setVisible(false); });
+    }
+    if (this.previousPhase !== state.phase) {
+      if (state.phase === 'feedback') { this.explode(this.ship.x, this.ship.y - 40, 0xf9cd73, 30); this.audio.effect('star'); }
+      if (state.phase === 'burst') this.spawnWave();
+      this.previousPhase = state.phase;
+    }
+    if (state.nova !== this.nova) {
+      this.nova = state.nova; this.novaAt = this.cosmeticTime;
+      this.enemies.forEach(enemy => { if (enemy.active) this.explode(enemy.image.x, enemy.image.y, 0xdac0ff, 16); enemy.active = false; enemy.image.setVisible(false); });
+      this.audio.effect('burst');
+    }
+
+    if (input) {
+      const destination = this.pods.find(pod => pod.id === this.command);
+      if (destination) {
+        const dx = destination.x - this.ship.x, dy = destination.y - this.ship.y;
+        if (Math.hypot(dx, dy) < 16) this.ship.setPosition(destination.x, destination.y);
+        else { const point = steer(this.ship, { x: dx, y: dy }, dt); this.ship.setPosition(point.x, point.y); }
+      } else if (document.activeElement === this.surface && this.keys) {
+        const down = (a: string, b: string) => Number(this.keys![a].isDown || this.keys![b].isDown);
+        const direction = { x: down('D', 'RIGHT') - down('A', 'LEFT'), y: down('S', 'DOWN') - down('W', 'UP') };
+        if (direction.x || direction.y) { this.inputMode = 'keyboard'; this.captureArmed = true; }
+        const point = steer(this.ship, direction, dt); this.ship.setPosition(point.x, point.y);
+      }
+    }
+
+    let overlap: string | null = null;
+    const accepting = input && this.captureArmed && ['choice', 'assist'].includes(state.phase);
+    for (let i = 0; i < this.pods.length; i++) {
+      const pod = this.pods[i];
+      pod.x = column ? 360 : 180 + i * 360;
+      pod.targetY = column && state.options.length > 1 ? 780 + i * 200 : 900;
+      if (state.phase === 'assist') pod.y = pod.targetY;
+      else if (state.phase === 'choice') pod.y = Math.min(pod.targetY, pod.y + worldDt * (state.supportOffered ? 65 : 110));
+      if (accepting && Math.abs(this.ship.x - pod.x) < 90 && Math.abs(this.ship.y - pod.y) < 55) overlap = pod.id;
+      const label = this.surface.parentElement!.querySelector<HTMLElement>(`[data-pod-id="${pod.id}"]`);
+      if (label) {
+        label.style.left = `${rect.left - frame.left + pod.x / 720 * rect.width}px`;
+        label.style.top = `${rect.top - frame.top + pod.y / 1280 * rect.height}px`;
+        label.style.width = `${rect.width * (column ? .85 : .42)}px`;
+        label.style.setProperty('--dwell', `${overlap === pod.id ? this.dwell.progress * 100 : 0}%`);
+        label.dataset.capturing = String(overlap === pod.id);
+      }
+    }
+    const capture = this.dwell.update(accepting ? overlap : null, dt * 1000);
+    if (capture) { this.command = undefined; void this.mission.capture(capture, this.inputMode); }
+
+    if (input && this.visualTime - this.shotAt > (state.phase === 'burst' ? .12 : .35)) {
+      this.shotAt = this.visualTime;
+      const shot = this.shots.find(shot => !shot.active);
+      if (shot) Object.assign(shot, { active: true, x: this.ship.x, y: this.ship.y - 44 });
+      if (state.phase === 'burst') this.audio.effect('shot');
+    }
+
+    this.world.clear(); this.effects.clear();
+    this.world.fillStyle(0x112849).fillCircle(650, 200, 145);
+    for (let y = 90; y < 320; y += 12) this.world.fillStyle(y % 24 ? 0x1b3d60 : 0x21466d, .65).fillRect(555, y, 110 + Math.sin(y / 80) * 25, 8);
+    this.world.lineStyle(8, 0x3d6387, .35).strokeEllipse(640, 225, 420, 85);
+    for (const star of this.stars) {
+      star.y = (star.y + star.speed * worldDt * (state.phase === 'burst' ? 2 : 1)) % 1280;
+      this.world.fillStyle(star.speed > 65 ? 0x97b9d5 : 0x365575).fillRect(star.x, star.y, 2, star.speed > 65 ? 5 : 2);
+    }
+    for (const shot of this.shots) {
+      if (!shot.active) continue;
+      shot.y -= worldDt * 1050;
+      if (shot.y < -30) shot.active = false;
+      this.effects.fillStyle(0xa6ffff, state.phase === 'burst' ? 1 : .3).fillRect(shot.x - 3, shot.y, 6, 22);
+      // Weapon collision is confined to the enemy pool. Answer pods are never weapon targets.
+      if (state.phase === 'burst') for (const enemy of this.enemies) {
+        if (enemy.active && Math.abs(enemy.image.x - shot.x) < 34 && Math.abs(enemy.image.y - shot.y) < 35) {
+          enemy.active = false; enemy.image.setVisible(false); shot.active = false;
+          this.explode(enemy.image.x, enemy.image.y, 0xf4ad77); this.audio.effect('burst'); break;
+        }
+      }
+    }
+    for (const enemy of this.enemies) {
+      if (!enemy.active) continue;
+      if (state.phase !== 'burst' && state.phase !== 'rescue') { enemy.active = false; enemy.image.setVisible(false); continue; }
+      enemy.image.y += enemy.velocity * worldDt;
+      enemy.image.x += Math.sin(this.visualTime * 2 + enemy.phase) * worldDt * 40;
+      if (enemy.image.y > 1350) { enemy.active = false; enemy.image.setVisible(false); }
+      if (input && state.phase === 'burst' && Phaser.Math.Distance.Between(enemy.image.x, enemy.image.y, this.ship.x, this.ship.y) < 55) {
+        this.mission.combatHit(); this.explode(enemy.image.x, enemy.image.y, 0xc8b3ef);
+        enemy.active = false; enemy.image.setVisible(false);
+      }
+    }
+    for (const particle of this.particles) {
+      if (particle.life <= 0) continue;
+      particle.life -= worldDt; particle.x += particle.vx * worldDt; particle.y += particle.vy * worldDt;
+      this.effects.fillStyle(particle.color, Math.min(1, particle.life * 2)).fillRect(particle.x, particle.y, 6, 6);
+    }
+    const flame = 25 + (this.reduced ? 0 : Math.sin(this.cosmeticTime * 30) * 9);
+    this.effects.fillStyle(0x3587a2, .6).fillRect(this.ship.x - 14, this.ship.y + 38, 28, flame + 12);
+    this.effects.fillStyle(state.lifetimeStars >= 5 ? 0xf9cd73 : 0x7eeae0).fillRect(this.ship.x - 7, this.ship.y + 38, 14, flame);
+    this.effects.lineStyle(2, state.phase === 'rescue' ? 0xfacb70 : 0x70e0d2, .3).strokeCircle(this.ship.x, this.ship.y, state.phase === 'rescue' ? 76 : 58);
+    this.rescuer.setVisible(state.phase === 'rescue').setPosition(this.ship.x + Math.sin(this.cosmeticTime * 4) * 20, this.ship.y - 125);
+    const novaAge = this.cosmeticTime - this.novaAt;
+    if (novaAge < .7) this.effects.lineStyle(this.reduced ? 3 : 10, 0xdac0ff, .7 - novaAge).strokeCircle(this.ship.x, this.ship.y, 80 + novaAge * (this.reduced ? 150 : 1100));
+    if (this.reportAt + 100 < performance.now()) {
+      this.reportAt = performance.now();
+      this.surface.dataset.shipX = String(Math.round(this.ship.x)); this.surface.dataset.shipY = String(Math.round(this.ship.y));
+      this.surface.dataset.activeMs = String(Math.round(state.activeMs)); this.surface.dataset.phase = state.phase;
+    }
+  }
+}

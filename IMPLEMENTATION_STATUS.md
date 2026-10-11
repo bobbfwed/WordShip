@@ -2,7 +2,49 @@
 
 Date: October 10, 2026 (America/Los_Angeles). Authority: `Wordship_Game_Design.md`.
 
-## Current round: Milestone 0 platform foundation
+## Current round: Milestone 1 words-only vertical slice
+
+Implemented the playable Scout word mission and parent editor. This completes the local implementation of the first slice; enjoyment, pronunciation clarity, and physical-device support still need parent playtesting before widening scope. No pushes were made.
+
+### Changed files and resulting behavior
+
+- `src/learning/{words,mission,records}.ts`: seeded introductory coverage and age/priority selection, separate first-choice/retry evidence, audio-led prompts, Help, replay counts, 200 ms capture dwell, three shields, cooldown/rescue, queued power, and the four-minute active clock. Help/teaching, external pause/background, loading, audio recovery, and storage recovery exclude time. An unanswered finish never becomes an incorrect answer.
+- `src/storage/repository.ts`: additive schema-3 migration, immutable word identity/date preservation, archived content, uploaded audio, chronological observations, and atomic event/grant/inventory writes. A unique profile/session/prompt grant gives at most one star even when callbacks or writes repeat.
+- `src/app/App.tsx`, `HoldButton.tsx`, `src/parent/WordEditor.tsx`: three-second parent hold, paste preview and validation/deduplication, editable dates/priorities/case/archive/voice overrides, saved control/volume settings, per-word preview/approval, and practice observations. Launch lists every missing audio approval rather than dropping enabled words. Single-word practice is explicitly teaching-only. Web Locks prevent concurrent missions in this browser profile.
+- `src/game/MissionView.tsx`, `scenes/WordScene.ts`, `styles.css`: portrait Starfield mission, original pixel-grid Scout/drone art, animated exhaust, fixed pod lanes with long-word stacking, a neutral capture ring, keyboard/relative-touch/precision inputs, protected unanswered pods, pooled pulse shots/enemies/particles, short combat bursts, Nova, safe rescue animation, results, and persistent star totals. Fresh player input is required for each new capture. The independent banner and control names do not print the target. Labels disappear before drones become weapon targets.
+- `src/audio/{preview,words}.ts`, `starter-recordings.json`, `mission-cues.json`, `public/assets/audio/words/`, `scripts/New-StarterAudio.ps1`: seven real locally synthesized WAVs and three short instruction cues, with SHA-256 provenance and required parent approval. Recorded prompts combine “Find” with the selected word; corrections and teaching have explicit spoken cues. Uploaded recordings stay in IndexedDB. Device TTS remains an explicitly approved whole-word alternative with remote consent. There are no phonics claims.
+- `scripts/generate-art.mjs`, `public/assets/art/`: original transparent grid-drawn SVG sprites and provenance. No mood-board images were reused as gameplay art. A simple gold engine glow appears at five lifetime stars; the complete ship builder remains deferred.
+- `src/**/*.test.ts`, `tests/browser/mission.spec.ts`, `README.md`: rule/persistence and browser coverage, launch instructions, and accurate setup/device limits. The optional Milestone 0 flight and sound checks remain usable.
+
+### Actual verification in this round
+
+Commands ran with `C:\Program Files\nodejs` added to the process PATH. Browser checks ran outside the sandbox because sandboxed browser-server teardown had stalled during Milestone 0.
+
+| Command | Result |
+| --- | --- |
+| `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/New-StarterAudio.ps1` | Generated real WAV words/cues with Microsoft David Desktop and recorded hashes. Execution policy changed only for that trusted script process. |
+| `node scripts/generate-art.mjs` | Generated original pixel-grid SVG assets and provenance. |
+| `npm test` | 30 passed across four files. Covers migrations, stable IDs/dates, paste validation, reward duplication, event ordering, uploaded-blob approval, assistance/first choices, dwell, 240-second time boundary, overlapping pauses, storage retry, shields/rescue, and queued power. |
+| `npm run build` | Strict TypeScript check and production build passed. The existing Phaser large-chunk warning remains (~1.375 MB minified / 358 KB gzip), with the engine loaded separately on launch. |
+| `npm run test:e2e` | Complete regression: 20 passed, none skipped, in 2.0 minutes. |
+| `npm run test:e2e -- --grep 'long words'` | 2 passed after adding the short-window pause/resize safeguard. |
+| `git diff --check` | Passed. |
+
+Browser coverage includes the parent hold barrier, rejected paste/deduplication, actual starter recording preview and approval, teaching capture and post-answer combat, one persisted star with no passive repeat capture, independent target privacy, wrong-then-Help evidence, pause/background behavior, desktop and emulated-touch steering, readable 12-character stacked choices, safe clock-paused fallback and recovery in short windows, the 240-second natural finish, concurrent-tab rejection/release, and the existing profile/flight/audio checks.
+
+Independent-choice browser fixtures replace browser speech APIs with a deterministic local voice; these tests verify workflow and evidence, not audible TTS quality. Separate recording tests use the actual WAVs and Web Audio. Existing platform tests also exercise a real available local Windows voice. The natural-finish browser test advances the browser clock; unit tests check the exact active-time boundary without clock replacement. Screenshots cover desktop and touch teaching, independent choices, combat, parent editing, and long words.
+
+Initial browser runs found and fixed a native focusout/focusin race that disabled Help, movement keys prevented before reaching Phaser, and a test/report assumption that UUID order meant event chronology. Those failures are not counted as passes.
+
+### Remaining review and deferred work
+
+- Test pronunciation and game feel with the parent/child. Synthesized files need the in-app review even when an automated playback callback completes. Regenerated files require renewed review.
+- Physical iOS Safari/Android Chrome, actual app switching, audio interruptions/recovery, touch sensitivity, performance, and assistive technology are untested. Chromium Pixel 7 emulation on Windows is not a phone test. The canvas is not claimed to be fully screen-reader accessible.
+- Scored missions require HTTPS or localhost for Web Locks and secure browser APIs. Plain HTTP LAN URLs support the flight check but cannot launch scored missions. No offline-ready/PWA claim is made.
+- Storage-failure retry is covered with injected repository failures; real quota exhaustion, browser eviction, abrupt process termination, and interrupted-session recovery remain unverified. Saved events and stars survive reload, but an in-progress mission is not resumed after closing/reloading.
+- Full review/cooldown/reservation scheduling, complete unlock/loadout customization, backup/import/export, additional maps/weapons, phonics/math, and PWA/offline release work remain Milestones 2–4. Introductory coverage and age/priority weighting are not presented as the complete spaced-review system.
+
+## Previous round: Milestone 0 platform foundation
 
 Implemented a runnable TypeScript/React/Vite shell and a Phaser 4.2.1 flight check. This is the platform spike, not the words-only mission or a complete game. All changes are committed locally; the user manages pushes.
 
@@ -68,8 +110,8 @@ The ship is original procedural placeholder art, with a matching CSS hangar illu
 
 No human-recorded or approved narrated starter pack was supplied. For the Milestone 0 file-playback path, a real WAV file saying “class” was synthesized locally using Windows System.Speech and Microsoft David Desktop. Its manifest marks it `needs_parent_review`. This substitution is documented; it is not claimed as human-recorded audio, verified phonics, or a complete narration pack. It can be previewed and its review setting saved. No microphone, external speech generation service, or provider key was used.
 
-## Next round: Milestone 1
+## Historical next-step plan after Milestone 0
 
-Implement the complete words-only collect-and-blast mission: parent paste/edit/deduplicate and per-word preview, two-choice protected pods, 200 ms capture dwell, assistance-aware corrections, shields/rescue, four-minute active timer, one polished pixel-art ship/map/burst, practice events, and idempotent Build Stars. Preserve the seven homework words and obtain parent audio/visual review before widening scope.
+The words-only collect-and-blast mission described above is now implemented. Preserve the seven homework words and obtain parent audio/visual review before widening scope.
 
 Milestones 2–4 remain unimplemented: full scheduler/review/progression/customization/backup, phonics and math subjects, and PWA/offline/physical-device release verification. No speculative screens or backend services have been created for them.

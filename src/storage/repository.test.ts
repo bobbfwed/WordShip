@@ -41,6 +41,21 @@ describe('IndexedDB profile repository', () => {
 });
 
 describe('practice and content transactions', () => {
+  it('keeps uploaded audio local and unavailable until pronunciation approval', async () => {
+    const name = `wordship-test-${crypto.randomUUID()}`, repository = new IndexedDBProfileRepository(name);
+    const { words } = await repository.load();
+    const clip = new Blob([new Uint8Array(32)], { type: 'audio/wav' });
+    await repository.saveAudio(words[0], clip);
+    const saved = (await repository.load()).words[0], assets = await repository.audioAssets();
+    expect(saved.audioStatus).toBe('needs_preview_or_approved_clip'); expect(assets[0].approved).toBe(false);
+    expect(assets[0].wordId).toBe(saved.id); expect(assets[0].hash).toHaveLength(64);
+    expect(await assets[0].blob.arrayBuffer()).toEqual(await clip.arrayBuffer());
+    await repository.approveAudio(saved);
+    expect((await repository.audioAssets())[0].approved).toBe(true);
+    expect((await repository.load()).words[0].audioStatus).toBe('approved_recording');
+    await expect(repository.saveAudio(saved, new Blob(['<html>'], { type: 'text/html' }))).rejects.toThrow('Choose a WAV');
+    await repository.close(); await deleteDB(name);
+  });
   it('migrates a version-1 save without replacing profile or word history', async () => {
     const name = `wordship-test-${crypto.randomUUID()}`;
     const previous = await openDB(name, 1, { upgrade(db) {
@@ -89,6 +104,20 @@ describe('practice and content transactions', () => {
     const edited = (await repository.load()).words.find(word => word.id === words[0].id)!;
     expect(edited.active).toBe(false); expect(edited.createdAt).toBe(words[0].createdAt);
     await expect(repository.saveWord({ ...edited, normalizedText: 'different' } as Word)).rejects.toThrow('spelling');
+    await expect(repository.saveWord({ ...edited, introducedDate: '2026-02-30' })).rejects.toThrow('valid introduction date');
+    await repository.close(); await deleteDB(name);
+  });
+
+  it('returns practice observations chronologically rather than in UUID order', async () => {
+    const name = `wordship-test-${crypto.randomUUID()}`, repository = new IndexedDBProfileRepository(name);
+    const { words } = await repository.load();
+    const base: PracticeEvent = { eventId: 'z-first', profileId: 'local-player', deviceId: 'test', sessionId: 'session', promptId: 'prompt',
+      contentId: words[0].id, subject: 'words', phase: 'choice', attemptIndex: 0, choice: 'wrong', firstChoice: true,
+      priorHelp: false, replayCount: 0, inputMode: 'keyboard', outcome: 'independent_incorrect', timestamp: '2026-10-10T12:00:00Z', activeMs: 1000 };
+    await repository.savePractice(base, false);
+    await repository.savePractice({ ...base, eventId: 'a-last', attemptIndex: 1, firstChoice: false, priorHelp: true,
+      outcome: 'assisted_correct', timestamp: '2026-10-10T12:00:05Z' }, true);
+    expect((await repository.progress()).events.map(event => event.eventId)).toEqual(['z-first', 'a-last']);
     await repository.close(); await deleteDB(name);
   });
 });

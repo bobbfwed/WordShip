@@ -73,6 +73,7 @@ export class WordMission {
   private emit(): void { this.state.paused = this.pauses.size > 0; for (const listener of this.listeners) listener(this.snapshot()); }
 
   async start(): Promise<void> {
+    if (this.state.phase !== 'loading') return;
     this.pending = async () => {
       await this.repository.saveSession(this.session);
       this.clock.setPaused('loading', false);
