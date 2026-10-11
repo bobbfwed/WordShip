@@ -30,7 +30,7 @@ export function PageSpeech(props: Props) {
   const candidate = useRef<Element | null>(null);
   const generation = useRef(0);
   const titleRequest = useRef<{ key: string; done: Promise<void> } | undefined>(undefined);
-  const enabled = props.profile.pageSpeech?.[props.page] !== false;
+  const enabled = props.page !== 'parent' && props.profile.pageSpeech?.[props.page] !== false;
   const voice = props.profile.voiceURI ? props.voices.find(entry => entry.voiceURI === props.profile.voiceURI)
     : props.voices.find(entry => entry.localService && entry.default) ?? props.voices.find(entry => entry.localService);
   const voiceRef = useRef(voice); voiceRef.current = voice;
@@ -46,7 +46,8 @@ export function PageSpeech(props: Props) {
   const read = useCallback(async (text: string, element?: Element, promptId?: string) => {
     const { profile, page, mission, ready } = current.current;
     const selected = voiceRef.current;
-    if (ready === false || profile.pageSpeech?.[page] === false || document.hidden) return;
+    if (ready === false || page === 'parent' || profile.pageSpeech?.[page] === false || document.hidden
+      || element?.closest('[data-speech-ignore], [data-pod-id], .answer-pod')) return;
     if (promptId !== undefined && mission?.snapshot().promptId !== promptId) return;
     if (!selected) { setStatus('No available voice. Choose a device voice in the hangar.'); return; }
     if (!selected.localService && !profile.remoteVoiceConsent) {
@@ -61,13 +62,6 @@ export function PageSpeech(props: Props) {
     stop();
     candidate.current = element ?? null;
     const attempt = generation.current;
-    const wordId = element?.getAttribute('data-pod-id');
-    if (wordId && mission) {
-      const word = mission.snapshot().options.find(entry => entry.id === wordId);
-      if (!word || !['choice', 'assist'].includes(mission.snapshot().phase)) return;
-      text = word.pronunciationOverride?.trim() || word.displayText;
-      mission.readingHelp();
-    }
     mission?.pause('page-speech', true);
     setStatus('');
     try { await audio.speak(selected, profile.remoteVoiceConsent, text, profile.narrationVolume ?? 1); }
@@ -91,7 +85,7 @@ export function PageSpeech(props: Props) {
 
   useEffect(() => {
     const pick = (target: EventTarget | null): Element | null => {
-      if (!(target instanceof Element) || target.closest('[data-speech-ignore]')) return null;
+      if (!(target instanceof Element) || target.closest('[data-speech-ignore], [data-pod-id], .answer-pod')) return null;
       const control = target.closest('button, a, label, summary, input, select, textarea');
       if (control) return control;
       if (target.closest('[aria-hidden="true"]')) return null;
@@ -110,15 +104,7 @@ export function PageSpeech(props: Props) {
     };
     const pointer = (event: PointerEvent) => {
       if (event.pointerType === 'touch' || event.buttons) return;
-      let element = pick(event.target);
-      // Free steering leaves pod labels transparent to input; still let the mouse read them.
-      if (event.target instanceof Element && event.target.closest('.mission-canvas')) {
-        element = Array.from(document.querySelectorAll('.answer-pod')).find(pod => {
-          const box = pod.getBoundingClientRect();
-          return event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
-        }) ?? null;
-      }
-      queue(element);
+      queue(event.target instanceof Element && event.target.closest('.mission-canvas') ? null : pick(event.target));
     };
     const focus = (event: FocusEvent) => queue(pick(event.target));
     const leave = (event: PointerEvent) => { if (!event.relatedTarget) queue(null); };
@@ -141,6 +127,7 @@ export function PageSpeech(props: Props) {
     };
   }, [enabled, read, stop]);
 
+  if (props.page === 'parent') return null;
   return <aside className="page-speech" aria-label="Page reading controls">
     <span>{props.title}</span>
     <button type="button" className="button secondary" aria-pressed={enabled}

@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
+import { podLayout } from '../podLayout';
 import { WordMission, CaptureDwell, type MissionSnapshot } from '../../learning/mission';
 import { seededRandom } from '../../learning/words';
-import { relativeDrag, steer, type Point } from '../../platform/flight';
+import { clampShip, MISSION_BOUNDS, relativeDrag, steer, type Point } from '../../platform/flight';
 import type { InputMode } from '../../learning/records';
 import type { WordAudio } from '../../audio/words';
 import { shipArt, type Loadout } from '../../learning/progression';
@@ -22,6 +23,7 @@ export class WordScene extends Phaser.Scene {
   private readonly dwell = new CaptureDwell();
   private pods: Pod[] = [];
   private command?: string;
+  private commandQuestion = '';
   private captureArmed = false;
   private state: MissionSnapshot;
   private questionKey = '';
@@ -42,7 +44,7 @@ export class WordScene extends Phaser.Scene {
   private readonly enemies: Enemy[] = [];
   private readonly shots: Shot[] = Array.from({ length: 36 }, () => ({ x: 0, y: 0, active: false }));
   private readonly particles: Particle[] = Array.from({ length: 128 }, () => ({ x: 0, y: 0, vx: 0, vy: 0, life: 0, color: 0 }));
-  private readonly stars = Array.from({ length: 100 }, (_, i) => ({ x: (i * 173 + 41) % 720, y: (i * 227 + 93) % 1280, speed: 20 + (i % 4) * 22 }));
+  private readonly stars = Array.from({ length: 100 }, (_, i) => ({ x: (i * 173 + 41) % 720, y: (i * 227 + 93) % 1280, speed: 90 + (i % 4) * 45 }));
   private readonly measurement = document.createElement('canvas').getContext('2d')!;
 
   constructor(private readonly surface: HTMLElement, private readonly mission: WordMission,
@@ -76,7 +78,7 @@ export class WordScene extends Phaser.Scene {
     this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
       if (!this.drag || !pointer.isDown || !this.mission.inputEnabled) return;
       this.command = undefined;
-      const next = { x: pointer.x, y: pointer.y }, moved = relativeDrag(this.ship, this.drag, next);
+      const next = { x: pointer.x, y: pointer.y }, moved = relativeDrag(this.ship, this.drag, next, MISSION_BOUNDS);
       this.ship.setPosition(moved.x, moved.y); this.drag = next;
     });
     this.input.on('pointerup', () => { this.drag = undefined; });
@@ -93,7 +95,25 @@ export class WordScene extends Phaser.Scene {
   }
 
   commandCapture(id: string): void {
-    if (this.precision && this.mission.inputEnabled && this.pods.some(pod => pod.id === id)) { this.captureArmed = true; this.command = id; this.inputMode = 'precision'; }
+    // React can display a choice before Phaser's next layout frame. Keep that
+    // command for this question instead of discarding a quick first click.
+    if (this.precision && this.mission.inputEnabled && this.state.options.some(option => option.id === id)) {
+      this.captureArmed = true; this.command = id; this.inputMode = 'precision';
+      this.commandQuestion = `${this.state.promptId}:${this.state.attempt}:${this.state.options.length}`;
+    }
+  }
+
+  podStyle(id: string): { left: number; top: number; width: number } | undefined {
+    const index = this.state.options.findIndex(option => option.id === id);
+    if (index < 0 || !this.game.canvas) return;
+    const rect = this.game.canvas.getBoundingClientRect(), frame = this.surface.parentElement!.getBoundingClientRect();
+    const column = this.state.options.length === 1 || this.state.options.some(option => this.measurement.measureText(option.displayText).width > rect.width * .42 - 28);
+    const currentQuestion = `${this.state.promptId}:${this.state.attempt}:${this.state.options.length}` === this.questionKey;
+    const placed = currentQuestion ? this.pods.find(pod => pod.id === id) : undefined;
+    const position = placed ?? podLayout(this.state.options.length, column)[index];
+    const y = placed ? position.y : position.y + (this.state.subject === 'math' && this.state.mathVisuals ? 400 : 0);
+    return { left: rect.left - frame.left + position.x / 720 * rect.width,
+      top: rect.top - frame.top + y / 1280 * rect.height, width: rect.width * (column ? .85 : .42) };
   }
 
   private explode(x: number, y: number, color = 0x7ce8dc, count = 22): void {
@@ -109,10 +129,9 @@ export class WordScene extends Phaser.Scene {
   private spawnWave(): void {
     for (let i = 0; i < 7; i++) {
       const enemy = this.enemies[i]; enemy.active = true; enemy.velocity = 200 + i * 18; enemy.phase = i;
-      const scrap = this.pods.find(pod => pod.id !== this.state.target?.id);
-      enemy.image.setPosition(i === 0 && scrap ? scrap.x : 90 + (i % 4) * 180,
-        i === 0 && scrap ? scrap.y : -100 - Math.floor(i / 4) * 150).setVisible(true);
+      enemy.image.setPosition(90 + (i % 4) * 180, -100 - Math.floor(i / 4) * 150).setVisible(true);
     }
+    this.surface.dataset.enemySpawnMaxY = String(Math.max(...this.enemies.filter(enemy => enemy.active).map(enemy => enemy.image.y)));
     this.audio.effect('burst');
   }
 
@@ -128,20 +147,22 @@ export class WordScene extends Phaser.Scene {
     this.audio.setQuiet(state.phase !== 'burst' || state.speaking);
     if (!state.paused && !state.audioError) this.audio.music();
 
-    const key = `${state.promptId}:${state.attempt}`;
+    const key = `${state.promptId}:${state.attempt}:${state.options.length}`;
     const rect = this.game.canvas.getBoundingClientRect();
     const frame = this.surface.parentElement!.getBoundingClientRect();
     const column = state.options.length === 1 || state.options.some(word => this.measurement.measureText(word.displayText).width > rect.width * .42 - 28);
     const tooWide = state.options.some(word => this.measurement.measureText(word.displayText).width > rect.width * .85 - 28);
+    const positions = podLayout(state.options.length, column).map(position => ({ ...position,
+      y: position.y + (state.subject === 'math' && state.mathVisuals ? 400 : 0) }));
     const layoutMessage = rect.height < 430 || tooWide ? 'Turn your device upright or make this window taller. Your mission will wait.' : '';
     if (layoutMessage !== this.layoutMessage) {
       this.layoutMessage = layoutMessage; this.mission.pause('layout', Boolean(layoutMessage)); this.onLayout(layoutMessage);
     }
     if (key !== this.questionKey) {
-      this.questionKey = key; this.dwell.reset(); this.command = undefined; this.captureArmed = false;
-      this.pods = state.options.map((word, index) => ({ id: word.id, x: column ? 360 : 180 + index * 360,
-        y: column && state.options.length > 1 ? 120 + index * 200 : 180,
-        targetY: column && state.options.length > 1 ? 780 + index * 200 : 900 }));
+      this.questionKey = key; this.dwell.reset();
+      if (this.commandQuestion !== key) this.command = undefined;
+      this.captureArmed = Boolean(this.command);
+      this.pods = state.options.map((word, index) => ({ id: word.id, ...positions[index] }));
       this.enemies.forEach(enemy => { enemy.active = false; enemy.image.setVisible(false); });
     }
     if (this.previousPhase !== state.phase) {
@@ -160,13 +181,13 @@ export class WordScene extends Phaser.Scene {
       const destination = this.pods.find(pod => pod.id === this.command);
       if (destination) {
         const dx = destination.x - this.ship.x, dy = destination.y - this.ship.y;
-        if (Math.hypot(dx, dy) < 16) this.ship.setPosition(destination.x, destination.y);
-        else { const point = steer(this.ship, { x: dx, y: dy }, dt); this.ship.setPosition(point.x, point.y); }
+        if (Math.hypot(dx, dy) < 16) { const point = clampShip(destination, MISSION_BOUNDS); this.ship.setPosition(point.x, point.y); }
+        else { const point = steer(this.ship, { x: dx, y: dy }, dt, MISSION_BOUNDS); this.ship.setPosition(point.x, point.y); }
       } else if (document.activeElement === this.surface && this.keys) {
         const down = (a: string, b: string) => Number(this.keys![a].isDown || this.keys![b].isDown);
         const direction = { x: down('D', 'RIGHT') - down('A', 'LEFT'), y: down('S', 'DOWN') - down('W', 'UP') };
         if (direction.x || direction.y) { this.inputMode = 'keyboard'; this.captureArmed = true; }
-        const point = steer(this.ship, direction, dt); this.ship.setPosition(point.x, point.y);
+        const point = steer(this.ship, direction, dt, MISSION_BOUNDS); this.ship.setPosition(point.x, point.y);
       }
     }
 
@@ -174,8 +195,8 @@ export class WordScene extends Phaser.Scene {
     const accepting = input && this.captureArmed && ['choice', 'assist'].includes(state.phase);
     for (let i = 0; i < this.pods.length; i++) {
       const pod = this.pods[i];
-      pod.x = column ? 360 : 180 + i * 360;
-      pod.targetY = column && state.options.length > 1 ? 780 + i * 200 : 900;
+      pod.x = positions[i].x;
+      pod.targetY = positions[i].targetY;
       if (state.phase === 'assist') pod.y = pod.targetY;
       else if (state.phase === 'choice') pod.y = Math.min(pod.targetY, pod.y + worldDt * (state.supportOffered ? 65 : 110));
       // A precision command collects its chosen pod, including when leaving a previous choice.
@@ -204,9 +225,9 @@ export class WordScene extends Phaser.Scene {
 
     this.world.clear(); this.effects.clear();
     drawScenery(this.world, this.loadout.map, this.visualTime, this.reduced);
-    for (const star of this.stars) {
+    if (this.loadout.map === 'starfield') for (const star of this.stars) {
       star.y = (star.y + star.speed * worldDt * (state.phase === 'burst' ? 2 : 1)) % 1280;
-      this.world.fillStyle(star.speed > 65 ? 0x97b9d5 : 0x365575).fillRect(star.x, star.y, 2, star.speed > 65 ? 5 : 2);
+      this.world.fillStyle(star.speed > 150 ? 0x97b9d5 : 0x365575).fillRect(star.x, star.y, 2, this.reduced ? 4 : Math.round(star.speed / 12));
     }
     for (const shot of this.shots) {
       if (!shot.active) continue;

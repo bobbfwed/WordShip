@@ -7,7 +7,7 @@ async function parent(page: Page) {
     const db = await new Promise<IDBDatabase>(resolve => { const r = indexedDB.open('wordship'); r.onsuccess = () => resolve(r.result); });
     await new Promise<void>(resolve => {
       const tx = db.transaction('profiles', 'readwrite'), get = tx.objectStore('profiles').get('local-player');
-      get.onsuccess = () => tx.objectStore('profiles').put({ ...get.result, nickname: 'Backup pilot', missionMinutes: 2, pageSpeech: { hangar: false, parent: false } });
+      get.onsuccess = () => tx.objectStore('profiles').put({ ...get.result, nickname: 'Backup pilot', missionMinutes: 2, missionComposition: [{ subject: 'words', questions: 2 }], pageSpeech: { hangar: false, parent: false } });
       tx.oncomplete = () => resolve();
     }); db.close();
   });
@@ -71,16 +71,16 @@ test('word-list download previews conflicts and merges without replacing progres
 test('full ZIP restores only after confirmation and retains uploaded bytes, rewards and loadout', async ({ page }, testInfo) => {
   await parent(page); await seedProgress(page);
   const file = await exportFile(page, 'Export full backup ZIP'); expect(file.name).toBe('wordship-full-backup.zip');
-  await page.getByLabel('Mission length').selectOption('1'); await page.getByRole('button', { name: 'Save parent settings' }).click();
+  await page.getByLabel('Block 1 questions').fill('1'); await page.getByRole('button', { name: 'Save parent settings' }).click();
   await expect(page.getByText('Parent settings saved.')).toBeVisible();
   await page.getByLabel('Preview full ZIP backup (under 100 MB)').setInputFiles({ name: 'save.zip', mimeType: 'application/zip', buffer: file.bytes });
   await expect(page.getByText('Restore Backup pilot: 7 words · 5 practice events · 5 Build Stars · 1 uploaded recordings.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Replace save with previewed backup' })).toBeDisabled();
-  await expect(page.getByLabel('Mission length')).toHaveValue('1');
+  await expect(page.getByLabel('Block 1 questions')).toHaveValue('1');
   await page.getByLabel('Replace this browser’s entire save with this backup.').check();
   await page.getByRole('button', { name: 'Replace save with previewed backup' }).click();
   await expect(page.getByText('Full backup restored. Your saved history, ship, and recordings are ready.')).toBeVisible();
-  await expect(page.getByLabel('Mission length')).toHaveValue('2');
+  await expect(page.getByLabel('Block 1 questions')).toHaveValue('2');
   const saved = await page.evaluate(async () => {
     const db = await new Promise<IDBDatabase>(resolve => { const r = indexedDB.open('wordship'); r.onsuccess = () => resolve(r.result); });
     const read = (name: string) => new Promise<any[]>(resolve => { const r = db.transaction(name).objectStore(name).getAll(); r.onsuccess = () => resolve(r.result); });
@@ -101,6 +101,6 @@ test('invalid archive fails before confirmation and does not change the current 
   await parent(page);
   await page.getByLabel('Preview full ZIP backup (under 100 MB)').setInputFiles({ name: 'bad.zip', mimeType: 'application/zip', buffer: Buffer.from('not a ZIP') });
   await expect(page.getByRole('button', { name: 'Replace save with previewed backup' })).toHaveCount(0);
-  await expect(page.getByLabel('Mission length')).toHaveValue('2');
+  await expect(page.getByLabel('Block 1 questions')).toHaveValue('2');
   await expect(page.getByText('File checked. Review the preview before importing.')).toHaveCount(0);
 });

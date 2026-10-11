@@ -77,6 +77,10 @@ test('titles, hover and focus reading use the chosen voice; page switches persis
   await launch.click();
   await expect.poll(async () => (await spoken(page)).some(entry => entry.text === 'Flight check. Meet your Scout.')).toBe(true);
   await page.getByRole('button', { name: 'Finish check' }).click();
+  const parentEntry = page.getByRole('button', { name: 'Parent area · hold 3 seconds' });
+  await parentEntry.focus(); if (testInfo.project.name === 'desktop-chromium') await parentEntry.hover();
+  await page.waitForTimeout(550);
+  expect((await spoken(page)).some(entry => entry.text.includes('Parent area'))).toBe(false);
   await page.getByRole('button', { name: 'Page speech: On', exact: true }).click();
   await expect.poll(async () => (await savedProfile(page)).pageSpeech.hangar).toBe(false);
   await page.reload();
@@ -94,11 +98,15 @@ test('titles, hover and focus reading use the chosen voice; page switches persis
   await hold.focus(); await page.keyboard.down('Space');
   await expect(page.getByRole('heading', { name: 'Words for the next adventure.' })).toBeVisible({ timeout: 4500 });
   await page.keyboard.up('Space');
-  await expect.poll(async () => (await spoken(page)).some(entry => entry.text === 'Words for the next adventure.')).toBe(true);
-  await page.getByRole('button', { name: 'Page speech: On', exact: true }).click();
+  await expect(page.getByRole('button', { name: /Page speech:/ })).toHaveCount(0);
+  const speechCount = (await spoken(page)).length;
+  await page.getByRole('heading', { name: 'Words for the next adventure.' }).hover();
+  await page.getByLabel('Block 1 questions').focus(); await page.waitForTimeout(550);
+  expect((await spoken(page)).length).toBe(speechCount);
+  expect((await spoken(page)).some(entry => entry.text === 'Words for the next adventure.')).toBe(false);
   await page.getByRole('button', { name: 'Save parent settings', exact: true }).click();
   await expect(page.getByText('Parent settings saved.', { exact: true })).toBeVisible();
-  expect((await savedProfile(page)).pageSpeech).toMatchObject({ hangar: false, parent: false, preflight: false });
+  expect((await savedProfile(page)).pageSpeech).toMatchObject({ hangar: false, preflight: false });
 });
 
 test('Replay slows speech without revealing the answer; Help and correction slow and preserve assistance', { tag: '@audio' }, async ({ page }) => {
@@ -179,7 +187,7 @@ test('global voice overrides reviewed recordings and page speech off leaves game
   expect((await spoken(page)).every(entry => entry.voice === 'local-b')).toBe(true);
 });
 
-test('hearing a hovered or focused pod pauses play and records help without highlighting the answer', { tag: '@audio' }, async ({ page }, testInfo) => {
+test('hovered and focused precision pods stay silent and preserve independent evidence', { tag: '@audio' }, async ({ page }, testInfo) => {
   await speechBrowser(page);
   await page.getByLabel('Device voice', { exact: true }).selectOption('local-b');
   await expect.poll(async () => (await savedProfile(page)).voiceURI).toBe('local-b');
@@ -189,14 +197,11 @@ test('hearing a hovered or focused pod pauses play and records help without high
   await expect(page.getByTestId('word-mission')).toHaveAttribute('data-phase', 'choice');
   const target = (await spoken(page)).reverse().find(entry => entry.text.startsWith('Find '))!.text.replace(/^Find /, '').replace(/\.$/, '');
   const pod = page.getByTestId('answer-pod').filter({ hasText: new RegExp(`^${target}$`) });
-  await page.evaluate(() => { (window as unknown as { speechDelay: number }).speechDelay = 1200; });
+  const speechCount = (await spoken(page)).length;
   if (testInfo.project.name === 'desktop-chromium') await pod.hover({ force: true }); else await pod.focus();
-  await expect.poll(async () => (await spoken(page)).some(entry => entry.text === target)).toBe(true);
+  await page.waitForTimeout(700); expect((await spoken(page)).length).toBe(speechCount);
   await expect(page.locator('.modeled-pod')).toHaveCount(0);
   await expect(page.locator('.mission-banner')).not.toContainText(target);
-  const time = await page.getByLabel('Mission time remaining').textContent();
-  await page.waitForTimeout(500);
-  await expect(page.getByLabel('Mission time remaining')).toHaveText(time!);
   await page.getByRole('button', { name: 'Page speech: On', exact: true }).click();
   await pod.click({ force: true });
   await expect(page.getByLabel('1 Build Stars this mission')).toBeVisible({ timeout: 15000 });
@@ -205,7 +210,7 @@ test('hearing a hovered or focused pod pauses play and records help without high
     const events = await new Promise<any[]>(resolve => { const request = db.transaction('events').objectStore('events').getAll(); request.onsuccess = () => resolve(request.result); });
     db.close(); return events.filter(event => event.sessionId !== 'fixture');
   });
-  expect(events).toHaveLength(1); expect(events[0]).toMatchObject({ outcome: 'assisted_correct', firstChoice: false, priorHelp: true });
+  expect(events).toHaveLength(1); expect(events[0]).toMatchObject({ outcome: 'independent_correct', firstChoice: true, priorHelp: false });
 });
 
 test('selected remote voice requires consent for both page reading and game prompts', { tag: '@audio' }, async ({ page }) => {
@@ -227,7 +232,7 @@ test('selected remote voice requires consent for both page reading and game prom
   expect((await spoken(page)).reverse().find(entry => entry.text.startsWith('Find '))!.voice).toBe('remote');
 });
 
-test('free-steering pods can be read without changing mouse flight controls', { tag: '@audio' }, async ({ page }) => {
+test('free-steering pods remain silent when hovered through the canvas', { tag: '@audio' }, async ({ page }) => {
   await speechBrowser(page);
   await page.getByLabel('Device voice', { exact: true }).selectOption('local-b');
   await expect.poll(async () => (await savedProfile(page)).voiceURI).toBe('local-b');
@@ -236,10 +241,10 @@ test('free-steering pods can be read without changing mouse flight controls', { 
   await page.getByRole('button', { name: 'Start word mission', exact: true }).click();
   await expect(page.getByTestId('word-mission')).toHaveAttribute('data-phase', 'choice');
   const pod = page.getByTestId('answer-pod').first();
-  const text = await pod.textContent();
+  const speechCount = (await spoken(page)).length;
   await expect(pod).toHaveCSS('pointer-events', 'none');
   await pod.hover({ force: true });
-  await expect.poll(async () => (await spoken(page)).some(entry => entry.text === text)).toBe(true);
+  await page.waitForTimeout(700); expect((await spoken(page)).length).toBe(speechCount);
   await expect(page.locator('.modeled-pod')).toHaveCount(0);
 });
 

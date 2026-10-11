@@ -3,25 +3,31 @@ import type { Loadout } from '../learning/progression';
 
 export function drawScenery(world: Phaser.GameObjects.Graphics, map: Loadout['map'], time: number, reduced: boolean) {
   if (map === 'ice') {
-    // Opaque labels remain above this scenery. No ice changes steering or pod lanes.
-    for (let i = 0; i < 5; i++) {
-      const y = 95 + i * 22 + (reduced ? 0 : Math.sin(time * .3 + i) * 10);
-      world.fillStyle(i % 2 ? 0x264f68 : 0x22415d, .6).fillRect(0, y, 720, 12);
-    }
-    world.lineStyle(12, 0x84c7de, .22).strokeEllipse(640, 235, 470, 170);
-    world.lineStyle(5, 0xd0ecff, .35).strokeEllipse(640, 235, 390, 130);
-    for (let i = 0; i < 8; i++) {
-      const x = 16 + i * 99, y = 290 + (i % 3) * 28;
-      world.fillStyle(i % 2 ? 0x7fb1cf : 0x477994, .55).fillRect(x, y, 12, 25).fillRect(x + 4, y - 8, 4, 41);
+    world.fillStyle(0x183c55).fillRect(0, 0, 720, 1280);
+    const scroll = time * (reduced ? 35 : 110) % 400;
+    for (let tile = -1; tile < 4; tile++) for (let j = 0; j < 3; j++) {
+      const x = j * 250 - 25, y = tile * 400 + scroll + j * 42;
+      world.fillStyle(0x47788f).fillRect(x, y, 205, 250);
+      world.fillStyle(0x79aabd, .65).fillRect(x + 12, y + 12, 181, 20).fillRect(x + 12, y + 32, 18, 196);
+      world.fillStyle(0xb1d9e2, .3).fillRect(x + 80, y + 82, 98, 96);
+      // Broken, stepped crevasses make a frozen surface rather than a sky.
+      world.fillStyle(0x20465f).fillRect(x + 56, y + 40, 6, 85).fillRect(x + 56, y + 120, 56, 6).fillRect(x + 106, y + 120, 6, 100);
     }
   } else if (map === 'magma') {
-    for (let i = 0; i < 5; i++) {
-      const x = 30 + i * 145;
-      world.fillStyle(0x493236, .8).fillRect(x, 100, 110, 220);
-      world.fillStyle(0xb25933, .65).fillRect(x + 15, 155, 80, 115);
-      for (let y = 165; y < 260; y += 24) world.fillStyle(0xeb994e, .5).fillRect(x + 22, y, 66, 9);
+    world.fillStyle(0x302329).fillRect(0, 0, 720, 1280);
+    const scroll = time * (reduced ? 35 : 110) % 400;
+    for (let tile = -1; tile < 4; tile++) {
+      const y = tile * 400 + scroll;
+      world.fillStyle(0x693331).fillRect(45, y + 40, 230, 280).fillRect(490, y + 110, 210, 250);
+      for (let step = 0; step < 10; step++) {
+        const x = 322 + Math.sin(step / 10 * Math.PI * 2) * 85;
+        world.fillStyle(0x91412a).fillRect(x - 24, y + step * 40, 140, 42);
+        world.fillStyle(0xd45c2e).fillRect(x, y + step * 40, 92, 42);
+        world.fillStyle(0xf0a44b).fillRect(x + 26, y + step * 40, 34, 42);
+      }
+      world.fillStyle(0xc45a32).fillRect(90, y + 170, 260, 24).fillRect(450, y + 280, 190, 26);
+      world.fillStyle(0xf0a44b).fillRect(90, y + 178, 260, 6).fillRect(450, y + 289, 190, 7);
     }
-    if (!reduced) for (let i = 0; i < 16; i++) world.fillStyle(0xdd8c53, .45).fillRect((i * 83 + 15) % 720, 340 - (time * 25 + i * 17) % 240, 3, 5);
   } else {
     world.fillStyle(0x112849).fillCircle(650, 200, 145);
     for (let y = 90; y < 320; y += 12) world.fillStyle(y % 24 ? 0x1b3d60 : 0x21466d, .65).fillRect(555, y, 110 + Math.sin(y / 80) * 25, 8);

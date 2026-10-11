@@ -114,6 +114,23 @@ summary { cursor: pointer; min-height: 44px; line-height: 1.8; }
 .shields { color: #7ce8dc; font-size: 24px; letter-spacing: 2px; white-space: nowrap; }
 .mission-time { font: 700 24px ui-monospace, monospace; }
 .mission-stars { color: #facb70; font-size: 24px; white-space: nowrap; }
+.collected-star { position: fixed; z-index: 20; pointer-events: none; color: #facb70; font-size: 32px; text-shadow: 0 0 12px #f8bd55; animation: star-to-counter .6s ease-in forwards; }
+@keyframes star-to-counter { from { transform: translate(-50%, -50%) scale(1.4); } to { transform: translate(calc(var(--star-dx) - 50%), calc(var(--star-dy) - 50%)) scale(.65); } }
+.collected-star.calm-star { animation: star-pulse .12s ease-out forwards; }
+@keyframes star-pulse { from { opacity: .5; transform: translate(-50%, -50%) scale(1); } to { opacity: 1; transform: translate(-50%, -50%) scale(1.1); } }
+.mission-composition { padding-left: 24px; }
+.mission-composition li { display: flex; align-items: end; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+.mission-composition label { display: grid; gap: 4px; }
+.mission-composition input { width: 80px; }
+.math-counters { position: absolute; top: 2%; left: 50%; transform: translateX(-50%); width: min(88%, 350px); border: 1px solid #587b9e; border-radius: 12px; padding: 12px; background: #101e35; text-align: center; pointer-events: none; }
+.operand-shapes { display: flex; justify-content: center; align-items: center; gap: 14px; margin-bottom: 8px; }
+.shape-group { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 132px; }
+.count-shape { display: block; width: 18px; height: 18px; flex: 0 0 18px; }
+.count-shape.circle { background: #6cb7ff; border-radius: 50%; }
+.count-shape.diamond { background: #72e6b5; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.count-shape.rectangle { background: #ff8791; height: 14px; margin-top: 2px; }
+.count-shape.removed { position: relative; opacity: .75; }
+.count-shape.removed::after { content: '×'; position: absolute; color: #101e35; font: 900 22px/14px sans-serif; inset: 0; }
 .mission-banner { min-height: 66px; padding: 8px 15px; display: flex; flex-wrap: wrap; align-content: center; align-items: center; justify-content: center; gap: 10px; background: #071326; text-align: center; }
 .mission-banner > span { color: #facb70; font-size: 24px; }
 .mission-banner strong { font-size: 24px; line-height: 1.2; }

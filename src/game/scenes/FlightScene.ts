@@ -7,6 +7,7 @@ import { drawScenery } from '../scenery';
 export class FlightScene extends Phaser.Scene {
   private ship!: Phaser.GameObjects.Image;
   private effects!: Phaser.GameObjects.Graphics;
+  private scenery!: Phaser.GameObjects.Graphics;
   private keys?: Record<string, Phaser.Input.Keyboard.Key>;
   private drag?: Point;
   private readonly clock = new ActiveClock(() => performance.now());
@@ -15,7 +16,7 @@ export class FlightScene extends Phaser.Scene {
   private readonly stars = Array.from({ length: 70 }, (_, i) => ({
     x: (i * 173 + 41) % defaults.display.logicalWidth,
     y: (i * 227 + 93) % defaults.display.logicalHeight,
-    speed: 22 + (i % 4) * 18,
+    speed: 90 + (i % 4) * 45,
   }));
 
   constructor(private readonly surface: HTMLElement, private readonly onPause: () => void, private readonly loadout: Loadout) {
@@ -27,8 +28,7 @@ export class FlightScene extends Phaser.Scene {
 
   create(): void {
     this.cameras.main.setBackgroundColor(this.loadout.map === 'ice' ? '#0b1c32' : '#080f24');
-    const planet = this.add.graphics();
-    drawScenery(planet, this.loadout.map, 0, true);
+    this.scenery = this.add.graphics();
     const guide = this.add.graphics();
     guide.lineStyle(1, 0x26426a, 0.5).strokeRoundedRect(28, 704, 664, 484, 24);
 
@@ -87,10 +87,11 @@ export class FlightScene extends Phaser.Scene {
       this.ship.setPosition(moved.x, moved.y);
     }
     this.effects.clear();
-    for (const star of this.stars) {
+    this.scenery.clear(); drawScenery(this.scenery, this.loadout.map, elapsed / 1000, true);
+    if (this.loadout.map === 'starfield') for (const star of this.stars) {
       star.y = (star.y + star.speed * seconds) % defaults.display.logicalHeight;
       this.effects.fillStyle(star.speed > 60 ? 0xa6ccf4 : 0x43597c)
-        .fillRect(star.x, star.y, star.speed > 60 ? 3 : 2, star.speed > 60 ? 6 : 2);
+        .fillRect(star.x, star.y, 2, Math.round(star.speed / 12));
     }
     this.effects.fillStyle(this.loadout.trail === 'gold' ? 0xfacb70 : 0x75edda, 0.7).fillRect(this.ship.x - 7, this.ship.y + 38, 14, (this.loadout.trail === 'flare' ? 50 : 20) + Math.sin(elapsed / 90) * 6);
     for (let i = 0; i < 6; i++) {

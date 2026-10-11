@@ -7,7 +7,7 @@ import type { Profile, Word } from './repository';
 import recordings from '../audio/starter-recordings.json';
 import starter from '../../starter-content.json';
 import { mathFacts, validatePhonics, type PhonicsItem } from '../learning/challenges';
-import { subjects } from '../learning/subjects';
+import { subjects, validComposition } from '../learning/subjects';
 
 export const JSON_LIMIT = 5 * 1024 * 1024, BACKUP_LIMIT = 100 * 1024 * 1024, AUDIO_LIMIT = 5 * 1024 * 1024;
 export const audioTypes = ['audio/wav', 'audio/x-wav', 'audio/mpeg', 'audio/mp4', 'audio/ogg', 'audio/webm'];
@@ -80,7 +80,7 @@ export async function decodeWords(file: Blob, timezone: string): Promise<WordPac
 function validateRecords(raw: Obj): Omit<SaveSnapshot, 'audio'> & { audio: Obj[] } {
   shape(raw, 'profile words events grants sessions inventory audio phonics');
   const profile = object(raw.profile);
-  shape(profile, 'id nickname createdAt timezone voiceURI remoteVoiceConsent sampleReviewed voiceReviewed cuesReviewed deviceId precision reducedEffects narrationVolume effectsVolume musicVolume missionMinutes pageSpeech subjects subjectMode');
+  shape(profile, 'id nickname createdAt timezone voiceURI remoteVoiceConsent sampleReviewed voiceReviewed cuesReviewed deviceId precision reducedEffects narrationVolume effectsVolume musicVolume missionMinutes missionComposition pageSpeech subjects subjectMode');
   if (profile.id !== 'local-player') fail('Only a local-player backup can be restored.');
   text(profile.nickname, 30); stamp(profile.createdAt); text(profile.timezone, 100);
   try { new Intl.DateTimeFormat('en', { timeZone: profile.timezone }); } catch { fail('Invalid profile timezone.'); }
@@ -89,10 +89,12 @@ function validateRecords(raw: Obj): Omit<SaveSnapshot, 'audio'> & { audio: Obj[]
   if (profile.deviceId !== undefined) id(profile.deviceId);
   for (const field of ['narrationVolume', 'effectsVolume', 'musicVolume']) if (profile[field] !== undefined && (typeof profile[field] !== 'number' || !Number.isFinite(profile[field]) || profile[field] < 0 || profile[field] > 1)) fail();
   if (profile.missionMinutes !== undefined) { number(profile.missionMinutes, 5); if (!profile.missionMinutes) fail(); }
+  if (profile.missionComposition !== undefined && !validComposition(profile.missionComposition)) fail('Invalid mission question composition.');
   if (profile.pageSpeech !== undefined) { const prefs = object(profile.pageSpeech); shape(prefs, 'hangar flight parent preflight mission results'); Object.values(prefs).forEach(bool); }
   if (profile.subjectMode !== undefined && !['mixed', ...subjects].includes(profile.subjectMode)) fail();
   if (profile.subjects !== undefined) {
-    const settings = object(profile.subjects); shape(settings, 'enabled weights mathMax addition subtraction');
+    const settings = object(profile.subjects); shape(settings, 'enabled weights mathMax addition subtraction mathVisuals');
+    if (settings.mathVisuals !== undefined) bool(settings.mathVisuals);
     shape(object(settings.enabled), 'words phonics math'); shape(object(settings.weights), 'words phonics math');
     for (const subject of subjects) {
       bool(settings.enabled[subject]); const weight = settings.weights[subject];
@@ -113,12 +115,19 @@ function validateRecords(raw: Obj): Omit<SaveSnapshot, 'audio'> & { audio: Obj[]
   const sessions = list(raw.sessions).map(object);
   unique(sessions, 'id');
   for (const session of sessions) {
-    shape(session, 'id profileId seed plannedSubjects activeDurationMs plannedDurationMs startedAt endedAt endReason completedPromptCount');
+    shape(session, 'id profileId seed plannedSubjects activeDurationMs plannedDurationMs plannedQuestionCount plannedComposition startedAt endedAt endReason completedPromptCount');
     if (session.profileId !== profile.id || !list(session.plannedSubjects, 3).length
       || session.plannedSubjects.some((subject: string) => !subjects.includes(subject as any))
       || new Set(session.plannedSubjects).size !== session.plannedSubjects.length) fail();
     number(session.seed, 0xffffffff); duration(session.activeDurationMs); number(session.completedPromptCount);
     if (session.plannedDurationMs !== undefined) number(session.plannedDurationMs, 300000);
+    if (session.plannedQuestionCount !== undefined) {
+      number(session.plannedQuestionCount, 100);
+      if (session.plannedQuestionCount < 1 || session.completedPromptCount > session.plannedQuestionCount) fail();
+    }
+    if (session.plannedComposition !== undefined && (!validComposition(session.plannedComposition)
+      || session.plannedComposition.some((block: any) => !session.plannedSubjects.includes(block.subject))
+      || session.plannedComposition.reduce((sum: number, block: any) => sum + block.questions, 0) !== session.plannedQuestionCount)) fail('Invalid session question plan.');
     stamp(session.startedAt); if (session.endedAt !== null) stamp(session.endedAt);
     if (session.endReason !== null) text(session.endReason, 80);
   }

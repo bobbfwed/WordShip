@@ -8,11 +8,10 @@ import type { AudioAsset, PracticeEvent } from '../learning/records';
 import { MissionView, type MissionRun } from '../game/MissionView';
 import { WordEditor } from '../parent/WordEditor';
 import { HoldButton } from './HoldButton';
-import { getMissionMinutes } from '../learning/settings';
 import { PageSpeech, type SpeechPage } from '../audio/PageSpeech';
 import { earnedRewards, mapName, resolveLoadout, shipArt, shipName, type Loadout } from '../learning/progression';
 import { ProgressRail, ShipBuilder } from './ShipBuilder';
-import { selectedSubjects, subjectNames, subjectSettings, type Subject, type SubjectMode } from '../learning/subjects';
+import { missionComposition, missionEstimate, questionSequence, selectedSubjects, subjectNames, subjectSettings, type Subject, type SubjectMode } from '../learning/subjects';
 import type { PhonicsItem } from '../learning/challenges';
 
 export function App() {
@@ -63,7 +62,9 @@ export function App() {
   const unready = enabled.filter(word => !audioEligible(word, assets, profile, voices));
   const needsCues = !profile.voiceURI && enabled.some(word => recordingFor(word, assets)) && !profile.cuesReviewed;
   const settings = subjectSettings(profile.subjects), mode = profile.subjectMode ?? 'mixed';
-  const requested = selectedSubjects(mode, settings), selected = availableOverride ?? requested;
+  const composition = missionComposition(profile.missionComposition);
+  const requested = selectedSubjects(mode, settings).filter(subject => composition.some(block => block.subject === subject)), selected = availableOverride ?? requested;
+  const questionCount = questionSequence(composition, selected).length;
   const enabledSounds = sounds.filter(sound => sound.enabled);
   const readiness: Record<Subject, boolean> = {
     words: enabled.length > 0 && unready.length === 0 && !needsCues && (profile.narrationVolume ?? 1) > 0,
@@ -112,7 +113,7 @@ export function App() {
       const outfit = resolveLoadout(progress.inventory.loadout, progress.inventory.lifetimeStars);
       const mission = new WordMission(enabled, savedProfile, repository, wordAudio, progress.events,
         progress.inventory.lifetimeStars, localDate(new Date(), profile.timezone), crypto.getRandomValues(new Uint32Array(1))[0],
-        undefined, undefined, { subjects: selected, settings, phonics: enabledSounds, ability: outfit.power });
+        undefined, undefined, { subjects: selected, settings, phonics: enabledSounds, ability: outfit.power, composition });
       setRun({ mission, audio: wordAudio, release, profile: savedProfile,
         loadout: outfit });
     } catch (error) {
@@ -196,14 +197,15 @@ export function App() {
   }
 
   if (run) return <MissionView run={run} profile={profile} voices={voices} onToggleSpeech={toggleSpeech} onFinished={finish} />;
-  if (screen === 'parent') return <div className="app-shell">{reader('parent', 'Words for the next adventure.')}<WordEditor repository={repository} profile={profile} words={words} assets={assets} sounds={sounds} events={events} voices={voices} onRefresh={refresh} onBack={() => setScreen('hangar')} /></div>;
+  if (screen === 'parent') return <div className="app-shell"><WordEditor repository={repository} profile={profile} words={words} assets={assets} sounds={sounds} events={events} voices={voices} onRefresh={refresh} onBack={() => setScreen('hangar')} /></div>;
   if (screen === 'preflight') return <main className="launch-page">
     {reader('preflight', 'Ready to collect?')}
     <p className="eyebrow">{selected.map(subject => subjectNames[subject]).join(' + ')} / {shipName(loadout)} / {mapName(loadout)}</p><h1>Ready to collect?</h1>
     <div className="button-row subject-modes" aria-label="Mission subject"><button className="button secondary" aria-pressed={mode === 'mixed'} onClick={() => chooseMode('mixed')}>Mixed</button>
-      {(['words', 'phonics', 'math'] as const).map(subject => <button key={subject} className="button secondary" disabled={!settings.enabled[subject] || settings.weights[subject] <= 0} aria-pressed={mode === subject} onClick={() => chooseMode(subject)}>{subjectNames[subject]}</button>)}</div>
+      {(['words', 'phonics', 'math'] as const).map(subject => <button key={subject} className="button secondary" disabled={!settings.enabled[subject] || settings.weights[subject] <= 0 || !composition.some(block => block.subject === subject)} aria-pressed={mode === subject} onClick={() => chooseMode(subject)}>{subjectNames[subject]}</button>)}</div>
     <p>Listen for the word. Fly into its pod and hold steady to collect. First introductions show you the word; later visits ask you to find it by listening.</p>
-    <p>{getMissionMinutes(profile.missionMinutes)} minutes of active play. Pause or finish whenever you need. Help is always welcome.</p>
+    <p>{questionCount} questions · {missionEstimate(questionCount)}. Pause or finish whenever you need. Help is always welcome.</p>
+    <p>Mission order: {composition.filter(block => selected.includes(block.subject)).map(block => `${block.questions} ${subjectNames[block.subject].toLowerCase()}`).join(' → ')}.</p>
     <p>Fly into the matching answer pod to collect it. Lasers turn on for a short drone battle after each completed question.</p>
     {selected.includes('words') && <><p>{enabled.length} active words · {enabled.length - unready.length} with approved audio</p>
       {unready.length > 0 && <p role="alert">A parent needs to review audio for: {unready.map(word => word.displayText).join(', ')}.</p>}
@@ -212,7 +214,7 @@ export function App() {
     {selected.includes('phonics') && !readiness.phonics && <p role="alert">Sounds needs enabled, previewed and approved phoneme recordings in the parent area. No sound pack is supplied.</p>}
     {selected.includes('math') && <p>Math: addition/subtraction within 0–{settings.mathMax}. Equations remain visible; spoken math is optional.</p>}
     {selected.includes('math') && !readiness.math && <p role="alert">Enable addition or subtraction in the parent area.</p>}
-    {!selected.length && <p role="alert">Enable at least one subject with a positive practice weight in the parent area.</p>}
+    {!selected.length && <p role="alert">Add questions for an enabled subject in the parent area.</p>}
     {(profile.narrationVolume ?? 1) === 0 && selected.some(subject => subject !== 'math') && <p role="alert">Turn narration up before playing Words or Sounds.</p>}
     {wordOnly && enabled.length === 1 && <p>This is teaching-only practice with one word. Listening recognition needs more choices.</p>}
     {!availableOverride && available.length > 0 && available.length < requested.length && <button className="button secondary" onClick={() => setAvailableOverride(available)}>Continue with {available.map(subject => subjectNames[subject]).join(' + ')} only</button>}
@@ -241,7 +243,7 @@ export function App() {
         <p className="eyebrow"><span className="status-dot" /> ALL PILOTS WELCOME</p>
         <h1>A little practice.<br /><em>A big adventure.</em></h1>
         <p className="intro">Listen. Collect. Light up the stars. Your next word adventure starts here.</p>
-        <div className="launch-card mission-launch"><span className="eyebrow">{mode === 'mixed' ? 'MIXED' : subjectNames[mode].toUpperCase()} / {getMissionMinutes(profile.missionMinutes)} MINUTES</span><h2>Let’s go, pilot.</h2><p>Collect answer pods. Power your ship. Bring every part home.</p><button className="button primary" disabled={!loaded || !progressReady} onClick={() => { stopFlight(); setScreen('preflight'); }}>Play mission <span aria-hidden="true">↗</span></button><ProgressRail stars={stars} /><HoldButton onOpen={openParent} /></div>
+        <div className="launch-card mission-launch"><span className="eyebrow">{mode === 'mixed' ? 'MIXED' : subjectNames[mode].toUpperCase()} / {questionCount} QUESTIONS</span><h2>Let’s go, pilot.</h2><p>Collect answer pods. Power your ship. Bring every part home.</p><button className="button primary" disabled={!loaded || !progressReady} onClick={() => { stopFlight(); setScreen('preflight'); }}>Play mission <span aria-hidden="true">↗</span></button><ProgressRail stars={stars} /><HoldButton onOpen={openParent} /></div>
         <div className="launch-card">
           <span className="eyebrow">01 / FLIGHT CHECK</span>
           <h2>Meet your {shipName(loadout)}</h2>

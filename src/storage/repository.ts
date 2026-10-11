@@ -6,7 +6,7 @@ import { localDate } from '../learning/dates';
 import { validateLoadout, type Loadout } from '../learning/progression';
 import type { SaveSnapshot } from './backups';
 import { validatePhonics, type PhonicsItem } from '../learning/challenges';
-import type { SubjectSettings, SubjectMode } from '../learning/subjects';
+import type { SubjectSettings, SubjectMode, MissionBlock } from '../learning/subjects';
 export { localDate } from '../learning/dates';
 
 export type Profile = {
@@ -26,6 +26,7 @@ export type Profile = {
   effectsVolume?: number;
   musicVolume?: number;
   missionMinutes?: number;
+  missionComposition?: MissionBlock[];
   subjects?: SubjectSettings;
   subjectMode?: SubjectMode;
   pageSpeech?: Partial<Record<'hangar' | 'flight' | 'parent' | 'preflight' | 'mission' | 'results', boolean>>;

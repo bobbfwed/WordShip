@@ -1,14 +1,15 @@
 import { expect, test, type Page } from '@playwright/test';
-async function seed(page: Page, mode: string = 'math') {
+async function seed(page: Page, mode: string = 'math', mathVisuals = false) {
   await page.addInitScript(() => Object.defineProperty(speechSynthesis, 'getVoices', { value: () => [] }));
   await page.goto('/'); await expect(page.getByText('Local save loaded', { exact: true })).toBeVisible();
-  await page.evaluate(async mode => {
+  await page.evaluate(async ({ mode, mathVisuals }) => {
     const db = await new Promise<IDBDatabase>(resolve => { const request = indexedDB.open('wordship'); request.onsuccess = () => resolve(request.result); });
     await new Promise<void>((resolve, reject) => { const tx = db.transaction('profiles', 'readwrite'), request = tx.objectStore('profiles').get('local-player');
       request.onsuccess = () => tx.objectStore('profiles').put({ ...request.result, subjectMode: mode, precision: true, narrationVolume: 0,
+        subjects: { enabled: { words: true, phonics: true, math: true }, weights: { words: .6, phonics: .2, math: .2 }, mathMax: 10, addition: true, subtraction: true, mathVisuals },
         pageSpeech: { hangar: false, parent: false, preflight: false, mission: false, results: false } }); tx.oncomplete = () => resolve(); tx.onerror = () => reject(tx.error);
     }); db.close();
-  }, mode); await page.reload(); await expect(page.getByText('Local save loaded', { exact: true })).toBeVisible();
+  }, { mode, mathVisuals }); await page.reload(); await expect(page.getByText('Local save loaded', { exact: true })).toBeVisible();
 }
 async function openParent(page: Page) {
   const hold = page.getByRole('button', { name: 'Parent area · hold 3 seconds' }); await hold.focus(); await page.keyboard.down('Space');
@@ -22,16 +23,56 @@ async function save(page: Page) {
   });
 }
 function answer(equation: string) { const [a, b] = equation.match(/\d+/g)!.map(Number); return equation.includes('+') ? a + b : a - b; }
+for (const operation of ['addition', 'subtraction'] as const) test(`${operation} counting shapes show the operands, four choices fit, and earned stars fly to the counter`, async ({ page }, testInfo) => {
+  await seed(page, 'math', true); await openParent(page);
+  await page.getByRole('checkbox', { name: `Enable ${operation === 'addition' ? 'subtraction' : 'addition'}`, exact: true }).uncheck();
+  await page.getByRole('button', { name: 'Save parent settings' }).click(); await expect(page.getByText('Parent settings saved.', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Back to hangar', exact: true }).click(); await page.getByRole('button', { name: 'Play mission' }).click(); await page.getByRole('button', { name: 'Start math mission' }).click();
+  const mission = page.getByTestId('word-mission'); await expect(mission).toHaveAttribute('data-phase', 'choice');
+  const equation = await page.locator('.mission-banner strong').innerText(), [a, b] = equation.match(/\d+/g)!.map(Number), correct = answer(equation);
+  await expect(page.locator('.math-counters')).toBeVisible(); await expect(page.getByTestId('answer-pod')).toHaveCount(4);
+  await expect(page.locator('.count-shape.circle')).toHaveCount(operation === 'addition' ? a : correct);
+  await expect(page.locator('.count-shape.diamond')).toHaveCount(operation === 'addition' ? b : 0);
+  await expect(page.locator('.count-shape.removed')).toHaveCount(operation === 'subtraction' ? b : 0);
+  const boxes = await page.getByTestId('answer-pod').evaluateAll(elements => elements.map(element => { const r = element.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; }));
+  for (let i = 0; i < boxes.length; i++) for (const box of boxes.slice(i + 1)) expect(box.left >= boxes[i].right || box.right <= boxes[i].left || box.top >= boxes[i].bottom || box.bottom <= boxes[i].top).toBe(true);
+  const counter = await page.locator('.math-counters').boundingBox(); expect(boxes.every(box => box.top > counter!.y + counter!.height)).toBe(true);
+  await page.screenshot({ path: testInfo.outputPath(`${operation}-counting.png`) });
+  await page.getByTestId('answer-pod').filter({ hasText: new RegExp(`^${correct}$`) }).click({ force: true });
+  await expect(page.getByTestId('collected-star')).toBeVisible(); await expect(page.getByLabel('1 Build Stars this mission')).toBeVisible();
+  await expect(mission).toHaveAttribute('data-phase', 'burst'); await expect(page.getByTestId('mission-flight')).toHaveAttribute('data-enemy-spawn-max-y', '-100');
+  await page.getByRole('button', { name: 'Finish now', exact: true }).click();
+  expect((await save(page)).events[0]).toMatchObject({ outcome: 'assisted_correct', firstChoice: false, priorHelp: true });
+});
+test('parent rearranges a question composition, reloads it, and the available-subject mission ends after exactly two questions', async ({ page }) => {
+  await seed(page, 'mixed'); await openParent(page);
+  await page.getByLabel('Block 2 subject').selectOption('math'); await page.getByLabel('Block 2 questions').fill('1');
+  await page.getByRole('button', { name: 'Remove block 3', exact: true }).click(); await page.getByRole('button', { name: 'Add question block' }).click();
+  await page.getByLabel('Block 3 subject').selectOption('math'); await page.getByRole('button', { name: 'Move block 2 earlier', exact: true }).click();
+  await page.getByRole('button', { name: 'Save parent settings' }).click(); await expect(page.getByText('Parent settings saved.', { exact: true })).toBeVisible();
+  await page.reload(); await page.getByRole('button', { name: 'Play mission' }).click(); await page.getByRole('button', { name: 'Continue with Math only' }).click();
+  await expect(page.getByText('2 questions · About 1–2 minutes', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: 'Start math mission' }).click();
+  for (let i = 0; i < 2; i++) {
+    await expect(page.getByTestId('word-mission')).toHaveAttribute('data-phase', 'choice');
+    const correct = answer(await page.locator('.mission-banner strong').innerText());
+    await page.getByTestId('answer-pod').filter({ hasText: new RegExp(`^${correct}$`) }).click({ force: true });
+    await expect(page.getByTestId('word-mission')).toHaveAttribute('data-phase', 'burst', { timeout: 15000 });
+  }
+  await expect(page.getByRole('heading', { name: 'Nice collecting!' })).toBeVisible();
+  const saved = await save(page); expect(saved.grants).toHaveLength(2); expect(saved.events).toHaveLength(2);
+  expect(saved.sessions[0]).toMatchObject({ plannedQuestionCount: 2, completedPromptCount: 2, endReason: 'questions_complete', plannedComposition: [{ subject: 'math', questions: 1 }, { subject: 'math', questions: 1 }] });
+});
 test('silent math keeps answer private; wrong then Help shows accurate dots and keeps separate evidence', async ({ page }, testInfo) => {
   await seed(page); await page.getByRole('button', { name: 'Play mission' }).click(); await page.getByRole('button', { name: 'Start math mission' }).click();
   const mission = page.getByTestId('word-mission'); await expect(mission).toHaveAttribute('data-subject', 'math'); await expect(mission).toHaveAttribute('data-phase', 'choice');
   const equation = await page.locator('.mission-banner strong').innerText(), correct = answer(equation);
   expect(equation.endsWith('= ?')).toBe(true); await expect(page.locator('.math-support')).toHaveCount(0); await expect(page.locator('.modeled-pod')).toHaveCount(0);
-  const wrong = page.getByTestId('answer-pod').filter({ hasNotText: new RegExp(`^${correct}$`) }); await wrong.click({ force: true });
+  const wrong = page.getByTestId('answer-pod').filter({ hasNotText: new RegExp(`^${correct}$`) }).first(); await wrong.click({ force: true });
   await expect(page.getByLabel('2 shields', { exact: true })).toBeVisible();
   await expect(mission).toHaveAttribute('data-phase', 'choice'); await page.getByRole('button', { name: 'Help', exact: true }).click(); await expect(mission).toHaveAttribute('data-phase', 'assist');
   await expect(page.locator('.ten-frame .filled')).toHaveCount(correct); await expect(page.locator('.math-support')).toContainText(`= ${correct}`);
-  const time = await page.getByLabel('Mission time remaining').textContent(); await page.waitForTimeout(1100); await expect(page.getByLabel('Mission time remaining')).toHaveText(time!);
+  const time = await page.locator('.mission-time').textContent(); await page.waitForTimeout(1100); await expect(page.locator('.mission-time')).toHaveText(time!);
   await page.screenshot({ path: testInfo.outputPath('math-help.png') });
   await page.locator('.modeled-pod').click({ force: true }); await expect(mission).toHaveAttribute('data-phase', 'burst');
   await expect(mission).toHaveAttribute('data-phase', 'choice', { timeout: 6000 });
@@ -47,7 +88,7 @@ test('missing sounds require an explicit available-subject choice; all disabled 
   await page.getByRole('button', { name: 'Continue with Math only' }).click(); await expect(page.getByRole('button', { name: 'Start math mission' })).toBeEnabled();
   await openParent(page); for (const name of ['Words', 'Sounds', 'Math']) await page.getByRole('checkbox', { name: `Enable ${name}`, exact: true }).uncheck();
   await page.getByRole('button', { name: 'Save parent settings' }).click(); await expect(page.getByText('Parent settings saved.', { exact: true })).toBeVisible();
-  await page.reload(); await page.getByRole('button', { name: 'Play mission' }).click(); await expect(page.getByText('Enable at least one subject with a positive practice weight', { exact: false })).toBeVisible();
+  await page.reload(); await page.getByRole('button', { name: 'Play mission' }).click(); await expect(page.getByText('Add questions for an enabled subject', { exact: false })).toBeVisible();
   for (const name of ['Words', 'Sounds', 'Math']) await expect(page.getByRole('button', { name, exact: true })).toBeDisabled();
   expect((await save(page)).profile.subjects.enabled).toEqual({ words: false, phonics: false, math: false });
 });

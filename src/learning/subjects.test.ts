@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import starter from '../../starter-content.json';
 import { mathFacts, mathChallenge, soundChallenge, validatePhonics, type PhonicsItem } from './challenges';
-import { selectedSubjects, subjectAt, subjectBlocks, subjectSettings } from './subjects';
+import { missionComposition, missionEstimate, questionSequence, selectedSubjects, subjectSettings, validComposition } from './subjects';
 import { seededRandom } from './words';
 
 export const soundFixtures: PhonicsItem[] = starter.proposedPhonicsItems.map(item => ({ id: item.id, soundId: item.soundId,
@@ -17,7 +17,7 @@ describe('subject challenges', () => {
     const settings = { ...subjectSettings(), mathMax: max }, random = seededRandom(412);
     let previous: string | undefined; const seen = new Set<string>();
     for (let i = 0; i < 3000; i++) { const challenge = mathChallenge(settings, random, previous); expect(challenge.target.id).not.toBe(previous); previous = challenge.target.id; seen.add(previous);
-      expect(challenge.options).toHaveLength(2); expect(new Set(challenge.options.map(option => option.displayText)).size).toBe(2);
+      expect(challenge.options).toHaveLength(4); expect(new Set(challenge.options.map(option => option.displayText)).size).toBe(4);
       expect(challenge.options.filter(option => Number(option.displayText) === challenge.target.fact.answer)).toHaveLength(1);
       expect(challenge.options.every(option => Number(option.displayText) >= 0 && Number(option.displayText) <= max)).toBe(true);
       expect(challenge.instruction.endsWith('= ?')).toBe(true);
@@ -43,14 +43,18 @@ describe('subject challenges', () => {
     expect(() => soundChallenge({ ...soundFixtures[0], enabled: false }, soundFixtures, seededRandom(1), false)).toThrow('enabled');
   });
 });
-describe('subject blocks', () => {
-  it('uses 60/20/20 short blocks and rescales enabled subjects; zero weight never spawns', () => {
-    const settings = subjectSettings(); expect(subjectBlocks(['words', 'phonics', 'math'], settings, 180000)).toEqual([
-      { subject: 'words', startMs: 0, endMs: 54000 }, { subject: 'phonics', startMs: 54000, endMs: 90000 }, { subject: 'words', startMs: 90000, endMs: 144000 }, { subject: 'math', startMs: 144000, endMs: 180000 }]);
+describe('question compositions', () => {
+  it('preserves ordered repeated blocks and skips disabled subjects, including legacy zero weights', () => {
+    const settings = subjectSettings(); const composition = [{ subject: 'words' as const, questions: 2 }, { subject: 'math' as const, questions: 1 }, { subject: 'words' as const, questions: 1 }];
+    expect(questionSequence(composition, selectedSubjects('mixed', settings))).toEqual(['words', 'words', 'math', 'words']);
     settings.enabled.phonics = false; settings.weights.math = 0;
     const enabled = selectedSubjects('mixed', settings); expect(enabled).toEqual(['words']);
-    expect(subjectAt(enabled, settings, 60000, 59999)).toBe('words');
+    expect(questionSequence(composition, enabled)).toEqual(['words', 'words', 'words']);
     expect(selectedSubjects('phonics', settings)).toEqual([]); settings.enabled.words = false;
-    expect(() => subjectAt(selectedSubjects('mixed', settings), settings, 60000, 0)).toThrow('at least one');
+    expect(questionSequence(composition, selectedSubjects('mixed', settings))).toEqual([]);
+  });
+  it('bounds plans and supplies compatible defaults for older saves', () => {
+    for (const value of [[], [{ subject: 'words', questions: 0 }], [{ subject: 'math', questions: 1.5 }], [{ subject: 'unknown', questions: 4 }], Array(3).fill({ subject: 'words', questions: 50 })]) expect(validComposition(value)).toBe(false);
+    expect(validComposition(missionComposition())).toBe(true); expect(missionEstimate(10)).toBe('About 2–4 minutes, at your pace');
   });
 });

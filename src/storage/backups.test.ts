@@ -7,6 +7,7 @@ import { decodeBackup, decodeWords, encodeBackup, encodeWords, sha256, wordConfl
 import { resolveLoadout } from '../learning/progression';
 import type { PracticeEvent, Session } from '../learning/records';
 import { recentConfusions, totalReplays } from '../learning/confusions';
+import { subjectSettings } from '../learning/subjects';
 
 async function fixture() {
   const name = `backup-${crypto.randomUUID()}`, repository = new IndexedDBProfileRepository(name);
@@ -32,6 +33,18 @@ async function mutateBackup(blob: Blob, change: (files: Record<string, Uint8Arra
 }
 
 describe('portable WordShip backups', () => {
+  it('round-trips question plans and counting preferences and rejects inconsistent session totals', async () => {
+    const saved = await fixture(), original = await saved.repository.snapshot();
+    const composition = [{ subject: 'words' as const, questions: 6 }, { subject: 'math' as const, questions: 2 }];
+    const snapshot = { ...original, profile: { ...original.profile, missionComposition: composition, subjects: { ...subjectSettings(), mathVisuals: false } },
+      sessions: original.sessions.map(session => ({ ...session, plannedSubjects: ['words', 'math'] as ('words' | 'math')[], plannedQuestionCount: 8, plannedComposition: composition })) };
+    const restored = await decodeBackup(await encodeBackup(snapshot));
+    expect(restored.profile.missionComposition).toEqual(composition); expect(restored.profile.subjects!.mathVisuals).toBe(false);
+    expect(restored.sessions[0]).toMatchObject({ plannedQuestionCount: 8, plannedComposition: composition });
+    await expect(encodeBackup({ ...snapshot, sessions: snapshot.sessions.map(session => ({ ...session, plannedQuestionCount: 7 })) })).rejects.toThrow('question plan');
+    await expect(encodeBackup({ ...snapshot, profile: { ...snapshot.profile, missionComposition: [{ subject: 'math', questions: 0 }] } })).rejects.toThrow('composition');
+    await saved.cleanup();
+  });
   it('round-trips settings, fractional time, evidence, grants, outfit and approved audio; restored decisions stay idempotent', async () => {
     const saved = await fixture(); const original = await saved.repository.snapshot();
     const restored = await decodeBackup(await encodeBackup(original));

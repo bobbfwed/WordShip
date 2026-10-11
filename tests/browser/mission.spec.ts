@@ -15,7 +15,7 @@ async function readSave(page: Page) {
 }
 
 // Test-only fixtures use the public browser storage and speech APIs, never a game debug route.
-async function seed(page: Page, kind: 'recording' | 'tts') {
+async function seed(page: Page, kind: 'recording' | 'tts', questions = 6) {
   if (kind === 'tts') await page.addInitScript(() => {
     const voice = { voiceURI: 'test-local', name: 'Test local voice', lang: 'en-US', localService: true, default: true };
     Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: class { constructor(public text: string) {} } });
@@ -28,12 +28,12 @@ async function seed(page: Page, kind: 'recording' | 'tts') {
   });
   await page.goto('/');
   await expect(page.getByText('Local save loaded', { exact: true })).toBeVisible();
-  await page.evaluate(async kind => {
+  await page.evaluate(async ({ kind, questions }) => {
     const db = await new Promise<IDBDatabase>(resolve => { const request = indexedDB.open('wordship'); request.onsuccess = () => resolve(request.result); });
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction(['profiles', 'words', 'events'], 'readwrite');
       const profileRequest = tx.objectStore('profiles').get('local-player');
-      profileRequest.onsuccess = () => tx.objectStore('profiles').put({ ...profileRequest.result, subjectMode: 'words', precision: true, cuesReviewed: true, voiceURI: kind === 'tts' ? 'test-local' : '' });
+      profileRequest.onsuccess = () => tx.objectStore('profiles').put({ ...profileRequest.result, missionComposition: [{ subject: 'words', questions }], subjectMode: 'words', precision: true, cuesReviewed: true, voiceURI: kind === 'tts' ? 'test-local' : '' });
       const wordsRequest = tx.objectStore('words').getAll();
       wordsRequest.onsuccess = () => wordsRequest.result.forEach(word => {
         tx.objectStore('words').put({ ...word, active: kind === 'tts' || word.normalizedText === 'class',
@@ -48,7 +48,7 @@ async function seed(page: Page, kind: 'recording' | 'tts') {
       });
       tx.oncomplete = () => resolve(); tx.onerror = () => reject(tx.error);
     }); db.close();
-  }, kind);
+  }, { kind, questions });
   await page.reload();
   await page.getByRole('button', { name: 'Play mission' }).click();
 }
@@ -134,15 +134,15 @@ test('parent hold, import deduplication, and recording review persist', async ({
   await expect(row.getByText('Preview finished.', { exact: false })).toBeVisible();
   await row.getByRole('button', { name: 'Approve class pronunciation' }).click();
   await expect(row.getByText('Word saved.', { exact: true })).toBeVisible();
-  await expect(page.getByLabel('Mission length', { exact: true })).toHaveValue('3');
-  await page.getByLabel('Mission length', { exact: true }).selectOption('2');
+  await expect(page.getByLabel('Block 1 questions', { exact: true })).toHaveValue('6');
+  await page.getByLabel('Block 1 questions', { exact: true }).fill('8');
   await page.getByRole('button', { name: 'Save parent settings', exact: true }).click();
   await expect(page.getByText('Parent settings saved.', { exact: true })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('parent-editor.png'), fullPage: true });
   await page.reload();
   expect((await readSave(page)).words.find(word => word.normalizedText === 'class').audioStatus).toBe('approved_recording');
   await page.getByRole('button', { name: 'Play mission' }).click();
-  await expect(page.getByText('2 minutes of active play.', { exact: false })).toBeVisible();
+  await expect(page.getByText('8 questions · About 2–4 minutes', { exact: false })).toBeVisible();
 });
 
 test('recorded teaching and Replay play at 75 percent with pitch preservation', { tag: '@audio' }, async ({ page }) => {
@@ -210,9 +210,9 @@ test('independent answer stays private; wrong choice then Help preserves evidenc
   await expect(page.getByTestId('answer-pod')).toHaveCount(2);
   const wrong = page.getByTestId('answer-pod').filter({ hasNotText: new RegExp(`^${target}$`) });
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
-  const pausedTime = await page.getByLabel('Mission time remaining').textContent();
+  const pausedTime = await page.locator('.mission-time').textContent();
   await page.waitForTimeout(1100);
-  await expect(page.getByLabel('Mission time remaining')).toHaveText(pausedTime!);
+  await expect(page.locator('.mission-time')).toHaveText(pausedTime!);
   await page.getByRole('button', { name: 'Resume', exact: true }).click();
   await page.waitForTimeout(700);
   await expect(page.getByTestId('answer-pod')).toHaveCount(2);
@@ -251,7 +251,7 @@ test('mission lock rejects a second tab and releases after landing', async ({ pa
   await other.close();
 });
 
-test('long words stay readable in stacked lanes', async ({ page }, testInfo) => {
+test('four long words stay readable and collectable in stacked lanes', async ({ page }, testInfo) => {
   await seed(page, 'tts');
   await page.evaluate(async () => {
     const db = await new Promise<IDBDatabase>(resolve => { const request = indexedDB.open('wordship'); request.onsuccess = () => resolve(request.result); });
@@ -259,13 +259,13 @@ test('long words stay readable in stacked lanes', async ({ page }, testInfo) => 
       const tx = db.transaction(['words', 'events'], 'readwrite'), request = tx.objectStore('words').getAll();
       request.onsuccess = () => {
         request.result.forEach(word => tx.objectStore('words').put({ ...word, active: false }));
-        for (const text of ['snowboarding', 'thunderstorm']) {
+        for (const text of ['snowboarding', 'thunderstorm', 'watermelons', 'skateboard']) {
           const word = { ...request.result[0], id: text, normalizedText: text, displayText: text, active: true };
           tx.objectStore('words').put(word);
-          tx.objectStore('events').put({ eventId: text, contentId: text, profileId: 'local-player', deviceId: 'fixture',
-            sessionId: 'fixture-long', promptId: text, subject: 'words', phase: 'assist', attemptIndex: 0,
-            choice: text, firstChoice: false, priorHelp: true, replayCount: 0, inputMode: 'precision',
-            outcome: 'modeled_completion', timestamp: new Date().toISOString(), activeMs: 0 });
+          for (let i = 0; i < 2; i++) tx.objectStore('events').put({ eventId: `${text}:${i}`, contentId: text, profileId: 'local-player', deviceId: 'fixture',
+            sessionId: 'fixture-long', promptId: `${text}:${i}`, subject: 'words', phase: 'choice', attemptIndex: 0,
+            choice: text, firstChoice: true, priorHelp: false, replayCount: 0, inputMode: 'precision',
+            outcome: 'independent_correct', timestamp: new Date().toISOString(), activeMs: 0 });
         }
       }; tx.oncomplete = () => resolve();
     }); db.close();
@@ -273,7 +273,7 @@ test('long words stay readable in stacked lanes', async ({ page }, testInfo) => 
   await page.reload(); await page.getByRole('button', { name: 'Play mission' }).click();
   await page.getByRole('button', { name: 'Start word mission', exact: true }).click();
   await expect(page.getByTestId('word-mission')).toHaveAttribute('data-phase', 'choice');
-  const labels = page.getByTestId('answer-pod'); await expect(labels).toHaveCount(2);
+  const labels = page.getByTestId('answer-pod'); await expect(labels).toHaveCount(4);
   await expect.poll(async () => labels.first().evaluate(element => element.getBoundingClientRect().width)).toBeGreaterThan(150);
   const boxes = await labels.evaluateAll(elements => elements.map(element => {
     const box = element.getBoundingClientRect();
@@ -287,16 +287,18 @@ test('long words stay readable in stacked lanes', async ({ page }, testInfo) => 
   await page.setViewportSize({ width: 600, height: 350 });
   await expect(page.getByText('More room for your words', { exact: true })).toBeVisible();
   await expect(labels).toHaveCount(0);
-  const time = await page.getByLabel('Mission time remaining').textContent();
-  await page.waitForTimeout(1100); await expect(page.getByLabel('Mission time remaining')).toHaveText(time!);
+  const time = await page.locator('.mission-time').textContent();
+  await page.waitForTimeout(1100); await expect(page.locator('.mission-time')).toHaveText(time!);
   await page.setViewportSize({ width: 600, height: 850 });
   await expect(page.getByText('More room for your words', { exact: true })).not.toBeVisible();
-  await expect(labels).toHaveCount(2);
+  await expect(labels).toHaveCount(4);
+  const firstChoice = await labels.first().innerText(); await labels.first().click({ force: true });
+  await expect.poll(async () => (await readSave(page)).events.filter(event => !event.sessionId.startsWith('fixture')).map(event => event.choice)).toEqual([firstChoice]);
   await page.getByRole('button', { name: 'Finish now', exact: true }).click();
 });
 
-test('word scene supports steering, background pause, and the full active timer', async ({ page }, testInfo) => {
-  await seed(page, 'tts'); await page.getByRole('button', { name: 'Start word mission', exact: true }).click();
+test('word scene supports steering and background pause, waits past the old deadline, and lands after its question', async ({ page }, testInfo) => {
+  await seed(page, 'tts', 1); await page.getByRole('button', { name: 'Start word mission', exact: true }).click();
   const surface = page.getByTestId('mission-flight');
   await expect(page.getByTestId('word-mission')).toHaveAttribute('data-phase', 'choice');
   const originalX = Number(await surface.getAttribute('data-ship-x'));
@@ -316,14 +318,17 @@ test('word scene supports steering, background pause, and the full active timer'
   await expect(page.getByRole('button', { name: 'Resume', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Resume', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Resume', exact: true })).toBeVisible();
-  const pausedTime = await page.getByLabel('Mission time remaining').textContent();
-  await page.waitForTimeout(1100); await expect(page.getByLabel('Mission time remaining')).toHaveText(pausedTime!);
+  const pausedTime = await page.locator('.mission-time').textContent();
+  await page.waitForTimeout(1100); await expect(page.locator('.mission-time')).toHaveText(pausedTime!);
   await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, value: false }); document.dispatchEvent(new Event('visibilitychange')); });
   await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
   await page.clock.install(); await page.clock.fastForward(190000);
+  await expect(page.getByTestId('word-mission')).toHaveAttribute('data-phase', 'choice');
+  await page.getByRole('button', { name: 'Help', exact: true }).click(); await expect(page.locator('.modeled-pod')).toBeVisible();
+  await page.locator('.modeled-pod').click({ force: true });
   await expect(page.getByRole('heading', { name: 'Nice collecting!' })).toBeVisible();
   const save = await readSave(page), session = save.sessions[0];
-  expect(session.activeDurationMs).toBe(180000); expect(session.plannedDurationMs).toBe(180000); expect(session.endReason).toBe('time_complete');
-  expect(save.grants).toHaveLength(0);
-  expect(save.events.filter(event => event.sessionId !== 'fixture').map(event => event.outcome)).toEqual(['mission_end_unanswered']);
+  expect(session.activeDurationMs).toBeGreaterThanOrEqual(190000); expect(session.plannedQuestionCount).toBe(1); expect(session.endReason).toBe('questions_complete');
+  expect(save.grants).toHaveLength(1);
+  expect(save.events.filter(event => event.sessionId !== 'fixture').map(event => event.outcome)).toEqual(['assisted_correct']);
 });

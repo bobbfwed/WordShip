@@ -10,7 +10,7 @@ export function HoldButton({ onOpen }: { onOpen: () => void }) {
     timer.current = setTimeout(() => { cancel(); onOpen(); }, 3000);
   }
   useEffect(() => () => clearTimeout(timer.current), []);
-  return <button className="button secondary hold-button" aria-label="Parent area · hold 3 seconds"
+  return <button className="button secondary hold-button" data-speech-ignore aria-label="Parent area · hold 3 seconds"
     onPointerDown={start} onPointerUp={cancel} onPointerLeave={cancel} onPointerCancel={cancel}
     onKeyDown={event => { if (['Enter', ' '].includes(event.key)) { event.preventDefault(); start(); } }}
     onKeyUp={cancel} onBlur={cancel}>{holding ? 'Keep holding…' : 'Parent area · hold 3 seconds'}</button>;

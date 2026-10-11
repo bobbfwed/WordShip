@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { AudioPreview } from '../audio/preview';
 import type { PhonicsItem } from '../learning/challenges';
-import { subjectNames, subjects, subjectSettings } from '../learning/subjects';
+import { missionComposition, missionEstimate, questionSequence, selectedSubjects, subjectNames, subjects, subjectSettings, validComposition, type MissionBlock } from '../learning/subjects';
 import { eligibleFirstChoice } from '../learning/review';
 import { recentConfusions } from '../learning/confusions';
 import type { AudioAsset, PracticeEvent } from '../learning/records';
@@ -9,19 +9,36 @@ import type { IndexedDBProfileRepository, Profile } from '../storage/repository'
 
 export function SubjectSettingsPanel({ profile, onChange }: { profile: Profile; onChange: (profile: Profile) => void }) {
   const settings = subjectSettings(profile.subjects);
+  const composition = missionComposition(profile.missionComposition);
+  const update = (blocks: MissionBlock[]) => { if (validComposition(blocks)) onChange({ ...profile, missionComposition: blocks }); };
+  const move = (index: number, direction: number) => {
+    const blocks = [...composition]; [blocks[index], blocks[index + direction]] = [blocks[index + direction], blocks[index]]; update(blocks);
+  };
+  const count = questionSequence(composition, selectedSubjects('mixed', settings)).length;
   return <section className="parent-panel"><h2>Mission subjects</h2>
-    <p>Mixed missions use short blocks, normally 60% words, 20% sounds and 20% math. Enabled weights are rescaled to fill the mission. Save parent settings below.</p>
+    <p>Choose how many questions to play and their order. Retries stay on the same question. Save parent settings below.</p>
     {subjects.map(subject => <div className="subject-setting" key={subject}>
-      <label className="check-label"><input type="checkbox" aria-label={`Enable ${subjectNames[subject]}`} checked={settings.enabled[subject]}
-        onChange={event => onChange({ ...profile, subjects: { ...settings, enabled: { ...settings.enabled, [subject]: event.target.checked } } })} />{subjectNames[subject]}</label>
-      <label>Relative weight<input type="number" aria-label={`${subjectNames[subject]} weight`} min="0" max="100" step="0.1" value={settings.weights[subject]}
-        onChange={event => onChange({ ...profile, subjects: { ...settings, weights: { ...settings.weights, [subject]: Math.max(0, Math.min(100, Number(event.target.value))) } } })} /></label>
+      <label className="check-label"><input type="checkbox" aria-label={`Enable ${subjectNames[subject]}`} checked={settings.enabled[subject] && settings.weights[subject] > 0}
+        onChange={event => onChange({ ...profile, subjects: { ...settings, enabled: { ...settings.enabled, [subject]: event.target.checked }, weights: { ...settings.weights, [subject]: event.target.checked ? Math.max(1, settings.weights[subject]) : settings.weights[subject] } } })} />{subjectNames[subject]}</label>
     </div>)}
+    <ol className="mission-composition">{composition.map((block, index) => <li key={index}>
+      <label>Subject<select aria-label={`Block ${index + 1} subject`} value={block.subject} onChange={event => update(composition.map((item, i) => i === index ? { ...item, subject: event.target.value as MissionBlock['subject'] } : item))}>
+        {subjects.map(subject => <option key={subject} value={subject}>{subjectNames[subject]}</option>)}</select></label>
+      <label>Questions<input type="number" aria-label={`Block ${index + 1} questions`} min={1} max={50} value={block.questions}
+        onChange={event => update(composition.map((item, i) => i === index ? { ...item, questions: Number(event.target.value) } : item))} /></label>
+      <button className="button secondary" aria-label={`Move block ${index + 1} earlier`} disabled={index === 0} onClick={() => move(index, -1)}>↑</button>
+      <button className="button secondary" aria-label={`Move block ${index + 1} later`} disabled={index === composition.length - 1} onClick={() => move(index, 1)}>↓</button>
+      <button className="button secondary" aria-label={`Remove block ${index + 1}`} disabled={composition.length === 1} onClick={() => update(composition.filter((_, i) => i !== index))}>Remove</button>
+    </li>)}</ol>
+    <button className="button secondary" disabled={composition.length >= 20 || composition.reduce((sum, block) => sum + block.questions, 0) >= 100}
+      onClick={() => update([...composition, { subject: 'words', questions: 1 }])}>Add question block</button>
+    <p>{count} enabled questions · {missionEstimate(count)}. Up to 100 questions in 20 blocks; disabled subjects are skipped.</p>
     <label className="field-label" htmlFor="math-range">Math range</label><select id="math-range" value={settings.mathMax}
       onChange={event => onChange({ ...profile, subjects: { ...settings, mathMax: Number(event.target.value) as 5 | 10 } })}><option value="10">0–10</option><option value="5">0–5</option></select>
     {(['addition', 'subtraction'] as const).map(operation => <label className="check-label" key={operation}><input type="checkbox" aria-label={`Enable ${operation}`} checked={settings[operation]}
       onChange={event => onChange({ ...profile, subjects: { ...settings, [operation]: event.target.checked } })} />{operation === 'addition' ? 'Addition' : 'Subtraction'}</label>)}
-    <p className="fine-print">A zero weight disables that subject. If all subjects are disabled, missions wait for setup. Math stays within this range even after ship upgrades.</p>
+    <label className="check-label"><input type="checkbox" checked={settings.mathVisuals !== false} onChange={event => onChange({ ...profile, subjects: { ...settings, mathVisuals: event.target.checked } })} />Counting visuals (guided math)</label>
+    <p className="fine-print">Counting shapes count as guided practice. Turn them off for independent mental arithmetic. If all subjects are disabled, missions wait for setup. Math stays within this range even after ship upgrades.</p>
   </section>;
 }
 

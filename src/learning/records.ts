@@ -11,6 +11,8 @@ export type PracticeEvent = {
 export type Session = {
   id: string; profileId: string; seed: number; plannedSubjects: import('./subjects').Subject[]; activeDurationMs: number;
   plannedDurationMs?: number;
+  plannedQuestionCount?: number;
+  plannedComposition?: import('./subjects').MissionBlock[];
   startedAt: string; endedAt: string | null; endReason: string | null; completedPromptCount: number;
 };
 export type Inventory = { profileId: string; lifetimeStars: number; loadout?: import('./progression').Loadout };
