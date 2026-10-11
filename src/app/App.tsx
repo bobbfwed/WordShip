@@ -9,11 +9,13 @@ import { MissionView, type MissionRun } from '../game/MissionView';
 import { WordEditor } from '../parent/WordEditor';
 import { HoldButton } from './HoldButton';
 import { getMissionMinutes } from '../learning/settings';
+import { PageSpeech, type SpeechPage } from '../audio/PageSpeech';
 
 export function App() {
   const repository = useMemo(() => new IndexedDBProfileRepository(), []);
   const audio = useMemo(() => new AudioPreview(), []);
   const audioGeneration = useRef(0);
+  const preferenceWrites = useRef<Promise<void>>(Promise.resolve());
   const [profile, setProfile] = useState<Profile>(() => newProfile());
   const [wordCount, setWordCount] = useState(0);
   const [saveState, setSaveState] = useState('Loading local save…');
@@ -35,6 +37,7 @@ export function App() {
   const [launching, setLaunching] = useState(false);
 
   async function refresh() {
+    await preferenceWrites.current;
     const saved = await repository.load();
     const [progress, clips] = await Promise.all([repository.progress(), repository.audioAssets()]);
     setProfile(saved.profile); setWords(saved.words); setWordCount(saved.words.length);
@@ -43,10 +46,21 @@ export function App() {
 
   const enabled = words.filter(word => word.active && word.priority !== 'paused');
   const unready = enabled.filter(word => !audioEligible(word, assets, profile, voices));
-  const needsCues = enabled.some(word => recordingFor(word, assets)) && !profile.cuesReviewed;
+  const needsCues = !profile.voiceURI && enabled.some(word => recordingFor(word, assets)) && !profile.cuesReviewed;
   const canLaunch = enabled.length > 0 && unready.length === 0 && !needsCues && (profile.narrationVolume ?? 1) > 0;
 
   function openParent() { stopFlight(); setScreen('parent'); }
+
+  function updatePreferences(patch: Partial<Pick<Profile, 'voiceURI' | 'remoteVoiceConsent' | 'pageSpeech'>>) {
+    const merge = (value: Profile): Profile => ({ ...value, ...patch,
+      pageSpeech: { ...value.pageSpeech, ...patch.pageSpeech } });
+    setProfile(merge);
+    preferenceWrites.current = preferenceWrites.current.then(() => repository.updatePreferences(patch))
+      .catch(() => setSaveState('Could not save voice or page speech. Try your choice again.'));
+  }
+  const toggleSpeech = (page: SpeechPage, value: boolean) => updatePreferences({ pageSpeech: { [page]: value } });
+  const reader = (page: SpeechPage, title: string) => <PageSpeech key={page} page={page} title={title}
+    profile={profile} voices={voices} onToggle={toggleSpeech} ready={loaded} />;
 
   async function launch() {
     if (!canLaunch || launching) return;
@@ -64,7 +78,7 @@ export function App() {
           await new Promise<void>(done => resolve(done));
         }).catch(reject);
       });
-      await unlocked; await wordAudio.prepare(enabled);
+      await unlocked; await preferenceWrites.current; await wordAudio.prepare(enabled);
       const savedProfile = { ...profile, deviceId: profile.deviceId ?? crypto.randomUUID() };
       await repository.saveProfile(savedProfile); setProfile(savedProfile);
       const progress = await repository.progress();
@@ -119,6 +133,7 @@ export function App() {
   async function save() {
     setSaving(true); setSaveState('Saving…');
     try {
+      await preferenceWrites.current;
       const existing = await repository.load();
       await repository.saveProfile({
         ...existing.profile, nickname: profile.nickname, voiceURI: profile.voiceURI,
@@ -149,9 +164,10 @@ export function App() {
     setFlying(false); setPaused(false);
   }
 
-  if (run) return <MissionView run={run} onFinished={finish} />;
-  if (screen === 'parent') return <div className="app-shell"><WordEditor repository={repository} profile={profile} words={words} assets={assets} events={events} voices={voices} onRefresh={refresh} onBack={() => setScreen('hangar')} /></div>;
+  if (run) return <MissionView run={run} profile={profile} voices={voices} onToggleSpeech={toggleSpeech} onFinished={finish} />;
+  if (screen === 'parent') return <div className="app-shell">{reader('parent', 'Words for the next adventure.')}<WordEditor repository={repository} profile={profile} words={words} assets={assets} events={events} voices={voices} onRefresh={refresh} onBack={() => setScreen('hangar')} /></div>;
   if (screen === 'preflight') return <main className="launch-page">
+    {reader('preflight', 'Ready to collect?')}
     <p className="eyebrow">WORDS / SCOUT MISSION</p><h1>Ready to collect?</h1>
     <p>Listen for the word. Fly into its pod and hold steady to collect. First introductions show you the word; later visits ask you to find it by listening.</p>
     <p>{getMissionMinutes(profile.missionMinutes)} minutes of active play. Pause or finish whenever you need. Help is always welcome.</p>
@@ -167,6 +183,7 @@ export function App() {
     {launchError && <p role="alert">{launchError}</p>}
   </main>;
   if (screen === 'results' && result) return <main className="launch-page results-page">
+    {reader('results', `Nice collecting${profile.nickname ? `, ${profile.nickname}` : ''}!`)}
     <p className="eyebrow">HOME SAFE / SCOUT 01</p><img className="result-ship" src="/assets/art/scout.svg" alt="Your Scout ship" /><h1>Nice collecting{profile.nickname ? `, ${profile.nickname}` : ''}!</h1>
     <p className="earned-stars">✦ {result.stars} Build Stars</p><p>Your parts are safe. You have {result.lifetimeStars} lifetime Build Stars.</p>
     {result.lifetimeStars >= 5 && <p className="feedback">Your engine glows gold on your next adventure.</p>}
@@ -174,6 +191,7 @@ export function App() {
   </main>;
 
   return <div className="app-shell">
+    {reader(flying ? 'flight' : 'hangar', flying ? 'Flight check. Meet your Scout.' : 'WordShip. A little practice. A big adventure.')}
     <header className="masthead">
       <a className="brand" href="#main"><span className="brand-mark" aria-hidden="true">✦</span><span>WORD<span>SHIP</span><small>ARCADE LEARNING</small></span></a>
       <span className="build-tag">WORDS / SCOUT 01</span>
@@ -200,11 +218,12 @@ export function App() {
           <button className="button secondary" disabled={playing} onClick={() => void preview('file')}>▶ Play saved sample</button>
           <label className="check-label"><input type="checkbox" checked={profile.sampleReviewed} onChange={event => setProfile({ ...profile, sampleReviewed: event.target.checked })} />I listened and the sample is clear.</label>
           <label className="field-label" htmlFor="voice">Device voice</label>
-          <select id="voice" value={profile.voiceURI} onChange={event => setProfile({ ...profile, voiceURI: event.target.value })}>
-            <option value="">{voices.length ? 'Choose an English voice' : 'No English voices available'}</option>
+          <select id="voice" value={profile.voiceURI} disabled={!loaded} onChange={event => updatePreferences({ voiceURI: event.target.value })}>
+            <option value="">Use approved recordings for words</option>
             {voices.map(entry => <option key={entry.voiceURI} value={entry.voiceURI}>{entry.name} ({entry.localService ? 'local' : 'remote'})</option>)}
           </select>
-          <label className="check-label"><input type="checkbox" checked={profile.remoteVoiceConsent} onChange={event => setProfile({ ...profile, remoteVoiceConsent: event.target.checked })} />Allow a remote device voice to process preview text.</label>
+          <p className="fine-print">Your choice saves automatically and speaks throughout the game. With recordings selected, page reading uses an available local English voice.</p>
+          <label className="check-label"><input type="checkbox" disabled={!loaded} checked={profile.remoteVoiceConsent} onChange={event => updatePreferences({ remoteVoiceConsent: event.target.checked })} />Allow a remote device voice to process preview text and game narration.</label>
           <button className="button secondary" disabled={playing || !voice || (!voice.localService && !profile.remoteVoiceConsent)} onClick={() => void preview('voice')}>▶ Preview device voice</button>
           <p className="feedback" role="status">{audioState}</p>
           <p className="fine-print">Voice availability varies by device. Offline speech still needs a device test.</p>

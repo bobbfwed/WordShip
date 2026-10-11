@@ -26,6 +26,23 @@ function setup(modeled = false, missionMinutes?: number) {
 }
 
 describe('word mission integrity', () => {
+  it('counts spoken candidates as help without revealing the target, and excludes page speech time', async () => {
+    const { mission, events, advance } = setup(); await mission.start(); await settle();
+    const choices = mission.snapshot().options.map(word => word.id);
+    mission.readingHelp();
+    expect(mission.snapshot().revealed).toBe(false);
+    expect(mission.snapshot().phase).toBe('choice');
+    expect(mission.snapshot().options.map(word => word.id)).toEqual(choices);
+    const activeMs = mission.snapshot().activeMs;
+    mission.pause('page-speech', true); await advance(15000);
+    expect(mission.snapshot().activeMs).toBe(activeMs);
+    mission.pause('user', true); mission.pause('page-speech', false);
+    expect(mission.snapshot().paused).toBe(true);
+    mission.pause('user', false);
+    await mission.capture(mission.snapshot().target!.id, 'precision');
+    expect(events[0].outcome).toBe('assisted_correct');
+    expect(events[0].firstChoice).toBe(false); expect(events[0].priorHelp).toBe(true);
+  });
   it('preserves first wrong evidence, caps question damage, and rewards guided completion once', async () => {
     const { mission, events } = setup(); await mission.start(); await settle();
     const wrong = mission.snapshot().options.find(word => word.id !== mission.snapshot().target!.id)!;

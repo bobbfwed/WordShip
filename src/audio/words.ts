@@ -15,9 +15,10 @@ export function recordingFor(word: Word, assets: AudioAsset[], approved = true):
 }
 
 export function audioEligible(word: Word, assets: AudioAsset[], profile: Profile, voices: SpeechSynthesisVoice[]): boolean {
-  if (recordingFor(word, assets)) return true;
+  if (!profile.voiceURI) return Boolean(recordingFor(word, assets));
   const voice = voices.find(entry => entry.voiceURI === profile.voiceURI);
-  return Boolean(voice && (voice.localService || profile.remoteVoiceConsent) && word.audioStatus === `approved_tts:${voice.voiceURI}`);
+  const reviewed = word.audioStatus === 'approved_recording' || word.audioStatus.startsWith('approved_tts:');
+  return Boolean(voice && (voice.localService || profile.remoteVoiceConsent) && reviewed);
 }
 
 export class WordAudio implements MissionAudio {
@@ -39,6 +40,12 @@ export class WordAudio implements MissionAudio {
   }
 
   async prepare(words: Word[]): Promise<void> {
+    // A chosen device voice is the narrator for the entire game, including words with saved clips.
+    if (this.profile.voiceURI) {
+      if (words.some(word => !audioEligible(word, this.assets, this.profile, this.voices)))
+        throw new Error('Choose an available voice and review each word before playing.');
+      return;
+    }
     if (words.some(word => recordingFor(word, this.assets))) {
       if (!this.profile.cuesReviewed) throw new Error('Review the mission cues before playing with recordings.');
       for (const cue of cues) this.buffers.set(`cue-${cue.id}`, await this.decode(cue.path));

@@ -95,7 +95,8 @@ test('approved WAV teaching capture runs through combat and saves one star', asy
   await expect(page.getByText('This is teaching-only practice', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: 'Start teaching practice' }).click();
   const mission = page.getByTestId('word-mission');
-  await expect(mission).toHaveAttribute('data-phase', 'assist');
+  // Startup now speaks the page title before the real recorded teaching cue and word.
+  await expect(mission).toHaveAttribute('data-phase', 'assist', { timeout: 10000 });
   await expect(page.getByTestId('mission-flight')).toHaveAttribute('data-active-shots', '0');
   const pod = page.getByTestId('answer-pod'); await expect(pod).toHaveCount(1);
   await expect(pod).toHaveText('class');
@@ -142,6 +143,8 @@ test('independent answer stays private; wrong choice then Help preserves evidenc
   await expect(mission).toHaveAttribute('data-phase', 'choice');
   await page.getByRole('button', { name: 'Help', exact: true }).click();
   await expect(mission).toHaveAttribute('data-phase', 'assist');
+  // React shows the phase before Phaser moves the modeled pods into their teaching positions.
+  await expect(page.getByTestId('mission-flight')).toHaveAttribute('data-phase', 'assist');
   await expect(page.locator('.mission-banner')).toContainText(target);
   await page.getByTestId('answer-pod').filter({ hasText: new RegExp(`^${target}$`) }).click();
   await expect(page.getByLabel('1 Build Stars this mission')).toBeVisible();
@@ -156,7 +159,7 @@ test('independent answer stays private; wrong choice then Help preserves evidenc
 
 test('mission lock rejects a second tab and releases after landing', async ({ page }) => {
   await seed(page, 'recording'); await page.getByRole('button', { name: 'Start teaching practice' }).click();
-  await expect(page.getByTestId('word-mission')).toHaveAttribute('data-phase', 'assist');
+  await expect(page.getByTestId('word-mission')).toHaveAttribute('data-phase', 'assist', { timeout: 10000 });
   const other = await page.context().newPage(); await other.goto('/');
   await other.getByRole('button', { name: 'Play word mission' }).click();
   await other.getByRole('button', { name: 'Start teaching practice' }).click();
@@ -164,7 +167,7 @@ test('mission lock rejects a second tab and releases after landing', async ({ pa
   await page.bringToFront(); await page.getByRole('button', { name: 'Finish now', exact: true }).first().click();
   await expect(page.getByRole('heading', { name: 'Nice collecting!' })).toBeVisible();
   await other.bringToFront(); await other.getByRole('button', { name: 'Start teaching practice' }).click();
-  await expect(other.getByTestId('word-mission')).toHaveAttribute('data-phase', 'assist');
+  await expect(other.getByTestId('word-mission')).toHaveAttribute('data-phase', 'assist', { timeout: 10000 });
   await other.close();
 });
 

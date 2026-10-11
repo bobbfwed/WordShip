@@ -5,6 +5,20 @@ import { IndexedDBProfileRepository, newProfile, type Word } from './repository'
 import type { PracticeEvent } from '../learning/records';
 
 describe('IndexedDB profile repository', () => {
+  it('merges concurrent voice and page preferences without losing mission settings', async () => {
+    const name = `wordship-test-${crypto.randomUUID()}`;
+    const first = new IndexedDBProfileRepository(name), second = new IndexedDBProfileRepository(name);
+    const { profile } = await first.load();
+    await first.saveProfile({ ...profile, nickname: 'Finnick', missionMinutes: 2 });
+    await Promise.all([
+      first.updatePreferences({ pageSpeech: { hangar: false } }),
+      second.updatePreferences({ voiceURI: 'local-b', pageSpeech: { mission: false } }),
+      first.updatePreferences({ remoteVoiceConsent: true, pageSpeech: { parent: false } }),
+    ]);
+    expect((await second.load()).profile).toMatchObject({ nickname: 'Finnick', missionMinutes: 2,
+      voiceURI: 'local-b', remoteVoiceConsent: true, pageSpeech: { hangar: false, mission: false, parent: false } });
+    await first.close(); await second.close(); await deleteDB(name);
+  });
   it('imports the seven starter words once and preserves introduction dates on reload', async () => {
     const name = `wordship-test-${crypto.randomUUID()}`;
     let now = new Date('2026-10-10T12:00:00Z');

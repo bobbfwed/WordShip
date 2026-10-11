@@ -1,7 +1,11 @@
+let activeAudio: AudioPreview | undefined;
+
 export class AudioPreview {
   private recording?: HTMLAudioElement;
   private pending?: (error: Error) => void;
   private generation = 0;
+
+  get otherAudioActive(): boolean { return Boolean(activeAudio && activeAudio !== this); }
 
   voices(): SpeechSynthesisVoice[] {
     return 'speechSynthesis' in window
@@ -13,7 +17,10 @@ export class AudioPreview {
     this.generation++;
     this.recording?.pause();
     this.recording = undefined;
-    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    if (activeAudio === this) {
+      activeAudio = undefined;
+      if ('speechSynthesis' in window) speechSynthesis.cancel();
+    }
     const reject = this.pending;
     this.pending = undefined;
     reject?.(new Error('Audio interrupted. Press preview to listen again.'));
@@ -25,6 +32,8 @@ export class AudioPreview {
 
   playFile(path: string, volume = 1): Promise<void> {
     this.cancel();
+    activeAudio?.cancel();
+    activeAudio = this;
     const audio = new Audio(path);
     audio.volume = volume;
     this.recording = audio;
@@ -36,8 +45,10 @@ export class AudioPreview {
   }
 
   speak(voice: SpeechSynthesisVoice, consent: boolean, text = 'class', volume = 1): Promise<void> {
-    this.cancel();
     if (!voice.localService && !consent) return Promise.reject(new Error('Enable remote voice consent before using this voice.'));
+    this.cancel();
+    activeAudio?.cancel();
+    activeAudio = this;
     return this.run((resolve, reject) => {
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.volume = volume;
@@ -46,10 +57,10 @@ export class AudioPreview {
       utterance.onend = resolve;
       utterance.onerror = () => reject(new Error('This voice could not play. Choose another voice or try again.'));
       speechSynthesis.speak(utterance);
-    });
+    }, Math.max(15000, text.length * 90 + 5000));
   }
 
-  private run(start: (resolve: () => void, reject: (error: Error) => void) => void): Promise<void> {
+  private run(start: (resolve: () => void, reject: (error: Error) => void) => void, timeoutMs = 15000): Promise<void> {
     const generation = this.generation;
     return new Promise((resolve, reject) => {
       let settled = false;
@@ -58,7 +69,10 @@ export class AudioPreview {
         if (settled) return;
         settled = true;
         clearTimeout(timeout);
-        if (this.generation === generation) this.pending = undefined;
+        if (this.generation === generation) {
+          this.pending = undefined;
+          if (activeAudio === this) activeAudio = undefined;
+        }
         if (error) reject(error);
         else resolve();
       };
@@ -66,8 +80,9 @@ export class AudioPreview {
       timeout = setTimeout(() => {
         if (this.generation === generation) this.cancel();
         finish(new Error('Audio did not finish. Try another preview.'));
-      }, 15000);
-      start(() => finish(), error => finish(error));
+      }, timeoutMs);
+      try { start(() => finish(), error => finish(error)); }
+      catch { finish(new Error('Audio could not start. Try again.')); }
     });
   }
 }

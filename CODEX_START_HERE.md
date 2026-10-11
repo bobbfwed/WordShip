@@ -10,6 +10,8 @@ Read `Wordship_Game_Design.md` before writing code. It is the authority for game
 
 Parent playtesting overrides the original four-minute tuning: default to three minutes, with a saved parent setting of 1–5 active minutes. Fire lasers only in the post-answer drone combat phase. Destroying drones currently gives effects only; completed words grant stars, shield restoration, and power charges.
 
+Parent reading-access requirements also override recording-first audio: the hangar's selected device voice applies to all page and mission speech, including words previously approved with recordings or another voice. New/unreviewed words still require approval; remote voices require consent. Read screen titles and hovered/focused labels, with a saved toggle on every screen. Page reading must yield to required prompts. Candidate-word reading counts as help without revealing the target; page narration pauses active play. The page toggle must not mute required word prompts.
+
 Word choices descend from the top, and the ship collects them. Unresolved answer pods are immune to every weapon and do not reveal correctness. After a correct collection, remaining labels disappear and those pods become destructible scrap drones. Weapons must never solve a recognition question by revealing or auto-selecting the answer.
 
 Wrong choices cost at most one shield per question, then offer support. Zero shields triggers a safe rescue, not a mission restart. Help and guided practice earn participation rewards but do not count as independent accuracy. Permanent parts are never lost.

@@ -109,7 +109,7 @@ summary { cursor: pointer; min-height: 44px; line-height: 1.8; }
 .word-row li { margin: 10px 0; color: #b2c4da; font-size: 14px; }
 .result-ship { width: 128px; display: block; margin: 35px 0; image-rendering: pixelated; }
 .earned-stars { font-size: 32px !important; color: #facb70; font-weight: 800; }
-.mission-shell { position: fixed; inset: 0; height: 100svh; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; background: radial-gradient(ellipse at center, #1d304d, #070e20 70%); padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.mission-shell { position: fixed; inset: 0; height: 100svh; display: grid; grid-template-rows: auto auto auto minmax(0, 1fr) auto; background: radial-gradient(ellipse at center, #1d304d, #070e20 70%); padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 .mission-hud { width: min(100%, 620px); margin: auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; }
 .shields { color: #7ce8dc; font-size: 24px; letter-spacing: 2px; white-space: nowrap; }
 .mission-time { font: 700 24px ui-monospace, monospace; }
@@ -134,3 +134,10 @@ summary { cursor: pointer; min-height: 44px; line-height: 1.8; }
 .support-note { position: absolute; pointer-events: none; bottom: 76px; left: 0; width: 100%; text-align: center; color: #d4e3f5; font-size: 14px; }
 .rescue-label { position: absolute; top: 55%; width: 100%; color: #facb70; text-align: center; font-size: 14px; pointer-events: none; }
 @media (max-width: 600px) { .word-fields { grid-template-columns: 1fr; } .parent-heading { flex-wrap: wrap; } .mission-hud { gap: 8px; } }
+
+.page-speech { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0; color: #b2c4da; }
+.page-speech > span { flex: 1; font-size: 14px; min-width: 80px; }
+.page-speech .button { min-height: 44px; padding: 8px 10px; font-size: 12px; white-space: nowrap; }
+.page-speech small { width: 100%; font-size: 12px; }
+.mission-shell > .page-speech { width: min(100%, 620px); margin: auto; padding: 0 14px 6px; }
+.mission-shell > .page-speech > span { font-size: 12px; }

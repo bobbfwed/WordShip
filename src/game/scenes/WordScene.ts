@@ -170,7 +170,9 @@ export class WordScene extends Phaser.Scene {
       pod.targetY = column && state.options.length > 1 ? 780 + i * 200 : 900;
       if (state.phase === 'assist') pod.y = pod.targetY;
       else if (state.phase === 'choice') pod.y = Math.min(pod.targetY, pod.y + worldDt * (state.supportOffered ? 65 : 110));
-      if (accepting && Math.abs(this.ship.x - pod.x) < 90 && Math.abs(this.ship.y - pod.y) < 55) overlap = pod.id;
+      // A precision command collects its chosen pod, including when leaving a previous choice.
+      if (accepting && (!this.command || this.command === pod.id)
+        && Math.abs(this.ship.x - pod.x) < 90 && Math.abs(this.ship.y - pod.y) < 55) overlap = pod.id;
       const label = this.surface.parentElement!.querySelector<HTMLElement>(`[data-pod-id="${pod.id}"]`);
       if (label) {
         label.style.left = `${rect.left - frame.left + pod.x / 720 * rect.width}px`;

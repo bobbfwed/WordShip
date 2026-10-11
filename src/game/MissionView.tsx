@@ -3,13 +3,19 @@ import { WordMission, type MissionSnapshot } from '../learning/mission';
 import type { WordAudio } from '../audio/words';
 import type { Profile } from '../storage/repository';
 import type { WordScene } from './scenes/WordScene';
+import { PageSpeech, type PageSpeechHandle, type SpeechPage } from '../audio/PageSpeech';
 
 export type MissionRun = { mission: WordMission; audio: WordAudio; release: () => void; profile: Profile };
 
-export function MissionView({ run, onFinished }: { run: MissionRun; onFinished: (snapshot: MissionSnapshot) => void }) {
+export function MissionView({ run, profile, voices, onToggleSpeech, onFinished }: {
+  run: MissionRun; profile: Profile; voices: SpeechSynthesisVoice[];
+  onToggleSpeech: (page: SpeechPage, enabled: boolean) => void;
+  onFinished: (snapshot: MissionSnapshot) => void;
+}) {
   const root = useRef<HTMLDivElement>(null), surface = useRef<HTMLDivElement>(null);
   const scene = useRef<WordScene | undefined>(undefined);
   const userPause = useRef(false);
+  const reader = useRef<PageSpeechHandle>(null);
   const callback = useRef(onFinished); callback.current = onFinished;
   const [state, setState] = useState(() => run.mission.snapshot());
   const [sceneError, setSceneError] = useState('');
@@ -52,7 +58,12 @@ export function MissionView({ run, onFinished }: { run: MissionRun; onFinished: 
       if (disposed) return;
       const flight = new module.WordScene(element, run.mission, run.audio, run.profile.precision ?? false,
         run.profile.reducedEffects ?? matchMedia('(prefers-reduced-motion: reduce)').matches,
-        () => { if (!disposed) { element.focus({ preventScroll: true }); void run.mission.start(); } },
+        () => { if (!disposed) {
+          // The page introduction finishes before the first required word instruction.
+          void (reader.current?.announceTitle() ?? Promise.resolve()).then(() => {
+            if (!disposed) { element.focus({ preventScroll: true }); void run.mission.start(); }
+          });
+        } },
         () => { if (!disposed) { setSceneError('An art asset could not load. Finish now and try again.'); run.mission.pause('assets', true); } },
         message => { if (!disposed) setLayoutError(message); });
       scene.current = flight;
@@ -86,6 +97,7 @@ export function MissionView({ run, onFinished }: { run: MissionRun; onFinished: 
   }, [run]);
 
   const choices = ['choice', 'assist'].includes(state.phase);
+  const blocked = state.paused && !run.mission.pageSpeechOnlyPause;
   const banner = state.phase === 'loading' ? 'Preparing your ship…'
     : state.phase === 'feedback' ? `Collected ${state.target?.displayText}!`
     : state.phase === 'burst' ? 'Boost ready. Clear the drones!'
@@ -95,7 +107,8 @@ export function MissionView({ run, onFinished }: { run: MissionRun; onFinished: 
     : state.attempt > 0 ? 'Let’s try that one again.' : 'Listen and collect';
 
   return <div className="mission-shell" ref={root} data-testid="word-mission" data-phase={state.phase}>
-    <header className="mission-hud"><span aria-label={`${state.shields} shields`} className="shields">{'◆'.repeat(state.shields)}{'◇'.repeat(3 - state.shields)}</span><span className="mission-time" aria-label="Mission time remaining">{Math.floor(state.remainingSeconds / 60)}:{String(state.remainingSeconds % 60).padStart(2, '0')}</span><span className="mission-stars" aria-label={`${state.stars} Build Stars this mission`}>✦ {state.stars}</span><button className="button secondary" onClick={() => { userPause.current = !state.paused; run.mission.pause('user', userPause.current); if (!userPause.current) surface.current?.focus(); }}>{state.paused ? 'Resume' : 'Pause'}</button></header>
+    <header className="mission-hud"><span aria-label={`${state.shields} shields`} className="shields">{'◆'.repeat(state.shields)}{'◇'.repeat(3 - state.shields)}</span><span className="mission-time" aria-label="Mission time remaining">{Math.floor(state.remainingSeconds / 60)}:{String(state.remainingSeconds % 60).padStart(2, '0')}</span><span className="mission-stars" aria-label={`${state.stars} Build Stars this mission`}>✦ {state.stars}</span><button className="button secondary" onClick={() => { userPause.current = !blocked; run.mission.pause('user', userPause.current); if (!userPause.current) surface.current?.focus(); }}>{blocked ? 'Resume' : 'Pause'}</button></header>
+    <PageSpeech ref={reader} page="mission" title="Word mission" profile={profile} voices={voices} onToggle={onToggleSpeech} mission={run.mission} />
     <div className="mission-banner" aria-live="polite"><span aria-hidden="true">{state.speaking ? '♫' : '✦'}</span><strong>{banner}</strong>{state.modeled && <small>Teaching practice</small>}</div>
     <main className="mission-field">
       <div className="mission-canvas" ref={surface} tabIndex={0} role="group" aria-label="Fly your ship with WASD, arrow keys, or relative drag." data-testid="mission-flight" />
@@ -104,11 +117,11 @@ export function MissionView({ run, onFinished }: { run: MissionRun; onFinished: 
         data-pod-id={word.id} data-testid="answer-pod" tabIndex={run.profile.precision ? 0 : -1}
         style={{ pointerEvents: run.profile.precision ? 'auto' : 'none' }}
         onClick={() => { scene.current?.commandCapture(word.id); surface.current?.focus(); }}><span>{word.displayText}</span></button>)}
-      {state.paused && <div className="mission-notice"><strong>{layoutError ? 'More room for your words' : 'Taking a break'}</strong><span>{layoutError || 'Resume when you’re ready.'}</span><button className="button secondary" onClick={() => void run.mission.end()}>Finish now</button></div>}
+      {blocked && <div className="mission-notice"><strong>{layoutError ? 'More room for your words' : 'Taking a break'}</strong><span>{layoutError || 'Resume when you’re ready.'}</span><button className="button secondary" onClick={() => void run.mission.end()}>Finish now</button></div>}
       {(state.audioError || state.saveError || sceneError) && <div className="mission-notice" role="alert"><p>{state.audioError || state.saveError || sceneError}</p>{state.audioError && <button className="button primary" onClick={() => run.mission.replay()}>Replay audio</button>}{state.saveError && <button className="button primary" onClick={() => void run.mission.retrySave()}>Retry saving</button>}<button className="button secondary" onClick={() => void run.mission.end()}>Finish now</button></div>}
       {state.phase === 'rescue' && <div className="rescue-label">RESCUE / ALL PARTS SAFE</div>}
     </main>
-    <footer className="mission-controls"><button className="button secondary" disabled={!['announce', 'choice', 'assist', 'feedback'].includes(state.phase) || state.paused} onClick={() => { surface.current?.focus(); run.mission.replay(); }}>Replay</button><button className="button secondary" disabled={!choices || state.paused} onClick={() => { surface.current?.focus(); run.mission.help(); }}>Help</button><button className="button primary" disabled={state.power < 3 || state.paused} onClick={() => { surface.current?.focus(); run.mission.power(); }}>{state.queuedPower ? 'Power queued' : `Power ${state.power}/3`}</button><button className="button secondary" onClick={() => void run.mission.end()}>Finish now</button></footer>
+    <footer className="mission-controls"><button className="button secondary" disabled={!['announce', 'choice', 'assist', 'feedback'].includes(state.phase) || blocked} onClick={() => { surface.current?.focus(); run.mission.replay(); }}>Replay</button><button className="button secondary" disabled={!choices || blocked} onClick={() => { surface.current?.focus(); run.mission.help(); }}>Help</button><button className="button primary" disabled={state.power < 3 || blocked} onClick={() => { surface.current?.focus(); run.mission.power(); }}>{state.queuedPower ? 'Power queued' : `Power ${state.power}/3`}</button><button className="button secondary" onClick={() => void run.mission.end()}>Finish now</button></footer>
     {state.supportOffered && choices && !state.revealed && <p className="support-note">Take your time. Replay or Help is here.</p>}
   </div>;
 }

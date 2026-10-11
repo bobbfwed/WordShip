@@ -132,6 +132,13 @@ export class WordMission {
   }
   private replays = 0;
 
+  readingHelp(): void {
+    if (!['choice', 'assist'].includes(this.state.phase) || this.promptCompleted) return;
+    // Hearing any candidate is listening help, without revealing which answer is correct.
+    this.state.assisted = true;
+    this.emit();
+  }
+
   help(): void {
     if (!this.inputEnabled || !['choice', 'assist'].includes(this.state.phase)) return;
     this.state.revealed = true; this.state.assisted = true; this.state.phase = 'announce';
@@ -155,6 +162,8 @@ export class WordMission {
   get inputEnabled(): boolean {
     return !this.pauses.size && !this.state.speaking && !this.state.audioError && ['choice', 'assist', 'burst'].includes(this.state.phase);
   }
+
+  get pageSpeechOnlyPause(): boolean { return this.pauses.size === 1 && this.pauses.has('page-speech'); }
 
   private event(choice: Word | null, inputMode: InputMode, outcome: PracticeEvent['outcome']): PracticeEvent {
     return { eventId: crypto.randomUUID(), profileId: this.profile.id, deviceId: this.profile.deviceId ?? 'legacy-device',

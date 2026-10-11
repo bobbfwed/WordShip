@@ -19,7 +19,7 @@ Before the first mission:
 
 1. Hold **Parent area** for three seconds (mouse/touch, Space, or Enter).
 2. Under Controls and sound, preview the mission cues, check that they are clear, and save parent settings. Precision controls let a tap/click command capture; otherwise steer directly.
-3. Open each word, preview its recording, then approve its pronunciation. Starter files use Microsoft David Desktop and require your review. You can upload a whole-word recording instead, or select/save a device voice and preview/approve that voice for each word. Remote voices require explicit consent.
+3. Open each word, preview its recording, then approve its pronunciation. Starter files use Microsoft David Desktop and require your review. You can upload a whole-word recording instead, or choose a device voice and preview/approve new words with it. Remote voices require explicit consent.
 4. Return to the hangar and choose **Play word mission**, then Start. Every enabled word needs usable approved audio; the game lists missing approvals. New pasted words need the same review, without code changes.
 
 Use WASD, arrow keys, or relative touch drag to steer. Hold the ship in a pod for 200 ms to collect it. New words are first taught visibly; later questions speak the target and keep it out of the banner. Replay (`R`) repeats audio. Help models the answer and pauses active time. Pause (`Esc`) and Finish now are always available. A full power meter queues a burst during a question; Power, Shift, or right-click activates it during combat.
@@ -31,6 +31,10 @@ Each completed word earns one permanent Build Star, restores one shield (up to t
 Missions default to **three minutes** of active play. A parent can select **1–5 minutes** under **Mission length**, then **Save parent settings**. The next mission uses that length, shown in the hangar and preflight. Teaching/help, pause, background, loading, and recovery time are excluded. Ending early preserves earned stars. Results do not start another mission automatically.
 
 The optional untimed flight check and original sound check remain available for testing controls and device audio. Nicknames, words, approvals, recordings, first attempts, assisted completions, and stars are saved locally in this browser. The seven starter words import once, with introduction dates assigned on first load.
+
+**Device voice** in the hangar saves as soon as you choose it and applies throughout the game: page titles, hovered/focused labels, word instructions, corrections, Help, and confirmations. A selected voice takes priority over saved word recordings. Previously reviewed words keep their approval when you switch voices; new words still need review. Selecting **Use approved recordings for words** restores recorded mission audio; page reading then uses an available local English voice. A selected remote voice needs consent for all speech, and an unavailable voice must be replaced on that device.
+
+Every screen has **Page speech: On/Off** and **Hear title**. Titles read automatically on arrival; labels and text read after a short hover or keyboard-focus delay. Each page remembers its own toggle in this browser. Some browsers require a first click on **Hear title** before allowing speech. The toggle controls page reading; game word prompts remain audible. Reading waits for required prompts and pronunciation previews, and pauses mission movement and active time while speaking. Hearing a candidate pod counts as listening help in the practice record and does not highlight which word is correct. Touch dragging does not trigger hover reading.
 
 ## Installed packages
 

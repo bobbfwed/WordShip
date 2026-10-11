@@ -33,7 +33,7 @@ export function WordEditor(props: Props) {
 
   async function saveSettings() {
     setBusy(true);
-    try { await props.repository.saveProfile(settings); await props.onRefresh(); setStatus('Parent settings saved.'); }
+    try { await props.repository.saveProfile({ ...settings, pageSpeech: props.profile.pageSpeech }); await props.onRefresh(); setStatus('Parent settings saved.'); }
     catch { setStatus('Could not save. Your settings are still here; try again.'); }
     finally { setBusy(false); }
   }
@@ -78,7 +78,7 @@ export function WordEditor(props: Props) {
       <label className="check-label"><input type="checkbox" checked={settings.remoteVoiceConsent} onChange={event => setSettings({ ...settings, remoteVoiceConsent: event.target.checked })} />Allow remote device speech to process word text. Recordings stay local.</label>
       {(['narrationVolume', 'effectsVolume', 'musicVolume'] as const).map((key, index) => <label className="volume-label" key={key}>{['Narration', 'Effects', 'Music'][index]}<input aria-label={`${['Narration', 'Effects', 'Music'][index]} volume`} type="range" min={0} max={1} step={.05} value={settings[key] ?? [1, .35, .12][index]} onChange={event => setSettings({ ...settings, [key]: Number(event.target.value) })} /></label>)}
       <button className="button secondary" disabled={busy} onClick={() => void saveSettings()}>Save parent settings</button>
-      <p className="fine-print">Save a device voice here before previewing it for individual words below. Turning narration off prevents audio-dependent missions from launching.</p>
+      <p className="fine-print">The selected voice speaks throughout the game, including reviewed words with saved recordings. Save before previewing individual words below. Turning narration off prevents audio-dependent missions from launching.</p>
     </section>
     <p role="status" className="feedback">{status}</p>
     <section aria-labelledby="word-list-heading"><h2 id="word-list-heading">Your words · {props.words.length}</h2>

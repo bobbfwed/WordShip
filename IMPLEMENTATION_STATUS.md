@@ -2,7 +2,34 @@
 
 Date: October 10, 2026 (America/Los_Angeles). Authority: `Wordship_Game_Design.md`.
 
-## Current round: parent playtest tuning
+## Current round: page reading and one game voice
+
+Added spoken arrival titles and delayed hover/keyboard-focus reading to the hangar, flight check, parent area, preflight, word mission, and results. Each has a saved Page speech toggle and a Hear title button for replay or browsers requiring an initial speech gesture. Reading covers controls, headings, paragraphs and static captions. Page toggles do not mute required word instructions. Decorative icons and typed field values are not read as labels. Touch drag does not trigger hover narration; free-steering word labels remain transparent to flight input while still supporting mouse reading.
+
+The hangar device voice now saves immediately and is used throughout the game, including word prompts, corrections, models and confirmations for words with approved recordings. Recording preparation/cue review is only required in recording mode. Previously reviewed words remain reviewed when changing voices; unreviewed words are still blocked. Missing selected voices and unconsented remote voices do not silently fall back to recordings or another voice. With no device voice selected, page narration uses an available local English voice and mission audio uses approved clips.
+
+Audio previews now track ownership so disabling or unmounting an idle page reader cannot cancel another component's word instruction. Hover reading waits for required word prompts and explicit previews. Mission reading pauses movement and active time with its own pause reason, preserving user/background/layout pauses. Hearing a word candidate marks listening help without revealing or highlighting the target; later capture records assisted evidence. Stale hover requests do not carry into a new prompt.
+
+Preference changes merge within a single IndexedDB transaction, preserving other profile fields and independently changed page toggles. The speech timeout allows longer paragraphs to finish rather than imposing the short word-preview limit.
+
+Regression work also exposed a precision-capture bug after a wrong answer: the ship could complete another dwell in the previous pod while departing for the newly clicked pod, recording an unintended second wrong choice. `WordScene.ts` now restricts a pending precision command to its selected pod. Direct steering retains physical pod collection. Existing wrong-then-Help browser scenarios verify exactly the intended first wrong event and assisted completion, with no extra wrong event.
+
+Changed `src/audio/PageSpeech.tsx`, `src/audio/{preview,words}.ts`, `src/app/{App.tsx,styles.css}`, `src/game/{MissionView.tsx,scenes/WordScene.ts}`, `src/learning/mission.ts`, `src/storage/repository.ts`, `src/parent/WordEditor.tsx`, design/start notes and README. Added unit checks for voice priority/consent, audio ownership, longer speech, concurrent preference persistence and assisted evidence, plus `tests/browser/speech.spec.ts` for title/hover/focus, per-page persistence, global voice, remote consent, free-steering labels and instruction priority. Updated existing mission browser tests to allow the spoken introduction and wait for Phaser's teaching layout before clicking modeled pods.
+
+Actual verification used the installed Node.js with its directory added to this process's PATH. Browser checks ran outside the sandbox, as in previous rounds.
+
+| Command | Result |
+| --- | --- |
+| `npm test` | 47 passed across five files. |
+| `npm run typecheck` | Passed strict TypeScript checking. |
+| `npm run build` | Passed strict checking and production compilation. The existing Phaser large-chunk warning remains (~1.375 MB minified / 358 KB gzip). |
+| `npm run test:e2e` | Final full regression: 32 passed, none skipped, in 3.4 minutes. Desktop Chromium and Pixel 7 touch/viewport emulation. |
+| `npm run test:e2e -- --grep 'independent answer stays private\|global voice overrides' --repeat-each=2` | After the precision fix: eight passed in 1.4 minutes, covering both scenarios twice on both projects. |
+| `git diff --check` | Passed. |
+
+Initial browser runs exposed the old five-second recorded-startup limit, a need to wait for Phaser's guided-pod layout, and the precision departure/capture bug described above. These failures are not counted as passes. Desktop and touch mission screenshots were inspected; reading controls fit above the playfield and words remain legible. Physical phone/browser audio, actual pronunciation and initial autoplay permissions still require device review; deterministic speech fixtures verify text, voice selection and sequencing rather than audible quality. Existing platform checks exercised actual available local Windows speech and WAV playback. No new dependencies were needed. Changes are committed locally; the user manages pushes.
+
+## Previous round: parent playtest tuning
 
 The parent requested shorter missions and reported confusing lasers during word choices. Missions now default to three active minutes; the parent area offers a saved 1–5 minute selection. Existing profiles without that setting also use three minutes. Hangar/preflight copy reflects the saved choice, and each session records its planned length. Timer completion and saved active duration use that mission's fixed length, while the existing pause/Help rules stay in effect.
 

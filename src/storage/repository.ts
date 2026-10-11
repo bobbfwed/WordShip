@@ -20,6 +20,7 @@ export type Profile = {
   effectsVolume?: number;
   musicVolume?: number;
   missionMinutes?: number;
+  pageSpeech?: Partial<Record<'hangar' | 'flight' | 'parent' | 'preflight' | 'mission' | 'results', boolean>>;
 };
 
 export type Word = Omit<(typeof starter.words)[number], 'introducedDate' | 'audioRef' | 'audioStatus' | 'pronunciationOverride' | 'priority'> & {
@@ -109,6 +110,15 @@ export class IndexedDBProfileRepository implements ProfileRepository, ProgressRe
     const db = await this.db();
     const tx = db.transaction('profiles', 'readwrite');
     await tx.store.put(profile);
+    await tx.done;
+  }
+
+  async updatePreferences(patch: Partial<Pick<Profile, 'voiceURI' | 'remoteVoiceConsent' | 'pageSpeech'>>): Promise<void> {
+    const db = await this.db();
+    const tx = db.transaction('profiles', 'readwrite');
+    const profile = await tx.store.get('local-player');
+    if (!profile) throw new Error('Load the profile before saving preferences.');
+    await tx.store.put({ ...profile, ...patch, pageSpeech: { ...profile.pageSpeech, ...patch.pageSpeech } });
     await tx.done;
   }
 

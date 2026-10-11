@@ -7,6 +7,8 @@ Version: 1.0 | Prepared: October 10, 2026 | Status: Design handoff, not an imple
 
 **Product promise:** Fly a satisfying 1990s-style arcade spaceship, collect the answer you hear, blast through a spectacular reward wave, and visibly build a better-looking ship by practicing.
 
+**Parent reading-access update (October 10, 2026):** Read each screen's title on arrival and read hovered text/controls (also keyboard focus), with a saved speech toggle on every screen. A device voice selected in the hangar saves immediately and takes priority throughout the game, including reviewed words with saved recordings. This overrides recording-first narration and approvals tied to one voice below; unreviewed words still need pronunciation approval, and remote speech still requires explicit consent. Hearing a candidate word is listening help and cannot count as independent reading; it does not highlight the correct answer. Page narration waits for required game instructions and pauses active play while speaking. Disabling page speech leaves required word prompts enabled.
+
 This specification is the implementation authority. Reference images are mood boards only. Numeric tuning values are initial design hypotheses, not validated educational prescriptions. Do not claim that this game treats a condition or that in-game performance proves reading mastery.
 
 ## 1. Decisions and boundaries
