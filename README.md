@@ -36,7 +36,13 @@ Your hangar and results show the next reward and lifetime Build Star progress. U
 
 Use **Build your ship** to try hulls, wings, trails, paint, weapons, decals, and maps. **Preview engine + weapon** shows effects before equipping; **Equip ship** commits the whole outfit locally. Locked options show their required stars. The assembled ship appears in the hangar, untimed flight check, mission, and results. A mission keeps the outfit selected at launch; newly earned parts are available on returning home. Hulls share the same movement and collection hitbox. The twin cannon fires two streams only after a word is collected. Ice Ring has pixel crystals, blue aurora/ring scenery and gently curved combat drone paths, with ordinary steering and unchanged answer lanes.
 
-Existing saves need no schema upgrade. Unlock availability derives from committed lifetime stars; the optional outfit is stored with inventory in one transaction, preserving concurrent reward grants. Old saves keep their five-star gold trail until an outfit is chosen. Later Magma Station, Prism beam, and Titan assets remain Milestone 3 work; this builder does not advertise unfinished equipment. Backups remain the next Milestone 2 slice.
+Existing saves need no schema upgrade. Unlock availability derives from committed lifetime stars; the optional outfit is stored with inventory in one transaction, preserving concurrent reward grants. Old saves keep their five-star gold trail until an outfit is chosen. Later Magma Station, Prism beam, and Titan assets remain Milestone 3 work; this builder does not advertise unfinished equipment.
+
+In the parent area, **Backups and manual transfer** exports a **word-list JSON** or **full backup ZIP**. JSON previews new words and conflicts, then merges with an explicit choice to keep existing dates/priorities/active settings or use those in the file. Existing IDs, creation dates, evidence, ship, and approvals are retained. Uploaded recordings travel only in full ZIP; newly imported device-voice words require pronunciation review.
+
+Full ZIP previews the pilot, word/event/star counts and uploaded recordings. Export the current full save first if you want to keep it, then check **Replace this browser’s entire save with this backup** to enable replacement. Restore validates versions, bounded sizes, paths, checksums, media types, references, assistance semantics and reward balance before any database write. All stores replace atomically; a failed write leaves the old save intact. A mission running in another tab blocks transfers. Different devices still have separate progress; this is manual transfer, not synchronization. Voice availability and mobile download/file-picker behavior need device testing.
+
+The archive uses pinned [fflate ZIP support](https://github.com/101arrowz/fflate/blob/master/README.md), with stored (uncompressed) entries for predictable import memory. Import accepts unmodified WordShip archives, not arbitrary ZIPs or repacked/compressed files. Limits are 5 MB for word-list JSON, 100 MB total for full ZIP, and 5 MB per recording. Built-in narration files are referenced by version/hash; user-uploaded bytes are included and checked. The parent word details also show the most frequent wrong choices among the last 30 eligible first picks and per-prompt replay totals. Guided retries, duplicates, and unanswered prompts do not become new first-pick confusions.
 
 **Device voice** in the hangar saves as soon as you choose it and applies throughout the game: page titles, hovered/focused labels, word instructions, corrections, Help, and confirmations. A selected voice takes priority over saved word recordings. Previously reviewed words keep their approval when you switch voices; new words still need review. Selecting **Use approved recordings for words** restores recorded mission audio; page reading then uses an available local English voice. A selected remote voice needs consent for all speech, and an unavailable voice must be replaced on that device.
 
@@ -59,6 +65,7 @@ Review state is reconstructed from saved events, so existing schema-3 saves need
 | Phaser 4.2.1 | Game rendering and input; engine version pinned by the design. |
 | React and React DOM | Menus and accessible HTML controls. |
 | idb | Typed IndexedDB access for local saves. |
+| fflate 0.8.3 | Portable ZIP backups with bounded, validated entries. |
 | TypeScript | Strict type checking. |
 | Vite and its React plugin | Local development server and production build. |
 | Vitest and fake-indexeddb | Deterministic unit tests, including saved data. |
@@ -75,7 +82,7 @@ npm run build
 npm run test:e2e
 ```
 
-`test:e2e` is the routine browser suite: it excludes voice/audio-focused tests tagged `@audio`. It currently runs 22 desktop/touch cases covering parent content and persistence, review evidence, answer integrity, Help evidence, concurrent missions, layout, controls, timing, and saved ship progression/customization. Some mixed workflow tests still play a short recording; routine verification is not completely silent and is not a full audio check.
+`test:e2e` is the routine browser suite: it excludes voice/audio-focused tests tagged `@audio`. It currently runs 28 desktop/touch cases covering parent content and persistence, backup downloads/merge/restore, review evidence, answer integrity, Help evidence, concurrent missions, layout, controls, timing, and saved ship progression/customization. Some mixed workflow tests still play a short recording; routine verification is not completely silent and is not a full audio check.
 
 Run voice/audio checks when changing narration, speech speed, playback, pronunciation assets, voice consent, or audio interruption/ownership:
 
@@ -89,7 +96,7 @@ When a full regression is explicitly requested, such as before a key release:
 npm run test:e2e:full
 ```
 
-The audio suite currently has 22 cases; the full suite has all 44. No tests were removed. `npm test` retains all inexpensive unit tests, including audio safety. Use `-- --list` after any browser command to inspect its selection without launching browsers. New tests dedicated to voice or audio should carry `@audio`; gameplay/persistence checks should remain in the routine suite.
+The audio suite currently has 22 cases; the full suite has all 50. No tests were removed. `npm test` retains all inexpensive unit tests, including audio safety. Use `-- --list` after any browser command to inspect its selection without launching browsers. New tests dedicated to voice or audio should carry `@audio`; gameplay/persistence checks should remain in the routine suite.
 
 On a fresh computer, install the test browser before `test:e2e`:
 

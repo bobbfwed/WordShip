@@ -7,6 +7,8 @@ import { eligibleFirstChoice, summarizePractice } from '../learning/review';
 import { getMissionMinutes, MISSION_MINUTES } from '../learning/settings';
 import type { AudioAsset, PracticeEvent } from '../learning/records';
 import { IndexedDBProfileRepository, localDate, type Profile, type Word } from '../storage/repository';
+import { BackupPanel } from './BackupPanel';
+import { recentConfusions, totalReplays } from '../learning/confusions';
 
 type Props = { repository: IndexedDBProfileRepository; profile: Profile; words: Word[]; assets: AudioAsset[];
   events: PracticeEvent[]; voices: SpeechSynthesisVoice[]; onRefresh: () => Promise<void>; onBack: () => void };
@@ -15,6 +17,8 @@ export function WordEditor(props: Props) {
   const [paste, setPaste] = useState('');
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
+  const [transferBusy, setTransferBusy] = useState(false);
+  const [restoreGeneration, setRestoreGeneration] = useState(0);
   const [settings, setSettings] = useState(props.profile);
   const [cuesPreviewed, setCuesPreviewed] = useState(false);
   const previewAudio = useMemo(() => new AudioPreview(), []);
@@ -49,7 +53,8 @@ export function WordEditor(props: Props) {
   }
 
   return <main className="parent-page">
-    <div className="parent-heading"><div><p className="eyebrow">PARENT AREA</p><h1>Words for the next adventure.</h1></div><button className="button secondary" onClick={props.onBack}>Back to hangar</button></div>
+    <div className="parent-heading"><div><p className="eyebrow">PARENT AREA</p><h1>Words for the next adventure.</h1></div><button className="button secondary" disabled={transferBusy} onClick={props.onBack}>Back to hangar</button></div>
+    <fieldset className="parent-form" disabled={transferBusy}>
     <p>Changes apply to the next mission. Re-pasting a word keeps its age and practice history. Archive words instead of deleting their evidence.</p>
     <div className="parent-summary"><span>First picks: <strong>{firstChoices.filter(event => event.outcome === 'independent_correct').length} of {firstChoices.length}</strong></span><span>Completed with help: <strong>{profileEvents.filter(event => event.outcome === 'assisted_correct').length}</strong></span><span>Teaching completions: <strong>{profileEvents.filter(event => event.outcome === 'modeled_completion').length}</strong></span></div>
     <section className="parent-panel" aria-labelledby="paste-heading">
@@ -86,9 +91,13 @@ export function WordEditor(props: Props) {
     <p role="status" className="feedback">{status}</p>
     <section aria-labelledby="word-list-heading"><h2 id="word-list-heading">Your words · {props.words.length}</h2>
       <p>Preview and approve each word’s pronunciation. The starter files were synthesized with Microsoft David; they are not human recordings or phonics clips.</p>
-      {props.words.map(word => <WordRow key={word.id} {...props} word={word} previewAudio={previewAudio} />)}
+      {props.words.map(word => <WordRow key={`${restoreGeneration}:${word.id}`} {...props} word={word} previewAudio={previewAudio} />)}
     </section>
-    <p className="fine-print">These are game selections and practice observations, not a reading diagnosis. Review readiness is a scheduling heuristic. Backups and ship customization are still planned.</p>
+    </fieldset>
+    <BackupPanel repository={props.repository} words={props.words} profile={props.profile} onRefresh={props.onRefresh}
+      onBusy={setTransferBusy} onMerged={() => setRestoreGeneration(value => value + 1)}
+      onRestored={profile => { setSettings(profile); setRestoreGeneration(value => value + 1); }} />
+    <p className="fine-print">These are game selections and practice observations, not a reading diagnosis. Review readiness and frequency tuning are game heuristics.</p>
   </main>;
 }
 
@@ -105,6 +114,7 @@ function WordRow(props: Props & { word: Word; previewAudio: AudioPreview }) {
   const practice = summarizePractice(events, props.profile.timezone);
   const today = localDate(new Date(), props.profile.timezone);
   const factors = weightFactors(draft, today, practice);
+  const confusions = recentConfusions(events);
 
   async function save(word = draft) {
     setBusy(true);
@@ -170,6 +180,8 @@ function WordRow(props: Props & { word: Word; previewAudio: AudioPreview }) {
     <label className="field-label">Upload a whole-word recording (under 5 MB)<input aria-label={`Upload ${draft.normalizedText} recording`} type="file" accept="audio/wav,audio/x-wav,audio/mpeg,audio/mp4,audio/ogg,audio/webm" disabled={busy} onChange={event => { const file = event.target.files?.[0]; if (file) void upload(file); }} /></label>
     <p className="feedback" role="status">{status}</p>
     <p>First picks: {practice.independentCorrect} of {practice.eligibleFirstChoices}. Completed with help: {practice.assistedCompletions}. Teaching: {practice.teachingCompletions}. Unanswered or interrupted: {practice.unanswered}.</p>
+    <p>Replay requests: {totalReplays(events)} across recorded prompts.</p>
+    <p>Recent first-pick confusions (last 30 eligible first picks): {confusions.length ? confusions.map(item => `${item.choice} (${item.count})`).join(', ') : 'none recorded'}. These may reflect movement or a selection slip as well as reading difficulty.</p>
     {events.length > 0 && <details><summary>Recent practice selections</summary><ul>{events.slice(-10).reverse().map(event => <li key={event.eventId}>{new Intl.DateTimeFormat('en-US', { timeZone: props.profile.timezone, dateStyle: 'short', timeStyle: 'short' }).format(new Date(event.timestamp))} · {event.outcome.replaceAll('_', ' ')} · {event.choice ?? 'unanswered'} · {event.inputMode} · {event.replayCount} replays</li>)}</ul></details>}
   </details>;
 }

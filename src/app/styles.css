@@ -174,4 +174,6 @@ progress::-webkit-progress-value { background: #facb70; border-radius: 8px; }
 @keyframes preview-shot { from { transform: translateY(38px); opacity: 1; } to { transform: translateY(-45px); opacity: 0; } }
 @keyframes preview-engine { to { height: 38px; } }
 .unlock-reveal { border: 1px solid #facb70; border-radius: 14px; padding: 18px; color: #ffe6a6; background: #372c2144; }
+.parent-form { border: 0; padding: 0; margin: 0; min-width: 0; }
+.import-preview { padding: 18px; margin: 16px 0; border: 1px solid #355856; border-radius: 12px; overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) { .weapon-preview, .scout-engine { animation: none !important; } }

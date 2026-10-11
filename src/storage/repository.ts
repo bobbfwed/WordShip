@@ -4,6 +4,7 @@ import { parseWords, type Priority } from '../learning/words';
 import type { AudioAsset, Inventory, PracticeEvent, ProgressRepository, RewardGrant, Session } from '../learning/records';
 import { localDate } from '../learning/dates';
 import { validateLoadout, type Loadout } from '../learning/progression';
+import type { SaveSnapshot } from './backups';
 export { localDate } from '../learning/dates';
 
 export type Profile = {
@@ -215,4 +216,53 @@ export class IndexedDBProfileRepository implements ProfileRepository, ProgressRe
   }
 
   async audioAssets(): Promise<AudioAsset[]> { return (await this.db()).getAll('audio'); }
+
+  async snapshot(): Promise<SaveSnapshot> {
+    const db = await this.db();
+    const tx = db.transaction(['profiles', 'words', 'events', 'grants', 'sessions', 'inventory', 'audio'], 'readonly');
+    const [profile, words, events, grants, sessions, inventory, audio] = await Promise.all([
+      tx.objectStore('profiles').get('local-player'), tx.objectStore('words').getAll(),
+      tx.objectStore('events').getAll(), tx.objectStore('grants').getAll(), tx.objectStore('sessions').getAll(),
+      tx.objectStore('inventory').get('local-player'), tx.objectStore('audio').getAll(),
+    ]);
+    await tx.done;
+    if (!profile) throw new Error('Load the profile before exporting a backup.');
+    return { profile, words, events, grants, sessions, audio,
+      inventory: inventory ?? { profileId: profile.id, lifetimeStars: 0 } };
+  }
+
+  async mergeWordPack(words: Word[], useImportedMetadata: boolean): Promise<number> {
+    const db = await this.db(), tx = db.transaction('words', 'readwrite');
+    let added = 0;
+    try {
+      for (const word of words) {
+        const sameId = await tx.store.get(word.id);
+        if (sameId && sameId.normalizedText !== word.normalizedText) throw new Error('An imported word ID belongs to a different spelling. No changes were saved.');
+        const current = await tx.store.index('normalizedText').get(word.normalizedText);
+        if (current) {
+          if (useImportedMetadata) await tx.store.put({ ...current, introducedDate: word.introducedDate,
+            priority: word.priority, active: word.active, updatedAt: this.now().toISOString() });
+        } else { await tx.store.add(word); added++; }
+      }
+      await tx.done; return added;
+    } catch (error) { try { tx.abort(); } catch { /* already aborted by IndexedDB */ } await tx.done.catch(() => {}); throw error; }
+  }
+
+  // The caller validates the complete archive and obtains the mission lock before
+  // confirmation. All stores replace in one transaction or the old save survives.
+  async replaceSnapshot(snapshot: SaveSnapshot): Promise<void> {
+    const db = await this.db();
+    const tx = db.transaction(['profiles', 'words', 'events', 'grants', 'sessions', 'inventory', 'audio'], 'readwrite');
+    try {
+      for (const name of ['profiles', 'words', 'events', 'grants', 'sessions', 'inventory', 'audio'] as const) await tx.objectStore(name).clear();
+      await tx.objectStore('profiles').put(snapshot.profile);
+      await tx.objectStore('inventory').put(snapshot.inventory);
+      for (const word of snapshot.words) await tx.objectStore('words').add(word);
+      for (const event of snapshot.events) await tx.objectStore('events').add(event);
+      for (const grant of snapshot.grants) await tx.objectStore('grants').add(grant);
+      for (const session of snapshot.sessions) await tx.objectStore('sessions').add(session);
+      for (const asset of snapshot.audio) await tx.objectStore('audio').add(asset);
+      await tx.done;
+    } catch (error) { try { tx.abort(); } catch { /* already aborted by IndexedDB */ } await tx.done.catch(() => {}); throw error; }
+  }
 }

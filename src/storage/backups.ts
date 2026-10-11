@@ -1,0 +1,194 @@
+import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
+import type { AudioAsset, Inventory, PracticeEvent, RewardGrant, Session } from '../learning/records';
+import { validateLoadout } from '../learning/progression';
+import { parseWords } from '../learning/words';
+import { localDate } from '../learning/dates';
+import type { Profile, Word } from './repository';
+import recordings from '../audio/starter-recordings.json';
+
+export const JSON_LIMIT = 5 * 1024 * 1024, BACKUP_LIMIT = 100 * 1024 * 1024, AUDIO_LIMIT = 5 * 1024 * 1024;
+export const audioTypes = ['audio/wav', 'audio/x-wav', 'audio/mpeg', 'audio/mp4', 'audio/ogg', 'audio/webm'];
+export type SaveSnapshot = { profile: Profile; words: Word[]; events: PracticeEvent[]; grants: RewardGrant[];
+  sessions: Session[]; inventory: Inventory; audio: AudioAsset[] };
+export type WordPack = { format: 'wordship-words'; version: 1; exportedAt: string; words: Word[] };
+type Obj = Record<string, any>;
+const fail = (message = 'The backup contains invalid or unsupported data.'): never => { throw new Error(message); };
+function object(value: unknown): Obj { if (!value || typeof value !== 'object' || Array.isArray(value)) fail(); return value as Obj; }
+function shape(value: Obj, names: string) { if (Object.keys(value).some(key => !names.split(' ').includes(key))) fail(); }
+function text(value: unknown, max = 512): asserts value is string {
+  if (typeof value !== 'string' || value.length > max || /[\u0000-\u001f\u007f]/.test(value)) fail();
+}
+function id(value: unknown) { text(value); if (!value) fail(); }
+function bool(value: unknown) { if (typeof value !== 'boolean') fail(); }
+function number(value: unknown, max = Number.MAX_SAFE_INTEGER) { if (!Number.isSafeInteger(value) || Number(value) < 0 || Number(value) > max) fail(); }
+function duration(value: unknown) { if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > Number.MAX_SAFE_INTEGER) fail(); }
+function stamp(value: unknown) { text(value, 32); if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(value) || !Number.isFinite(Date.parse(value))) fail(); }
+function list(value: unknown, max = 100000): any[] { if (!Array.isArray(value) || value.length > max) fail(); return value as any[]; }
+function unique(items: Obj[], field: string) { const seen = new Set(); for (const item of items) { id(item[field]); if (seen.has(item[field])) fail('Duplicate record in backup.'); seen.add(item[field]); } }
+function json(bytes: Uint8Array): unknown { try { return JSON.parse(strFromU8(bytes)); } catch { return fail('Could not read the backup JSON.'); } }
+export async function sha256(bytes: Uint8Array): Promise<string> {
+  return [...new Uint8Array(await crypto.subtle.digest('SHA-256', new Uint8Array(bytes).buffer))].map(value => value.toString(16).padStart(2, '0')).join('');
+}
+
+export function validateWord(raw: unknown, timezone: string): Word {
+  const word = object(raw);
+  shape(word, 'id normalizedText displayText introducedDate createdAt updatedAt priority active source tags audioRef audioStatus pronunciationOverride phonicsMetadataRef');
+  id(word.id); text(word.normalizedText, 12); text(word.displayText, 12);
+  if (parseWords(word.normalizedText).accepted[0] !== word.normalizedText || word.displayText.toLowerCase() !== word.normalizedText) fail('Invalid word spelling in backup.');
+  text(word.introducedDate, 10);
+  const day = Date.parse(word.introducedDate);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(word.introducedDate) || !Number.isFinite(day)
+    || new Date(day).toISOString().slice(0, 10) !== word.introducedDate || word.introducedDate > localDate(new Date(), timezone)) fail('Invalid introduction date in backup.');
+  stamp(word.createdAt); if (word.updatedAt !== undefined) stamp(word.updatedAt);
+  if (!['rare', 'normal', 'focus', 'paused'].includes(word.priority)) fail();
+  bool(word.active); text(word.source, 200); list(word.tags, 30).forEach(tag => text(tag, 80));
+  if (word.audioRef !== null) id(word.audioRef);
+  text(word.audioStatus); if (!['needs_preview_or_approved_clip', 'approved_recording'].includes(word.audioStatus) && !word.audioStatus.startsWith('approved_tts:')) fail();
+  if (word.audioStatus === 'approved_recording' && !word.audioRef) fail('An approved recording needs an audio reference.');
+  if (word.pronunciationOverride !== null) text(word.pronunciationOverride, 80);
+  if (word.phonicsMetadataRef !== null) fail('This backup version does not support word phonics mappings.');
+  return word as Word;
+}
+
+export function encodeWords(words: Word[]): Blob {
+  const pack: WordPack = { format: 'wordship-words', version: 1, exportedAt: new Date().toISOString(), words: words.map(word => {
+    const bundled = recordings.find(clip => clip.id === word.audioRef && clip.transcript === word.normalizedText);
+    return { ...word, audioRef: bundled ? word.audioRef : null,
+      audioStatus: bundled && word.audioStatus === 'approved_recording' ? 'approved_recording' : 'needs_preview_or_approved_clip' };
+  }) };
+  const blob = new Blob([JSON.stringify(pack, null, 2)], { type: 'application/json' });
+  if (blob.size > JSON_LIMIT) fail('Word lists must be under 5 MB.');
+  return blob;
+}
+export async function decodeWords(file: Blob, timezone: string): Promise<WordPack> {
+  if (file.size > JSON_LIMIT) fail('Word lists must be under 5 MB.');
+  const pack = object(json(new Uint8Array(await file.arrayBuffer())));
+  shape(pack, 'format version exportedAt words');
+  if (pack.format !== 'wordship-words' || pack.version !== 1) fail('Unsupported word-list format or version.');
+  stamp(pack.exportedAt);
+  const words = list(pack.words, 5000).map(word => validateWord(word, timezone));
+  unique(words, 'id'); unique(words, 'normalizedText');
+  for (const word of words) if (word.audioRef && !recordings.some(clip => clip.id === word.audioRef && clip.transcript === word.normalizedText)) fail('Custom recordings require a full ZIP backup.');
+  for (const word of words) if (word.audioStatus !== 'approved_recording') word.audioStatus = 'needs_preview_or_approved_clip';
+  return { ...pack, words } as WordPack;
+}
+
+function validateRecords(raw: Obj): Omit<SaveSnapshot, 'audio'> & { audio: Obj[] } {
+  shape(raw, 'profile words events grants sessions inventory audio');
+  const profile = object(raw.profile);
+  shape(profile, 'id nickname createdAt timezone voiceURI remoteVoiceConsent sampleReviewed voiceReviewed cuesReviewed deviceId precision reducedEffects narrationVolume effectsVolume musicVolume missionMinutes pageSpeech');
+  if (profile.id !== 'local-player') fail('Only a local-player backup can be restored.');
+  text(profile.nickname, 30); stamp(profile.createdAt); text(profile.timezone, 100);
+  try { new Intl.DateTimeFormat('en', { timeZone: profile.timezone }); } catch { fail('Invalid profile timezone.'); }
+  text(profile.voiceURI); bool(profile.remoteVoiceConsent); bool(profile.sampleReviewed);
+  for (const field of ['voiceReviewed', 'cuesReviewed', 'precision', 'reducedEffects']) if (profile[field] !== undefined) bool(profile[field]);
+  if (profile.deviceId !== undefined) id(profile.deviceId);
+  for (const field of ['narrationVolume', 'effectsVolume', 'musicVolume']) if (profile[field] !== undefined && (typeof profile[field] !== 'number' || !Number.isFinite(profile[field]) || profile[field] < 0 || profile[field] > 1)) fail();
+  if (profile.missionMinutes !== undefined) { number(profile.missionMinutes, 5); if (!profile.missionMinutes) fail(); }
+  if (profile.pageSpeech !== undefined) { const prefs = object(profile.pageSpeech); shape(prefs, 'hangar flight parent preflight mission results'); Object.values(prefs).forEach(bool); }
+  const words = list(raw.words, 5000).map(word => validateWord(word, profile.timezone));
+  unique(words, 'id'); unique(words, 'normalizedText');
+  const wordIds = new Set(words.map(word => word.id));
+  const sessions = list(raw.sessions).map(object);
+  unique(sessions, 'id');
+  for (const session of sessions) {
+    shape(session, 'id profileId seed plannedSubjects activeDurationMs plannedDurationMs startedAt endedAt endReason completedPromptCount');
+    if (session.profileId !== profile.id || JSON.stringify(session.plannedSubjects) !== '["words"]') fail();
+    number(session.seed, 0xffffffff); duration(session.activeDurationMs); number(session.completedPromptCount);
+    if (session.plannedDurationMs !== undefined) number(session.plannedDurationMs, 300000);
+    stamp(session.startedAt); if (session.endedAt !== null) stamp(session.endedAt);
+    if (session.endReason !== null) text(session.endReason, 80);
+  }
+  const sessionIds = new Set(sessions.map(session => session.id));
+  const events = list(raw.events).map(object); unique(events, 'eventId'); const decisions = new Set();
+  for (const event of events) {
+    shape(event, 'eventId profileId deviceId sessionId promptId contentId subject phase attemptIndex choice firstChoice priorHelp replayCount inputMode outcome timestamp activeMs');
+    id(event.deviceId); id(event.promptId); text(event.phase, 30); stamp(event.timestamp); duration(event.activeMs);
+    number(event.attemptIndex); number(event.replayCount); bool(event.firstChoice); bool(event.priorHelp);
+    if (event.subject !== 'words' || event.profileId !== profile.id || !wordIds.has(event.contentId) || !sessionIds.has(event.sessionId)) fail('Broken practice reference in backup.');
+    if (event.choice !== null) text(event.choice, 12);
+    if (!['keyboard', 'touch', 'precision', 'system'].includes(event.inputMode)
+      || !['independent_correct', 'independent_incorrect', 'assisted_correct', 'assisted_incorrect', 'modeled_completion', 'user_skipped', 'mission_end_unanswered', 'interrupted'].includes(event.outcome)) fail();
+    if (event.outcome.startsWith('independent_') && (!event.firstChoice || event.priorHelp || event.attemptIndex !== 0)) fail('Independent evidence cannot contain assistance or retries.');
+    const key = JSON.stringify([event.sessionId, event.promptId, event.attemptIndex]);
+    if (decisions.has(key)) fail('Duplicate practice decision in backup.'); decisions.add(key);
+  }
+  const grants = list(raw.grants).map(object); unique(grants, 'grantKey');
+  const completed = new Set(events.filter(event => ['independent_correct', 'assisted_correct', 'modeled_completion'].includes(event.outcome))
+    .map(event => JSON.stringify([event.profileId, event.sessionId, event.promptId])));
+  for (const grant of grants) {
+    shape(grant, 'grantKey profileId sessionId promptId stars createdAt'); stamp(grant.createdAt);
+    if (grant.profileId !== profile.id || grant.stars !== 1 || grant.grantKey !== JSON.stringify([profile.id, grant.sessionId, grant.promptId]) || !completed.has(grant.grantKey)) fail('Invalid reward ledger in backup.');
+  }
+  const inventory = object(raw.inventory); shape(inventory, 'profileId lifetimeStars loadout'); number(inventory.lifetimeStars);
+  if (inventory.profileId !== profile.id || inventory.lifetimeStars !== grants.length) fail('Star balance does not match the reward ledger.');
+  if (inventory.loadout !== undefined) { const outfit = object(inventory.loadout); shape(outfit, 'hull wings trail paint weapon decal map'); validateLoadout(outfit as any, inventory.lifetimeStars); }
+  const audio = list(raw.audio, 2000).map(object); unique(audio, 'id');
+  for (const asset of audio) {
+    shape(asset, 'id wordId mimeType hash transcript approved path');
+    if (!wordIds.has(asset.wordId) || !audioTypes.includes(asset.mimeType)) fail('Invalid recording reference or media type.');
+    text(asset.hash, 64); if (!/^[a-f0-9]{64}$/.test(asset.hash)) fail();
+    text(asset.transcript, 12); bool(asset.approved); text(asset.path, 100);
+    if (words.find(word => word.id === asset.wordId)?.normalizedText !== asset.transcript) fail('Recording transcript does not match its word.');
+  }
+  for (const word of words) if (word.audioRef) {
+    const builtin = recordings.find(clip => clip.id === word.audioRef && clip.transcript === word.normalizedText);
+    const uploaded = audio.find(asset => asset.id === word.audioRef && asset.wordId === word.id);
+    if (!builtin && !uploaded || word.audioStatus === 'approved_recording' && uploaded && !uploaded.approved) fail('Missing or unapproved recording in backup.');
+  }
+  return { profile, words, events, grants, sessions, inventory, audio } as any;
+}
+
+export async function encodeBackup(snapshot: SaveSnapshot): Promise<Blob> {
+  const files: Record<string, Uint8Array> = {};
+  const audio = [];
+  for (const [index, asset] of snapshot.audio.entries()) {
+    const path = `audio/${index}.bin`, bytes = new Uint8Array(await asset.blob.arrayBuffer());
+    if (bytes.length < 12 || bytes.length > AUDIO_LIMIT || await sha256(bytes) !== asset.hash) fail('An uploaded recording failed its size or checksum check.');
+    files[path] = bytes; const { blob: _blob, ...metadata } = asset; audio.push({ ...metadata, path });
+  }
+  const data = { ...snapshot, audio }; validateRecords(data);
+  files['save.json'] = strToU8(JSON.stringify(data));
+  files['manifest.json'] = strToU8(JSON.stringify({ format: 'wordship-backup', version: 1, databaseVersion: 3,
+    exportedAt: new Date().toISOString(), saveHash: await sha256(files['save.json']), bundledAudio: recordings.map(clip => ({ id: clip.id, hash: clip.sha256 })) }));
+  if (Object.values(files).reduce((sum, bytes) => sum + bytes.length, 0) > BACKUP_LIMIT) fail('Full backups must be under 100 MB.');
+  // Store entries without compression: predictable memory use and no decompression bombs.
+  const blob = new Blob([zipSync(files, { level: 0 })], { type: 'application/zip' });
+  if (blob.size > BACKUP_LIMIT) fail('Full backups must be under 100 MB.');
+  return blob;
+}
+
+export async function decodeBackup(file: Blob): Promise<SaveSnapshot> {
+  if (file.size > BACKUP_LIMIT) fail('Full backups must be under 100 MB.');
+  let files: Record<string, Uint8Array>; let total = 0; const paths = new Set<string>();
+  try { files = unzipSync(new Uint8Array(await file.arrayBuffer()), { filter(entry) {
+    if (!/^(manifest\.json|save\.json|audio\/[0-9]+\.bin)$/.test(entry.name) || paths.has(entry.name)
+      || entry.compression !== 0 || entry.size !== entry.originalSize || paths.size >= 2002) fail('Use an unmodified WordShip ZIP backup.');
+    paths.add(entry.name); total += entry.originalSize;
+    if (total > BACKUP_LIMIT || entry.originalSize > (entry.name.startsWith('audio/') ? AUDIO_LIMIT : BACKUP_LIMIT)) fail('Backup entry exceeds the size limit.');
+    return true;
+  } }); } catch (error) { throw new Error(error instanceof Error ? error.message : 'Could not read the ZIP backup.'); }
+  if (!files['manifest.json'] || !files['save.json'] || files['manifest.json'].length > JSON_LIMIT) fail('Backup manifest is missing or too large.');
+  const manifest = object(json(files['manifest.json'])); shape(manifest, 'format version databaseVersion exportedAt saveHash bundledAudio');
+  if (manifest.format !== 'wordship-backup' || manifest.version !== 1 || manifest.databaseVersion !== 3) fail('Unsupported full backup version.');
+  stamp(manifest.exportedAt);
+  if (await sha256(files['save.json']) !== manifest.saveHash) fail('Backup data checksum failed.');
+  for (const clip of list(manifest.bundledAudio, 100)) if (!recordings.some(known => known.id === clip.id && known.sha256 === clip.hash)) fail('This backup needs a different bundled audio pack.');
+  const data = validateRecords(object(json(files['save.json'])));
+  const used = new Set(['manifest.json', 'save.json']); const audio: AudioAsset[] = [];
+  for (const asset of data.audio) {
+    const bytes = files[asset.path];
+    if (!bytes || used.has(asset.path) || bytes.length < 12 || bytes.length > AUDIO_LIMIT || await sha256(bytes) !== asset.hash) fail('A recording is missing, too large, or has a failed checksum.');
+    used.add(asset.path); const { path: _path, ...metadata } = asset;
+    audio.push({ ...metadata, blob: new Blob([new Uint8Array(bytes).buffer], { type: asset.mimeType }) } as AudioAsset);
+  }
+  if (Object.keys(files).some(path => !used.has(path))) fail('Unexpected file in backup.');
+  return { ...data, audio } as SaveSnapshot;
+}
+
+export function wordConflicts(existing: Word[], incoming: Word[]): Word[] {
+  return incoming.filter(word => {
+    const current = existing.find(item => item.normalizedText === word.normalizedText);
+    return current && ['introducedDate', 'priority', 'active'].some(field => current[field as keyof Word] !== word[field as keyof Word]);
+  });
+}

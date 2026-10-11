@@ -2,7 +2,35 @@
 
 Date: October 11, 2026 (America/Los_Angeles). Authority: `Wordship_Game_Design.md`.
 
-## Current round: permanent ship progression and hangar customization
+## Current round: Milestone 2 implementation complete; playtesting deferred
+
+Finished content-only JSON/full ZIP export, import previews, metadata conflict choices, parent-confirmed full replacement, and recent-confusion reporting. Together with prior scheduling/review, ages/priorities, inventory/progression, Ice Ring and twin cannon work, this completes Milestone 2 implementation. The parent explicitly requested committing it and continuing to Milestone 3 before their later playtest; this is not a claim that hardware or enjoyment gates have passed.
+
+Content imports merge by ID/normalized spelling, preserve immutable identity/history and ship progress, and offer keep-existing/use-imported dates/priorities/active settings. New device-voice items need pronunciation review; user recording bytes are full-backup only. Full backups include profile/preferences, words, sessions/events, reward grants, inventory/outfit, and uploaded bytes. Bundled clips use existing hashes. ZIP imports validate format/version, bounded sizes, safe unique paths, checksums, media types, references, assistance semantics and ledger/star balance. Stored/uncompressed entries prevent decompression expansion; repacked or foreign ZIPs are rejected. Limits are 5 MB word JSON, 100 MB full ZIP, 5 MB per audio file, and bounded record/entry counts.
+
+Export/merge/restore acquire the existing mission lock. A full restore requires a visible confirmation checkbox and offers current-save export first. It replaces every store in one IndexedDB transaction; failure rolls back all stores. The parent editor resets after transfers, while ordinary word saves preserve open rows and confirmation. Confusion reporting counts wrong eligible first choices among the last 30 first picks, excludes assistance/retries/duplicates, and explains that selections can reflect movement. Replay totals take the maximum per prompt rather than double-counting cumulative retry events.
+
+Added `src/storage/backups.ts`/tests, `src/parent/BackupPanel.tsx`, `src/learning/confusions.ts`, and browser backup workflows. Updated repository, parent editor/styles, README/start notes, package/lockfile, and TS config. Pinned fflate 0.8.3 for ZIP and @types/node 24.19.2 for download-file test typing. Dependency installs audited 55 packages with no reported vulnerabilities.
+
+### Actual verification
+
+Node's installed directory was added to process PATH; commands used `npm.cmd`. Browser checks ran outside the sandbox using the established setup.
+
+| Command | Result |
+| --- | --- |
+| `npm.cmd view fflate version` | Registry returned 0.8.3; official ZIP API documentation was also consulted. |
+| `npm.cmd install --save-exact fflate@0.8.3` | Installed/pinned successfully. |
+| `npm.cmd install --save-dev --save-exact @types/node@24.19.2` | Installed/pinned successfully. |
+| `npm.cmd test` | 87 tests passed across eight files in the final 534 ms run. Includes round-trip user audio, fractional clocks, preserved evidence/loadout, duplicate reward after restore, conflict handling, invalid data and transaction rollback. |
+| `npm.cmd run build` | Final production build and strict typecheck passed. Existing Phaser chunk warning remains (~1.375 MB minified / 358 KB gzip). |
+| `npm.cmd run test:e2e` | Clean routine regression: 28 passed in 2.8 minutes on desktop Chromium and emulated Pixel 7 touch. Includes actual browser downloads, file input previews, confirmed replacement and exact WAV byte restoration. |
+| `git diff --check` | Passed, including final report updates. |
+
+The first build found missing Node types for download verification; added the pinned types and explicit TS configuration. The first browser run passed 26 and failed two existing editor checks because an updated timestamp remounted rows during ordinary saves. Restricted resets to imports/restores; the clean rerun passed. These initial failures are not counted as passes. Voice-focused/full browser suites were not run, as no speech playback behavior changed. Audio-byte restoration is verified, audible pronunciation is not. Physical iOS/Android downloads, picker/share behavior, storage failures on hardware, offline behavior, and parent/child playtesting remain untested.
+
+Milestone 2 changes are committed locally before continuing. The next milestone is three-subject gameplay and remaining equipment, with actual approved phonics recordings required before sound missions can launch. The user manages pushes.
+
+## Previous round: permanent ship progression and hangar customization
 
 Implemented the next Milestone 2 slice: a visible next-reward rail, threshold reveals on landing, and saved hangar customization through the Comet hull. Lifetime Build Stars unlock Sunrise paint/gold trail at 5, twin cannon at 12, Ice Ring at 20, swept wings/star cockpit decal at 30, and Comet at 45. All rewards derive from committed lifetime stars; there is no spending, mistake penalty, or loss on early finish. Later Magma Station, Prism beam, and Titan assets remain Milestone 3 work and are not presented as available equipment.
 
