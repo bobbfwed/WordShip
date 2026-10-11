@@ -1,5 +1,7 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import starter from '../../starter-content.json';
+import { parseWords, type Priority } from '../learning/words';
+import type { AudioAsset, Inventory, PracticeEvent, ProgressRepository, RewardGrant, Session } from '../learning/records';
 
 export type Profile = {
   id: string;
@@ -9,13 +11,28 @@ export type Profile = {
   voiceURI: string;
   remoteVoiceConsent: boolean;
   sampleReviewed: boolean;
+  voiceReviewed?: boolean;
+  deviceId?: string;
+  precision?: boolean;
+  reducedEffects?: boolean;
+  narrationVolume?: number;
+  effectsVolume?: number;
+  musicVolume?: number;
 };
 
-export type Word = Omit<(typeof starter.words)[number], 'introducedDate'> & { introducedDate: string; createdAt: string };
+export type Word = Omit<(typeof starter.words)[number], 'introducedDate' | 'audioRef' | 'audioStatus' | 'pronunciationOverride' | 'priority'> & {
+  introducedDate: string; createdAt: string; updatedAt?: string; priority: Priority;
+  audioRef: string | null; audioStatus: string; pronunciationOverride: string | null;
+};
 
 interface WordShipDB extends DBSchema {
   profiles: { key: string; value: Profile };
   words: { key: string; value: Word; indexes: { normalizedText: string } };
+  events: { key: string; value: PracticeEvent; indexes: { decision: [string, string, string, number] } };
+  grants: { key: string; value: RewardGrant };
+  inventory: { key: string; value: Inventory };
+  sessions: { key: string; value: Session };
+  audio: { key: string; value: AudioAsset };
 }
 
 export interface ProfileRepository {
@@ -32,7 +49,7 @@ export function newProfile(now = new Date()): Profile {
   };
 }
 
-function localDate(date: Date, timezone: string): string {
+export function localDate(date: Date, timezone: string): string {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit',
   }).formatToParts(date);
@@ -40,18 +57,29 @@ function localDate(date: Date, timezone: string): string {
   return `${value('year')}-${value('month')}-${value('day')}`;
 }
 
-export class IndexedDBProfileRepository implements ProfileRepository {
+export class IndexedDBProfileRepository implements ProfileRepository, ProgressRepository {
   private database?: Promise<IDBPDatabase<WordShipDB>>;
 
   constructor(private readonly name = 'wordship', private readonly now = () => new Date()) {}
 
   private db(): Promise<IDBPDatabase<WordShipDB>> {
-    this.database ??= openDB<WordShipDB>(this.name, 1, {
-      upgrade(db) {
-        db.createObjectStore('profiles', { keyPath: 'id' });
-        db.createObjectStore('words', { keyPath: 'id' })
-          .createIndex('normalizedText', 'normalizedText', { unique: true });
+    this.database ??= openDB<WordShipDB>(this.name, 3, {
+      upgrade(db, previous, _version, transaction) {
+        if (previous < 1) {
+          db.createObjectStore('profiles', { keyPath: 'id' });
+          db.createObjectStore('words', { keyPath: 'id' })
+            .createIndex('normalizedText', 'normalizedText', { unique: true });
+        }
+        if (previous < 2) {
+          db.createObjectStore('events', { keyPath: 'eventId' });
+          db.createObjectStore('grants', { keyPath: 'grantKey' });
+          db.createObjectStore('inventory', { keyPath: 'profileId' });
+          db.createObjectStore('sessions', { keyPath: 'id' });
+          db.createObjectStore('audio', { keyPath: 'id' });
+        }
+        if (previous < 3) transaction.objectStore('events').createIndex('decision', ['profileId', 'sessionId', 'promptId', 'attemptIndex']);
       },
+      blocking: () => { void this.close(); this.database = undefined; },
     });
     return this.database;
   }
@@ -66,7 +94,7 @@ export class IndexedDBProfileRepository implements ProfileRepository {
       await tx.objectStore('profiles').add(profile);
       for (const word of starter.words) {
         await tx.objectStore('words').add({
-          ...word, introducedDate: localDate(now, profile.timezone), createdAt: now.toISOString(),
+          ...word, priority: word.priority as Priority, introducedDate: localDate(now, profile.timezone), createdAt: now.toISOString(),
         });
       }
     }
@@ -83,4 +111,87 @@ export class IndexedDBProfileRepository implements ProfileRepository {
   }
 
   async close(): Promise<void> { (await this.database)?.close(); }
+
+  async importWords(text: string, timezone: string): Promise<number> {
+    const parsed = parseWords(text);
+    if (parsed.rejected.length) throw new Error('Remove invalid entries before adding words.');
+    const db = await this.db(), tx = db.transaction('words', 'readwrite');
+    let added = 0;
+    for (const text of parsed.accepted) {
+      if (await tx.store.index('normalizedText').get(text)) continue;
+      const now = this.now();
+      await tx.store.add({
+        id: crypto.randomUUID(), normalizedText: text, displayText: text,
+        createdAt: now.toISOString(), updatedAt: now.toISOString(), introducedDate: localDate(now, timezone),
+        priority: 'normal', active: true, source: 'parent paste', tags: [], audioRef: null,
+        audioStatus: 'needs_preview_or_approved_clip', pronunciationOverride: null, phonicsMetadataRef: null,
+      });
+      added++;
+    }
+    await tx.done;
+    return added;
+  }
+
+  async saveWord(word: Word): Promise<void> {
+    if (parseWords(word.normalizedText).accepted[0] !== word.normalizedText
+      || word.displayText.toLowerCase() !== word.normalizedText) throw new Error('Changing spelling requires adding a new word; archive the old entry.');
+    const today = localDate(this.now(), (await this.load()).profile.timezone);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(word.introducedDate) || !Number.isFinite(Date.parse(word.introducedDate)) || word.introducedDate > today) throw new Error('Choose a valid introduction date, no later than today.');
+    const db = await this.db();
+    const tx = db.transaction('words', 'readwrite');
+    const existing = await tx.store.get(word.id);
+    if (!existing || existing.normalizedText !== word.normalizedText) { tx.abort(); throw new Error('The word has changed. Reload the list.'); }
+    await tx.store.put({ ...word, createdAt: existing.createdAt, updatedAt: this.now().toISOString() });
+    await tx.done;
+  }
+
+  async progress(): Promise<{ inventory: Inventory; events: PracticeEvent[]; sessions: Session[] }> {
+    const db = await this.db();
+    return { inventory: await db.get('inventory', 'local-player') ?? { profileId: 'local-player', lifetimeStars: 0 },
+      events: await db.getAll('events'), sessions: await db.getAll('sessions') };
+  }
+
+  async saveSession(session: Session): Promise<void> { await (await this.db()).put('sessions', session); }
+
+  async savePractice(event: PracticeEvent, completed: boolean): Promise<Inventory> {
+    const db = await this.db(), tx = db.transaction(['events', 'grants', 'inventory'], 'readwrite');
+    const previous = await tx.objectStore('events').index('decision').get([event.profileId, event.sessionId, event.promptId, event.attemptIndex]);
+    if (!previous) await tx.objectStore('events').add(event);
+    let inventory = await tx.objectStore('inventory').get(event.profileId) ?? { profileId: event.profileId, lifetimeStars: 0 };
+    const grantKey = JSON.stringify([event.profileId, event.sessionId, event.promptId]);
+    if (completed && ['independent_correct', 'assisted_correct', 'modeled_completion'].includes((previous ?? event).outcome)
+      && !(await tx.objectStore('grants').get(grantKey))) {
+      await tx.objectStore('grants').add({ grantKey, profileId: event.profileId, sessionId: event.sessionId,
+        promptId: event.promptId, stars: 1, createdAt: event.timestamp });
+      inventory = { ...inventory, lifetimeStars: inventory.lifetimeStars + 1 };
+      await tx.objectStore('inventory').put(inventory);
+    }
+    await tx.done;
+    return inventory;
+  }
+
+  async saveAudio(word: Word, blob: Blob): Promise<void> {
+    if (blob.size > 5 * 1024 * 1024 || blob.size < 12 || !['audio/wav', 'audio/x-wav', 'audio/mpeg', 'audio/mp4', 'audio/ogg', 'audio/webm'].includes(blob.type)) throw new Error('Choose a WAV, MP3, M4A, OGG, or WebM audio file under 5 MB.');
+    const bytes = await blob.arrayBuffer();
+    const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map(value => value.toString(16).padStart(2, '0')).join('');
+    const db = await this.db(), tx = db.transaction(['audio', 'words'], 'readwrite');
+    const current = await tx.objectStore('words').get(word.id);
+    if (!current) { tx.abort(); throw new Error('Word not found.'); }
+    const id = crypto.randomUUID();
+    await tx.objectStore('audio').put({ id, wordId: word.id, blob, mimeType: blob.type, hash, transcript: word.normalizedText, approved: false });
+    await tx.objectStore('words').put({ ...current, audioRef: id, audioStatus: 'needs_preview_or_approved_clip', updatedAt: this.now().toISOString() });
+    await tx.done;
+  }
+
+  async approveAudio(word: Word): Promise<void> {
+    const db = await this.db(), tx = db.transaction(['audio', 'words'], 'readwrite');
+    const current = await tx.objectStore('words').get(word.id);
+    const audio = current?.audioRef ? await tx.objectStore('audio').get(current.audioRef) : undefined;
+    if (!current || !audio) { tx.abort(); throw new Error('Upload and preview a recording first.'); }
+    await tx.objectStore('audio').put({ ...audio, approved: true });
+    await tx.objectStore('words').put({ ...current, audioStatus: 'approved_recording' });
+    await tx.done;
+  }
+
+  async audioAssets(): Promise<AudioAsset[]> { return (await this.db()).getAll('audio'); }
 }

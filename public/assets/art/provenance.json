@@ -1,0 +1,10 @@
+{
+  "source": "Original WordShip grid-drawn sprites",
+  "generator": "scripts/generate-art.mjs",
+  "license": "Project-original artwork",
+  "assets": [
+    "scout.svg",
+    "drone.svg",
+    "pod.svg"
+  ]
+}

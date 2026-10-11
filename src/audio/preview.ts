@@ -20,8 +20,13 @@ export class AudioPreview {
   }
 
   playSample(): Promise<void> {
+    return this.playFile('/assets/audio/class-preview.wav');
+  }
+
+  playFile(path: string, volume = 1): Promise<void> {
     this.cancel();
-    const audio = new Audio('/assets/audio/class-preview.wav');
+    const audio = new Audio(path);
+    audio.volume = volume;
     this.recording = audio;
     return this.run((resolve, reject) => {
       audio.onended = resolve;
@@ -30,11 +35,12 @@ export class AudioPreview {
     });
   }
 
-  speak(voice: SpeechSynthesisVoice, consent: boolean): Promise<void> {
+  speak(voice: SpeechSynthesisVoice, consent: boolean, text = 'class', volume = 1): Promise<void> {
     this.cancel();
     if (!voice.localService && !consent) return Promise.reject(new Error('Enable remote voice consent before using this voice.'));
     return this.run((resolve, reject) => {
-      const utterance = new SpeechSynthesisUtterance('class');
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.volume = volume;
       utterance.voice = voice;
       utterance.lang = voice.lang;
       utterance.onend = resolve;

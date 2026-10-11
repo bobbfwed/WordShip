@@ -1,0 +1,111 @@
+import recordings from '../../public/assets/audio/words/manifest.json';
+import type { AudioAsset } from '../learning/records';
+import type { MissionAudio, SpeechMode } from '../learning/mission';
+import type { Profile, Word } from '../storage/repository';
+import { AudioPreview } from './preview';
+
+export const starterRecordings = recordings;
+
+export function recordingFor(word: Word, assets: AudioAsset[], approved = true): Blob | string | undefined {
+  if (word.audioRef?.startsWith('bundled-word-') && (!approved || word.audioStatus === 'approved_recording'))
+    return recordings.find(asset => asset.id === word.audioRef && asset.transcript === word.normalizedText)?.path;
+  return assets.find(asset => asset.id === word.audioRef && asset.wordId === word.id && (!approved || asset.approved))?.blob;
+}
+
+export function audioEligible(word: Word, assets: AudioAsset[], profile: Profile, voices: SpeechSynthesisVoice[]): boolean {
+  if (recordingFor(word, assets)) return true;
+  const voice = voices.find(entry => entry.voiceURI === profile.voiceURI);
+  return Boolean(voice && (voice.localService || profile.remoteVoiceConsent) && word.audioStatus === `approved_tts:${voice.voiceURI}`);
+}
+
+export class WordAudio implements MissionAudio {
+  private readonly preview = new AudioPreview();
+  private readonly context = new AudioContext();
+  private source?: AudioBufferSourceNode;
+  private reject?: (reason: Error) => void;
+  private readonly buffers = new Map<string, AudioBuffer>();
+  private generation = 0;
+  private quiet = true;
+  private nextMusicAt = 0;
+
+  constructor(private readonly profile: Profile, private readonly voices: SpeechSynthesisVoice[], private readonly assets: AudioAsset[]) {}
+
+  async unlock(): Promise<void> { await this.context.resume(); }
+
+  async prepare(words: Word[]): Promise<void> {
+    for (const word of words) {
+      const file = recordingFor(word, this.assets);
+      if (!file) continue;
+      const bytes = typeof file === 'string' ? await fetch(file).then(response => {
+        if (!response.ok) throw new Error('A selected recording is unavailable.');
+        return response.arrayBuffer();
+      }) : await file.arrayBuffer();
+      this.buffers.set(word.id, await this.context.decodeAudioData(bytes));
+    }
+  }
+
+  async play(word: Word, mode: SpeechMode): Promise<void> {
+    this.cancel();
+    const generation = this.generation;
+    const buffer = this.buffers.get(word.id);
+    this.quiet = true;
+    if (buffer) {
+      if (this.context.state !== 'running') await this.context.resume();
+      if (generation !== this.generation) throw new Error('Interrupted audio.');
+      return new Promise((resolve, reject) => {
+        const source = this.context.createBufferSource(), gain = this.context.createGain();
+        source.buffer = buffer; gain.gain.value = this.profile.narrationVolume ?? 1;
+        source.connect(gain); gain.connect(this.context.destination); this.source = source;
+        this.reject = reject;
+        source.onended = () => {
+          source.disconnect(); gain.disconnect();
+          if (generation === this.generation) { this.source = undefined; this.reject = undefined; resolve(); }
+        };
+        source.start();
+      });
+    }
+    const voice = this.voices.find(entry => entry.voiceURI === this.profile.voiceURI);
+    if (!voice || !audioEligible(word, this.assets, this.profile, this.voices)) throw new Error('Review the selected voice for this word first.');
+    const wordText = word.pronunciationOverride?.trim() || word.displayText;
+    const text = mode === 'prompt' ? `Find ${wordText}.` : mode === 'correction' ? `Let's try that one again. Find ${wordText}.` : wordText;
+    return this.preview.speak(voice, this.profile.remoteVoiceConsent, text, this.profile.narrationVolume ?? 1);
+  }
+
+  cancel(): void {
+    this.generation++;
+    this.preview.cancel();
+    this.source?.stop(); this.source = undefined;
+    const reject = this.reject; this.reject = undefined;
+    reject?.(new Error('Interrupted audio.'));
+  }
+
+  setQuiet(quiet: boolean): void { this.quiet = quiet; }
+
+  effect(kind: 'shot' | 'burst' | 'hit' | 'star'): void {
+    const volume = (this.profile.effectsVolume ?? .35) * (this.quiet ? .12 : 1);
+    const frequencies = { shot: 520, burst: 110, hit: 160, star: 880 };
+    this.tone(frequencies[kind], kind === 'burst' ? .2 : .07, volume * .13, kind === 'star' ? 'sine' : 'triangle');
+  }
+
+  music(): void {
+    const time = this.context.currentTime;
+    if (time < this.nextMusicAt) return;
+    this.nextMusicAt = time + 4;
+    const volume = (this.profile.musicVolume ?? .12) * (this.quiet ? .12 : 1);
+    this.tone(130.81, 1.4, volume * .08, 'sine');
+    this.tone(196, 1.2, volume * .04, 'sine');
+  }
+
+  private tone(frequency: number, duration: number, volume: number, type: OscillatorType): void {
+    if (!volume || this.context.state !== 'running') return;
+    const oscillator = this.context.createOscillator(), gain = this.context.createGain();
+    oscillator.type = type; oscillator.frequency.value = frequency;
+    gain.gain.setValueAtTime(volume, this.context.currentTime);
+    gain.gain.exponentialRampToValueAtTime(.0001, this.context.currentTime + duration);
+    oscillator.connect(gain); gain.connect(this.context.destination);
+    oscillator.onended = () => { oscillator.disconnect(); gain.disconnect(); };
+    oscillator.start(); oscillator.stop(this.context.currentTime + duration);
+  }
+
+  dispose(): void { this.cancel(); void this.context.close(); }
+}

@@ -1,0 +1,79 @@
+[
+    {
+        "transcript":  "class",
+        "source":  "Windows System.Speech / Microsoft David Desktop",
+        "id":  "bundled-word-class",
+        "kind":  "synthesized_audio_file",
+        "approval":  "needs_parent_review",
+        "locale":  "en-US",
+        "sha256":  "3610a61cfe2d18741dbf4c007d6e0bf794eaedac7992d4172c91d0af039eb66c",
+        "mimeType":  "audio/wav",
+        "path":  "/assets/audio/words/class.wav"
+    },
+    {
+        "transcript":  "black",
+        "source":  "Windows System.Speech / Microsoft David Desktop",
+        "id":  "bundled-word-black",
+        "kind":  "synthesized_audio_file",
+        "approval":  "needs_parent_review",
+        "locale":  "en-US",
+        "sha256":  "d14656ec82e48cf65acd5ce203048a49a1537d0045a00c6879a7339fa830d45a",
+        "mimeType":  "audio/wav",
+        "path":  "/assets/audio/words/black.wav"
+    },
+    {
+        "transcript":  "plug",
+        "source":  "Windows System.Speech / Microsoft David Desktop",
+        "id":  "bundled-word-plug",
+        "kind":  "synthesized_audio_file",
+        "approval":  "needs_parent_review",
+        "locale":  "en-US",
+        "sha256":  "53a46b2b81175b50bf6169fb5d467e22a6dac9747e2e2bc26d463040aff27671",
+        "mimeType":  "audio/wav",
+        "path":  "/assets/audio/words/plug.wav"
+    },
+    {
+        "transcript":  "what",
+        "source":  "Windows System.Speech / Microsoft David Desktop",
+        "id":  "bundled-word-what",
+        "kind":  "synthesized_audio_file",
+        "approval":  "needs_parent_review",
+        "locale":  "en-US",
+        "sha256":  "fdbb19a8104ee7fded59bc3d702f58101b3c3a966748282caa20e7bbc2f3bd94",
+        "mimeType":  "audio/wav",
+        "path":  "/assets/audio/words/what.wav"
+    },
+    {
+        "transcript":  "put",
+        "source":  "Windows System.Speech / Microsoft David Desktop",
+        "id":  "bundled-word-put",
+        "kind":  "synthesized_audio_file",
+        "approval":  "needs_parent_review",
+        "locale":  "en-US",
+        "sha256":  "9a0850bdd1ebb466da495e4e031477e85ee129901be68cb5b71e14c5319cf4c5",
+        "mimeType":  "audio/wav",
+        "path":  "/assets/audio/words/put.wav"
+    },
+    {
+        "transcript":  "rug",
+        "source":  "Windows System.Speech / Microsoft David Desktop",
+        "id":  "bundled-word-rug",
+        "kind":  "synthesized_audio_file",
+        "approval":  "needs_parent_review",
+        "locale":  "en-US",
+        "sha256":  "1f6e7fdf613eaaf4e363086cfc5d2d683629f94f0e08bc5c60568e0fac2d9398",
+        "mimeType":  "audio/wav",
+        "path":  "/assets/audio/words/rug.wav"
+    },
+    {
+        "transcript":  "kids",
+        "source":  "Windows System.Speech / Microsoft David Desktop",
+        "id":  "bundled-word-kids",
+        "kind":  "synthesized_audio_file",
+        "approval":  "needs_parent_review",
+        "locale":  "en-US",
+        "sha256":  "8d730db44129e9a5a737ac8c75e5b1dd375620eba459b255ec0028379d1ec79f",
+        "mimeType":  "audio/wav",
+        "path":  "/assets/audio/words/kids.wav"
+    }
+]

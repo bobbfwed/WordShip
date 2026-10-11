@@ -1,0 +1,149 @@
+import { describe, expect, it } from 'vitest';
+import starter from '../../starter-content.json';
+import { newProfile, type Word } from '../storage/repository';
+import type { PracticeEvent, ProgressRepository, Session } from './records';
+import { CaptureDwell, WordMission } from './mission';
+import { parseWords, seededRandom, shuffle, wordWeight } from './words';
+
+const words = starter.words.map(word => ({ ...word, priority: 'normal', introducedDate: '2026-10-10', createdAt: '2026-10-10T12:00:00Z' })) as Word[];
+const settle = async () => { for (let i = 0; i < 8; i++) await Promise.resolve(); };
+
+function setup(modeled = false) {
+  let time = 0, total = 0, fail = false;
+  const events: PracticeEvent[] = [], sessions: Session[] = [], grants = new Set<string>();
+  const repository: ProgressRepository = {
+    async savePractice(event, completed) {
+      if (fail) throw new Error('Disk unavailable');
+      if (!events.some(previous => previous.eventId === event.eventId)) events.push(event);
+      if (completed && !grants.has(event.promptId)) { total++; grants.add(event.promptId); }
+      return { profileId: 'local-player', lifetimeStars: total };
+    },
+    async saveSession(session) { sessions.push({ ...session }); },
+  };
+  const history = modeled ? [] : words.map(word => ({ contentId: word.id, outcome: 'modeled_completion' } as PracticeEvent));
+  const mission = new WordMission(words, newProfile(), repository, { play: async () => {}, cancel() {} }, history, 0, '2026-10-10', 42, () => time);
+  return { mission, events, sessions, fail: (value: boolean) => { fail = value; }, advance: async (delta: number) => { time += delta; mission.tick(); await settle(); } };
+}
+
+describe('word mission integrity', () => {
+  it('preserves first wrong evidence, caps question damage, and rewards guided completion once', async () => {
+    const { mission, events } = setup(); await mission.start(); await settle();
+    const wrong = mission.snapshot().options.find(word => word.id !== mission.snapshot().target!.id)!;
+    await mission.capture(wrong.id, 'keyboard'); await settle();
+    expect(mission.snapshot().shields).toBe(2);
+    await mission.capture(wrong.id, 'keyboard'); await settle();
+    expect(mission.snapshot().shields).toBe(2);
+    expect(mission.snapshot().revealed).toBe(true);
+    await Promise.all([mission.capture(mission.snapshot().target!.id, 'precision'), mission.capture(mission.snapshot().target!.id, 'precision')]);
+    expect(events.map(event => event.outcome)).toEqual(['independent_incorrect', 'assisted_incorrect', 'assisted_correct']);
+    expect(events[0].firstChoice).toBe(true);
+    expect(events[2].priorHelp).toBe(true);
+    expect(mission.snapshot().stars).toBe(1);
+    expect(mission.snapshot().shields).toBe(3);
+  });
+
+  it('does not turn help into independent evidence and does not stop supportive capture', async () => {
+    const { mission, events, advance } = setup(); await mission.start(); await settle();
+    mission.help(); await settle();
+    const time = mission.snapshot().activeMs;
+    await advance(15000);
+    expect(mission.snapshot().activeMs).toBe(time);
+    expect(mission.inputEnabled).toBe(true);
+    await mission.capture(mission.snapshot().target!.id, 'touch');
+    expect(events[0].outcome).toBe('assisted_correct');
+    expect(events[0].firstChoice).toBe(false);
+  });
+
+  it('keeps replay independent and records it', async () => {
+    const { mission, events } = setup(); await mission.start(); await settle();
+    mission.replay(); await settle();
+    await mission.capture(mission.snapshot().target!.id, 'touch');
+    expect(events[0].outcome).toBe('independent_correct'); expect(events[0].replayCount).toBe(1);
+  });
+
+  it('ends at 240 active seconds and never scores an unresolved target wrong', async () => {
+    const { mission, events, sessions, advance } = setup(); await mission.start(); await settle();
+    await advance(239999); expect(mission.snapshot().phase).toBe('choice');
+    await advance(1); await settle();
+    expect(mission.snapshot().phase).toBe('ended');
+    expect(events[0].outcome).toBe('mission_end_unanswered');
+    expect(events[0].firstChoice).toBe(false); expect(mission.snapshot().stars).toBe(0);
+    expect(sessions.at(-1)!.activeDurationMs).toBe(240000);
+  });
+
+  it('excludes overlapping pauses and refuses captures while backgrounded', async () => {
+    const { mission, events, advance } = setup(); await mission.start(); await settle();
+    mission.pause('user', true); mission.pause('background', true); mission.pause('user', false);
+    await advance(300000);
+    await mission.capture(mission.snapshot().target!.id, 'touch');
+    expect(events).toHaveLength(0); expect(mission.snapshot().activeMs).toBe(0);
+    mission.pause('background', false); await advance(1000);
+    expect(mission.snapshot().activeMs).toBe(1000);
+  });
+
+  it('retains a failed write, freezes input, and retries the same event without another star', async () => {
+    const { mission, events, fail } = setup(); await mission.start(); await settle();
+    fail(true); await mission.capture(mission.snapshot().target!.id, 'touch');
+    expect(mission.snapshot().saveError).not.toBe(''); expect(mission.inputEnabled).toBe(false);
+    fail(false); await mission.retrySave(); await mission.retrySave();
+    expect(events).toHaveLength(1); expect(mission.snapshot().stars).toBe(1);
+  });
+
+  it('models new words without creating independent first-choice evidence', async () => {
+    const { mission, events } = setup(true); await mission.start(); await settle();
+    expect(mission.snapshot().options).toHaveLength(1);
+    await mission.capture(mission.snapshot().target!.id, 'precision');
+    expect(events[0].outcome).toBe('modeled_completion'); expect(events[0].firstChoice).toBe(false);
+  });
+
+  it('rescues the ship without replacing a completed prompt or removing stars', async () => {
+    const { mission, advance, events } = setup(); await mission.start(); await settle();
+    await mission.capture(mission.snapshot().target!.id, 'touch'); await settle(); await advance(600);
+    mission.combatHit(); mission.combatHit(); expect(mission.snapshot().shields).toBe(2);
+    await advance(1500); mission.combatHit(); await advance(1500);
+    await mission.capture(mission.snapshot().target!.id, 'touch'); await settle(); await advance(600);
+    const prompt = mission.snapshot().promptId;
+    mission.combatHit(); await advance(1500); mission.combatHit();
+    expect(mission.snapshot().phase).toBe('rescue');
+    await advance(1400);
+    expect(mission.snapshot().shields).toBe(3);
+    expect(mission.snapshot().promptId).toBe(prompt);
+    expect(mission.snapshot().stars).toBe(2);
+    expect(events[0].outcome).toBe('independent_correct');
+    await mission.end(); expect(events).toHaveLength(2);
+  });
+
+  it('queues a full power meter during a question without changing its options', async () => {
+    const { mission, advance } = setup(); await mission.start(); await settle();
+    for (let i = 0; i < 3; i++) {
+      await mission.capture(mission.snapshot().target!.id, 'touch'); await settle();
+      await advance(600); await advance(3000);
+    }
+    const options = mission.snapshot().options;
+    mission.power();
+    expect(mission.snapshot().queuedPower).toBe(true);
+    expect(mission.snapshot().nova).toBe(0);
+    expect(mission.snapshot().options).toEqual(options);
+    await mission.capture(mission.snapshot().target!.id, 'touch'); await settle(); await advance(600);
+    expect(mission.snapshot().nova).toBe(1); expect(mission.snapshot().power).toBe(0);
+  });
+});
+
+describe('content and capture', () => {
+  it('parses words without turning a sentence, markup, or repeated entries into extra content', () => {
+    const parsed = parseWords('Class, black, plug;what\tput\nrug\nkids\nblack\nhello world\n<script>\nabcdefghijklmn');
+    expect(parsed.accepted).toHaveLength(7); expect(parsed.rejected).toHaveLength(3);
+  });
+  it('starts with the required 6:1 new/old recency weight and respects priority/archive', () => {
+    expect(wordWeight(words[0], '2026-10-10') / wordWeight({ ...words[0], introducedDate: '2026-09-01' }, '2026-10-10')).toBe(6);
+    expect(wordWeight({ ...words[0], priority: 'paused' }, '2026-10-10')).toBe(0);
+    expect(wordWeight({ ...words[0], active: false }, '2026-10-10')).toBe(0);
+  });
+  it('reproduces option lanes from a seed', () => { expect(shuffle(words, seededRandom(100))).toEqual(shuffle(words, seededRandom(100))); });
+  it('requires 200 ms continuous overlap and clears a glancing capture', () => {
+    const dwell = new CaptureDwell();
+    expect(dwell.update('a', 150)).toBeNull(); dwell.update(null, 10);
+    expect(dwell.update('a', 150)).toBeNull(); expect(dwell.update('a', 50)).toBe('a');
+    expect(dwell.update(null, 1000)).toBeNull();
+  });
+});

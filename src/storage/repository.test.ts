@@ -1,7 +1,8 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
-import { deleteDB } from 'idb';
-import { IndexedDBProfileRepository } from './repository';
+import { deleteDB, openDB } from 'idb';
+import { IndexedDBProfileRepository, newProfile, type Word } from './repository';
+import type { PracticeEvent } from '../learning/records';
 
 describe('IndexedDB profile repository', () => {
   it('imports the seven starter words once and preserves introduction dates on reload', async () => {
@@ -36,5 +37,58 @@ describe('IndexedDB profile repository', () => {
     expect(results[0]).toEqual(results[1]);
     expect(results[0].words).toHaveLength(7);
     await first.close(); await second.close(); await deleteDB(name);
+  });
+});
+
+describe('practice and content transactions', () => {
+  it('migrates a version-1 save without replacing profile or word history', async () => {
+    const name = `wordship-test-${crypto.randomUUID()}`;
+    const previous = await openDB(name, 1, { upgrade(db) {
+      db.createObjectStore('profiles', { keyPath: 'id' });
+      db.createObjectStore('words', { keyPath: 'id' }).createIndex('normalizedText', 'normalizedText', { unique: true });
+    } });
+    const profile = { ...newProfile(), nickname: 'Existing pilot' };
+    await previous.put('profiles', profile);
+    const word = { id: 'existing-black', normalizedText: 'black', introducedDate: '2026-09-01', createdAt: '2026-09-01T12:00:00Z' };
+    await previous.put('words', word); previous.close();
+    const repository = new IndexedDBProfileRepository(name);
+    expect((await repository.load()).profile).toEqual(profile);
+    expect((await repository.load()).words).toEqual([word]);
+    expect((await repository.progress()).events).toEqual([]);
+    await repository.close(); await deleteDB(name);
+  });
+
+  it('preserves existing words when pasted again', async () => {
+    const name = `wordship-test-${crypto.randomUUID()}`, repository = new IndexedDBProfileRepository(name);
+    const first = await repository.load();
+    expect(await repository.importWords('black, black, hello', first.profile.timezone)).toBe(1);
+    const second = await repository.load();
+    expect(second.words.find(word => word.normalizedText === 'black')).toEqual(first.words.find(word => word.normalizedText === 'black'));
+    await repository.close(); await deleteDB(name);
+  });
+
+  it('commits evidence and at most one reward even across concurrent duplicate resolutions', async () => {
+    const name = `wordship-test-${crypto.randomUUID()}`, repository = new IndexedDBProfileRepository(name);
+    const { words } = await repository.load();
+    const base: PracticeEvent = { eventId: 'event-1', profileId: 'local-player', deviceId: 'test-device', sessionId: 'session', promptId: 'prompt',
+      contentId: words[0].id, subject: 'words', phase: 'choice', attemptIndex: 0, choice: words[0].normalizedText,
+      firstChoice: true, priorHelp: false, replayCount: 0, inputMode: 'touch', outcome: 'independent_correct', timestamp: new Date().toISOString(), activeMs: 1000 };
+    const second = new IndexedDBProfileRepository(name);
+    await Promise.all([repository.savePractice(base, true), second.savePractice(base, true), repository.savePractice({ ...base, eventId: 'event-2' }, true)]);
+    const progress = await repository.progress();
+    expect(progress.inventory.lifetimeStars).toBe(1); expect(progress.events).toHaveLength(1);
+    await repository.savePractice({ ...base, eventId: 'wrong', promptId: 'other', outcome: 'independent_incorrect' }, true);
+    expect((await repository.progress()).inventory.lifetimeStars).toBe(1);
+    await repository.close(); await second.close(); await deleteDB(name);
+  });
+
+  it('archives a word while preserving its immutable identity and rejects semantic spelling edits', async () => {
+    const name = `wordship-test-${crypto.randomUUID()}`, repository = new IndexedDBProfileRepository(name);
+    const { words } = await repository.load();
+    await repository.saveWord({ ...words[0], active: false, createdAt: 'changed' });
+    const edited = (await repository.load()).words.find(word => word.id === words[0].id)!;
+    expect(edited.active).toBe(false); expect(edited.createdAt).toBe(words[0].createdAt);
+    await expect(repository.saveWord({ ...edited, normalizedText: 'different' } as Word)).rejects.toThrow('spelling');
+    await repository.close(); await deleteDB(name);
   });
 });
