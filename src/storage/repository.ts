@@ -3,7 +3,7 @@ import starter from '../../starter-content.json';
 import { parseWords, type Priority } from '../learning/words';
 import type { AudioAsset, Inventory, PracticeEvent, ProgressRepository, RewardGrant, Session } from '../learning/records';
 import { localDate } from '../learning/dates';
-import { validateLoadout, type Loadout } from '../learning/progression';
+import { legacyOwnedParts, progressionVersion, validateLoadout, type Loadout } from '../learning/progression';
 import type { SaveSnapshot } from './backups';
 import { validatePhonics, type PhonicsItem } from '../learning/challenges';
 import type { SubjectSettings, SubjectMode, MissionBlock } from '../learning/subjects';
@@ -167,19 +167,27 @@ export class IndexedDBProfileRepository implements ProfileRepository, ProgressRe
   }
 
   async progress(): Promise<{ inventory: Inventory; events: PracticeEvent[]; sessions: Session[] }> {
-    const db = await this.db();
-    const events = await db.getAll('events');
+    const db = await this.db(), tx = db.transaction('inventory', 'readwrite');
+    const inventoryRequest = tx.store.get('local-player').then(async stored => {
+      if (!stored) return { profileId: 'local-player', lifetimeStars: 0, progressionVersion };
+      if (stored.progressionVersion !== progressionVersion) {
+        const migrated = { ...stored, progressionVersion, ownedParts: legacyOwnedParts(stored.lifetimeStars) };
+        await tx.store.put(migrated); return migrated;
+      }
+      return stored;
+    });
+    const [events, inventory] = await Promise.all([db.getAll('events'), inventoryRequest]);
     events.sort((left, right) => left.timestamp.localeCompare(right.timestamp) || left.attemptIndex - right.attemptIndex || left.eventId.localeCompare(right.eventId));
-    return { inventory: await db.get('inventory', 'local-player') ?? { profileId: 'local-player', lifetimeStars: 0 },
-      events, sessions: await db.getAll('sessions') };
+    await tx.done;
+    return { inventory, events, sessions: await db.getAll('sessions') };
   }
 
   async saveSession(session: Session): Promise<void> { await (await this.db()).put('sessions', session); }
 
   async equipLoadout(loadout: Loadout): Promise<Inventory> {
     const db = await this.db(), tx = db.transaction('inventory', 'readwrite');
-    const inventory = await tx.store.get('local-player') ?? { profileId: 'local-player', lifetimeStars: 0 };
-    try { validateLoadout(loadout, inventory.lifetimeStars); }
+    const inventory = await tx.store.get('local-player') ?? { profileId: 'local-player', lifetimeStars: 0, progressionVersion, ownedParts: [] };
+    try { validateLoadout(loadout, inventory.lifetimeStars, inventory.ownedParts ?? []); }
     catch (error) { tx.abort(); await tx.done.catch(() => {}); throw error; }
     const saved = { ...inventory, loadout: { ...loadout } };
     await tx.store.put(saved); await tx.done;
@@ -190,7 +198,7 @@ export class IndexedDBProfileRepository implements ProfileRepository, ProgressRe
     const db = await this.db(), tx = db.transaction(['events', 'grants', 'inventory'], 'readwrite');
     const previous = await tx.objectStore('events').index('decision').get([event.profileId, event.sessionId, event.promptId, event.attemptIndex]);
     if (!previous) await tx.objectStore('events').add(event);
-    let inventory = await tx.objectStore('inventory').get(event.profileId) ?? { profileId: event.profileId, lifetimeStars: 0 };
+    let inventory = await tx.objectStore('inventory').get(event.profileId) ?? { profileId: event.profileId, lifetimeStars: 0, progressionVersion, ownedParts: [] };
     const grantKey = JSON.stringify([event.profileId, event.sessionId, event.promptId]);
     if (completed && ['independent_correct', 'assisted_correct', 'modeled_completion'].includes((previous ?? event).outcome)
       && !(await tx.objectStore('grants').get(grantKey))) {

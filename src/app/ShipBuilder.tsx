@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { equipment, mapName, nextReward, shipArt, shipName, type Loadout, type LoadoutSlot } from '../learning/progression';
+import { equipment, isPartUnlocked, mapName, nextReward, shipArt, shipName, type Loadout, type LoadoutSlot } from '../learning/progression';
 
 const labels: Record<LoadoutSlot, string> = { hull: 'Hull', wings: 'Wings', trail: 'Engine trail', paint: 'Paint', weapon: 'Weapon pattern', decal: 'Cockpit decal', map: 'Adventure map', power: 'Burst ability' };
 const icons: Record<LoadoutSlot, string> = { hull: '◈', wings: '⌁', trail: '✦', paint: '◉', weapon: '↟', decal: '✧', map: '◎', power: '✺' };
 const description: Partial<Record<LoadoutSlot, string>> = { weapon: 'Fires only after an answer is collected.', power: 'Used in the safe post-answer battle.' };
 
-export function ProgressRail({ stars }: { stars: number }) {
-  const cosmetic = nextReward(stars);
-  const nextMap = equipment.map.find(item => item.stars > stars);
+export function ProgressRail({ stars, ownedParts = [] }: { stars: number; ownedParts?: string[] }) {
+  const cosmetic = nextReward(stars, ownedParts);
+  const nextMap = equipment.map.find(item => !isPartUnlocked('map', item.id, stars, ownedParts));
   return <section className="progress-rails" aria-label="Hangar unlock progress">
     <ProgressTrack title="NEXT CUSTOMIZATION" stars={stars} reward={cosmetic?.name ?? 'Every customization unlocked!'} threshold={cosmetic?.stars} image={shipArt({ hull: 'comet', wings: 'swept', paint: 'sunrise', trail: 'mint', weapon: 'pulse', decal: 'star', map: 'starfield', power: 'nova' })} />
     <ProgressTrack title="NEXT MAP" stars={stars} reward={nextMap?.name ?? 'Every map unlocked!'} threshold={nextMap?.stars} image="" mapId={nextMap?.id} />
@@ -23,8 +23,8 @@ function ProgressTrack({ title, stars, reward, threshold, image, mapId }: { titl
   </div>;
 }
 
-export function ShipBuilder({ loadout, stars, ready, reduced, onEquip }: {
-  loadout: Loadout; stars: number; ready: boolean; reduced: boolean;
+export function ShipBuilder({ loadout, stars, ownedParts, ready, reduced, onEquip }: {
+  loadout: Loadout; stars: number; ownedParts: string[]; ready: boolean; reduced: boolean;
   onEquip: (loadout: Loadout) => Promise<void>;
 }) {
   const [draft, setDraft] = useState(loadout), [saving, setSaving] = useState(false), [error, setError] = useState('');
@@ -67,7 +67,7 @@ export function ShipBuilder({ loadout, stars, ready, reduced, onEquip }: {
           <h3><span aria-hidden="true">{icons[slot]}</span> {labels[slot]}</h3>
           {description[slot] && <p>{description[slot]}</p>}
           <div className="part-grid">{equipment[slot].map(item => {
-            const locked = item.stars > stars, selected = draft[slot] === item.id;
+            const locked = !isPartUnlocked(slot, item.id, stars, ownedParts), selected = draft[slot] === item.id;
             return <button key={item.id} className={`part-card ${selected ? 'selected' : ''} ${locked ? 'locked' : ''}`} aria-pressed={selected} aria-disabled={locked || !ready} disabled={locked || !ready || saving}
               onClick={() => select(slot, item.id)}>
               <span className="part-icon" aria-hidden="true">{locked ? '🔒' : icons[slot]}</span>

@@ -46,6 +46,7 @@ export function App() {
   const [sounds, setSounds] = useState<PhonicsItem[]>([]);
   const [availableOverride, setAvailableOverride] = useState<Subject[] | null>(null);
   const [stars, setStars] = useState(0);
+  const [ownedParts, setOwnedParts] = useState<string[]>([]);
   const [loadout, setLoadout] = useState<Loadout>(() => resolveLoadout(undefined, 0));
   const [progressReady, setProgressReady] = useState(false);
   const [screen, setScreen] = useState<'hangar' | 'parent' | 'preflight' | 'results'>('hangar');
@@ -74,14 +75,14 @@ export function App() {
     const saved = await repository.load();
     const [progress, clips, sounds] = await Promise.all([repository.progress(), repository.audioAssets(), repository.phonicsItems()]);
     setProfile(saved.profile); setWords(saved.words); setWordCount(saved.words.length);
-    setEvents(progress.events); setStars(progress.inventory.lifetimeStars); setAssets(clips);
+    setEvents(progress.events); setStars(progress.inventory.lifetimeStars); setOwnedParts(progress.inventory.ownedParts ?? []); setAssets(clips);
     setSounds(sounds);
-    setLoadout(resolveLoadout(progress.inventory.loadout, progress.inventory.lifetimeStars)); setProgressReady(true);
+    setLoadout(resolveLoadout(progress.inventory.loadout, progress.inventory.lifetimeStars, progress.inventory.ownedParts)); setProgressReady(true);
   }
 
   async function equip(loadout: Loadout) {
     const inventory = await repository.equipLoadout(loadout);
-    setStars(inventory.lifetimeStars); setLoadout(resolveLoadout(inventory.loadout, inventory.lifetimeStars));
+    setStars(inventory.lifetimeStars); setOwnedParts(inventory.ownedParts ?? []); setLoadout(resolveLoadout(inventory.loadout, inventory.lifetimeStars, inventory.ownedParts));
   }
 
   const enabled = words.filter(word => word.active && word.priority !== 'paused');
@@ -136,7 +137,7 @@ export function App() {
       const savedProfile = { ...profile, deviceId: profile.deviceId ?? crypto.randomUUID() };
       await repository.saveProfile(savedProfile); setProfile(savedProfile);
       const progress = await repository.progress();
-      const outfit = resolveLoadout(progress.inventory.loadout, progress.inventory.lifetimeStars);
+      const outfit = resolveLoadout(progress.inventory.loadout, progress.inventory.lifetimeStars, progress.inventory.ownedParts);
       const mission = new WordMission(enabled, savedProfile, repository, wordAudio, progress.events,
         progress.inventory.lifetimeStars, localDate(new Date(), profile.timezone), crypto.getRandomValues(new Uint32Array(1))[0],
         undefined, undefined, { subjects: selected, settings, phonics: enabledSounds, ability: outfit.power, composition,
@@ -167,7 +168,7 @@ export function App() {
       setProfile(result.profile); setWords(result.words); setWordCount(result.words.length);
       void Promise.all([repository.progress(), repository.audioAssets(), repository.phonicsItems()]).then(([progress, clips, sounds]) => {
         if (active) { setEvents(progress.events); setStars(progress.inventory.lifetimeStars); setAssets(clips);
-          setLoadout(resolveLoadout(progress.inventory.loadout, progress.inventory.lifetimeStars)); setSounds(sounds); setProgressReady(true); }
+          setOwnedParts(progress.inventory.ownedParts ?? []); setLoadout(resolveLoadout(progress.inventory.loadout, progress.inventory.lifetimeStars, progress.inventory.ownedParts)); setSounds(sounds); setProgressReady(true); }
       }).catch(() => { if (active) setSaveState('Could not read practice history. Reload before playing.'); });
       setSaveState('Local save loaded'); setLoaded(true);
     }).catch(() => {
@@ -257,9 +258,9 @@ export function App() {
     {reader('results', `Nice collecting${profile.nickname ? `, ${profile.nickname}` : ''}!`)}
     <p className="eyebrow">HOME SAFE / {shipName(loadout)}</p><img className="result-ship" src={shipArt(loadout)} alt={`Your ${shipName(loadout)} ship`} /><h1>Nice collecting{profile.nickname ? `, ${profile.nickname}` : ''}!</h1>
     <p className="earned-stars">✦ {result.stars} Build Stars</p><p>Your parts are safe. You have {result.lifetimeStars} lifetime Build Stars.</p>
-    {earnedRewards(result.lifetimeStars - result.stars, result.lifetimeStars).map(reward =>
+    {earnedRewards(result.lifetimeStars - result.stars, result.lifetimeStars, ownedParts).map(reward =>
       <p className="unlock-reveal" key={reward.stars}><span aria-hidden="true">{reward.icon}</span> Unlocked: {reward.name}! Try it in your hangar.</p>)}
-    <ProgressRail stars={result.lifetimeStars} />
+    <ProgressRail stars={result.lifetimeStars} ownedParts={ownedParts} />
     <div className="button-row"><button className="button primary" onClick={() => setScreen('hangar')}>Done · Back to hangar</button><button className="button secondary" onClick={() => setScreen('preflight')}>Play again</button></div>
   </main>;
 
@@ -274,7 +275,7 @@ export function App() {
         <p className="eyebrow"><span className="status-dot" /> ALL PILOTS WELCOME</p>
         <h1>A little practice.<br /><em>A big adventure.</em></h1>
         <p className="intro">Listen. Collect. Light up the stars. Your next word adventure starts here.</p>
-        <div className="launch-card mission-launch"><span className="eyebrow">{mode === 'mixed' ? 'MIXED' : subjectNames[mode].toUpperCase()} / {questionCount} QUESTIONS</span><h2>Let’s go, pilot.</h2><p>Collect answer pods. Power your ship. Bring every part home.</p><button className="button primary" disabled={!loaded || !progressReady} onClick={() => { stopFlight(); setScreen('preflight'); }}>Play mission <span aria-hidden="true">↗</span></button><ProgressRail stars={stars} /><HoldButton onOpen={openParent} /></div>
+        <div className="launch-card mission-launch"><span className="eyebrow">{mode === 'mixed' ? 'MIXED' : subjectNames[mode].toUpperCase()} / {questionCount} QUESTIONS</span><h2>Let’s go, pilot.</h2><p>Collect answer pods. Power your ship. Bring every part home.</p><button className="button primary" disabled={!loaded || !progressReady} onClick={() => { stopFlight(); setScreen('preflight'); }}>Play mission <span aria-hidden="true">↗</span></button><ProgressRail stars={stars} ownedParts={ownedParts} /><HoldButton onOpen={openParent} /></div>
         <div className="launch-card">
           <span className="eyebrow">01 / FLIGHT CHECK</span>
           <h2>Meet your {shipName(loadout)}</h2>
@@ -322,7 +323,7 @@ export function App() {
           ? <div className="button-row"><button className="button primary" onClick={() => setPaused(value => !value)}>{paused ? 'Resume flight' : 'Pause flight'}</button><button className="button secondary" onClick={stopFlight}>Finish check</button></div>
           : <><span>MOVE · LISTEN · EXPLORE</span><span>✦</span></>}
         </div>
-        {!flying && <><section className="session-progress" aria-label="This play session's arcade progress"><div><strong>THIS PLAY SESSION</strong><span>{playSession.missions} missions · {playSession.arcadePoints} arcade points</span><span>Next battle: {Math.min(8, 3 + Math.min(5, playSession.missions + Math.floor(playSession.arcadePoints / 8)))} seconds</span></div><progress aria-label="Progress toward longer post-answer battles" value={playSession.missions + Math.floor(playSession.arcadePoints / 8)} max={5} /><button className="button secondary" onClick={newPlaySession}>New play session</button></section><ShipBuilder loadout={loadout} stars={stars} ready={progressReady}
+        {!flying && <><section className="session-progress" aria-label="This play session's arcade progress"><div><strong>THIS PLAY SESSION</strong><span>{playSession.missions} missions · {playSession.arcadePoints} arcade points</span><span>Next battle: {Math.min(8, 3 + Math.min(5, playSession.missions + Math.floor(playSession.arcadePoints / 8)))} seconds</span></div><progress aria-label="Progress toward longer post-answer battles" value={playSession.missions + Math.floor(playSession.arcadePoints / 8)} max={5} /><button className="button secondary" onClick={newPlaySession}>New play session</button></section><ShipBuilder loadout={loadout} stars={stars} ownedParts={ownedParts} ready={progressReady}
           reduced={profile.reducedEffects ?? matchMedia('(prefers-reduced-motion: reduce)').matches} onEquip={equip} /></>}
       </aside>
     </main>

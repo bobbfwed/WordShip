@@ -357,13 +357,15 @@ Unlocks use lifetime Build Star thresholds, not a spendable economy. The child d
 | --- | --- |
 | 0 | Scout hull, pulse blaster, Starfield map. |
 | 5 | First paint palette and engine trail. |
-| 12 | Twin cannon appearance/behavior. |
-| 20 | Ice Ring map. |
-| 30 | Second wing set and cockpit decal. |
-| 45 | Comet hull. |
-| 60 | Magma Station map. |
-| 75 | Prism beam. |
-| 100 | Titan hull and large decorative exhaust. |
+| 15 | Twin cannon appearance/behavior. |
+| 25 | Shield bubble. |
+| 40 | Second wing set and cockpit decal. |
+| 60 | Comet hull. |
+| 70 | Slow field. |
+| 90 | Ice Ring map. |
+| 110 | Pickup magnet. |
+| 120 | Prism beam. |
+| 160 | Titan hull, large decorative exhaust and Magma Station map. |
 
 Tune the first visible customization to happen in the first completed ordinary mission. Do not promise a specific unlock time until playtesting confirms how many questions fit comfortably.
 
@@ -740,6 +742,8 @@ Add verified letter-sound content, bounded math generation, subject blocks/toggl
 Replace dropdown customization with an interactive hangar: show the assembled ship centrally and surround it with visual choices for hull, paint, wings, exhaust, decal, weapons, maps and burst powers. Show equipped/available/locked states clearly, preview each locked reward with encouraging progress, and make the scale of the customization collection visible without crowding phone controls. Selections save immediately with a visible save/retry state; engine and weapon previews run continuously while the builder is open, including a visual demonstration of the chosen burst ability. Reduced effects must keep previews useful and calm.
 
 Revise the unlock curve after question-count missions are implemented. A fresh pilot starts with one or two selectable customizations (such as paint/hull variants) plus the essential starter loadout. Each ordinary completed mission should offer enough learning-star opportunities to reach a nearby customization; later parts require increasing effort, while map unlocks are larger goals. Show separate visual progress toward the next customization and next map on the home screen, including an image of the reward. Preserve already-earned parts/stars and existing outfits during migration. Exact thresholds are tuning to validate with the parent, not a reason to remove old unlocks or promise a new item after any arbitrary short mission.
+
+The first implementation uses the initial curve in section 8.1. Inventory progression version 2 stores grandfathered part IDs once for older saves, based on their former star thresholds; new saves use the slower thresholds above. Existing lifetime stars and loadouts remain intact. These thresholds remain playtest tuning, not validated pacing.
 
 Add more weapon patterns and corresponding combat formations/enemy varieties, including differently moving ships and clearly telegraphed enemy projectiles. Larger weapons provide larger waves and more arcade point opportunities, without harder learning questions or damage during unresolved choices. Unlock longer post-answer combat phases through session progression: each play session begins at the current short baseline (about three seconds), then additional missions/arcade points can increase available combat duration. Define a play-session boundary explicitly (proposed: hangar launch to app/tab closure, with a deliberate New play session control), retain progression between missions in that session, and reset only temporary arcade progress on the next session.
 

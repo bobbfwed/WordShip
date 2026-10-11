@@ -1,6 +1,6 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import type { AudioAsset, Inventory, PracticeEvent, RewardGrant, Session } from '../learning/records';
-import { validateLoadout } from '../learning/progression';
+import { equipment, legacyOwnedParts, progressionVersion, validateLoadout, type LoadoutSlot } from '../learning/progression';
 import { parseWords } from '../learning/words';
 import { localDate } from '../learning/dates';
 import type { Profile, Word } from './repository';
@@ -153,9 +153,17 @@ function validateRecords(raw: Obj): Omit<SaveSnapshot, 'audio'> & { audio: Obj[]
     shape(grant, 'grantKey profileId sessionId promptId stars createdAt'); stamp(grant.createdAt);
     if (grant.profileId !== profile.id || grant.stars !== 1 || grant.grantKey !== JSON.stringify([profile.id, grant.sessionId, grant.promptId]) || !completed.has(grant.grantKey)) fail('Invalid reward ledger in backup.');
   }
-  const inventory = object(raw.inventory); shape(inventory, 'profileId lifetimeStars loadout'); number(inventory.lifetimeStars);
+  const inventory = object(raw.inventory); shape(inventory, 'profileId lifetimeStars loadout progressionVersion ownedParts'); number(inventory.lifetimeStars);
+  if (inventory.progressionVersion !== undefined) { number(inventory.progressionVersion); if (inventory.progressionVersion !== progressionVersion) fail('Unsupported ship progression version.'); }
+  if (inventory.ownedParts !== undefined) {
+    const parts = list(inventory.ownedParts, 64), known = new Set((Object.keys(equipment) as LoadoutSlot[]).flatMap(slot => equipment[slot].map(item => `${slot}:${item.id}`))), seen = new Set<string>();
+    for (const part of parts) { text(part, 40); if (!known.has(part) || seen.has(part)) fail('Invalid owned ship part in backup.'); seen.add(part); }
+  }
+  if (inventory.progressionVersion === progressionVersion && inventory.ownedParts === undefined) fail('Missing ship ownership in backup.');
   if (inventory.profileId !== profile.id || inventory.lifetimeStars !== grants.length) fail('Star balance does not match the reward ledger.');
-  if (inventory.loadout !== undefined) { const outfit = object(inventory.loadout); shape(outfit, 'hull wings trail paint weapon decal map power'); validateLoadout(outfit as any, inventory.lifetimeStars); }
+  if (inventory.loadout !== undefined) { const outfit = object(inventory.loadout); shape(outfit, 'hull wings trail paint weapon decal map power');
+    validateLoadout(outfit as any, inventory.lifetimeStars, inventory.progressionVersion === progressionVersion
+      ? (inventory.ownedParts as string[] | undefined) ?? [] : legacyOwnedParts(inventory.lifetimeStars)); }
   const audio = list(raw.audio, 2000).map(object); unique(audio, 'id');
   for (const asset of audio) {
     shape(asset, 'id wordId mimeType hash transcript approved path');

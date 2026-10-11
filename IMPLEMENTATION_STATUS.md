@@ -8,7 +8,7 @@ Replaced the builder dropdowns and Equip button with grouped visual equipment ca
 
 Combat now uses 7, 8 or 10 enemies for pulse, twin or prism weapons. Three enemy silhouettes use different movement patterns; enemies telegraph their aimed projectiles before firing. Destroyed enemies grant temporary arcade points only. Points and completed missions persist in `sessionStorage` for the tab, can be reset with **New play session**, and extend later post-answer battles from three seconds up to eight. The mission HUD labels arcade points separately from permanent Build Stars; neither arcade points nor combat kills touch learning evidence.
 
-Still open in Milestone 4: the compatible slower unlock-curve migration and its ownership rules, desktop/touch tuning of the hangar layout and reward pacing, and the remaining Milestone 4 acceptance checks. No tests, build, browser checks, or device/audio checks were run for this implementation round. The prior round's results below belong to that earlier code state.
+The new unlock curve places the first customization at five Build Stars and subsequent rewards farther apart; Ice Ring and Magma Station are larger goals at 90 and 160 stars. Inventory version 2 records parts earned under the former thresholds and validates migrated outfits and older backups against that ownership, while new pilots use the updated curve. Lifetime stars are unchanged. Still open in Milestone 4: desktop/touch tuning of the hangar and reward pacing, and the remaining acceptance checks. No tests, build, browser checks, or device/audio checks were run for this implementation round. The prior round's results below belong to that earlier code state.
 
 ## New parent playtest scope
 
