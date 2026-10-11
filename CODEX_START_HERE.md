@@ -8,6 +8,8 @@ Read `Wordship_Game_Design.md` before writing code. It is the authority for game
 
 ## Important implementation constraints
 
+Latest parent playtest revision (October 11, 2026) overrides older timing/reading choices: implement question-count missions with ordered parent subject composition and a duration estimate; no automatic parent-area or answer-pod narration; per-word 1→2→3→4 choices and four math choices; counting visuals mark supported math assisted; distinct scrolling terrain; saved-star flights to the HUD; enemies spawn safely above the screen. The authoritative design now places interactive visual customization, auto-save/continuous previews, visual reward/map goals, revised unlock pacing and session-based weapon/enemy/combat upgrades in **Milestone 4**. **Milestone 5** is PWA/offline/release verification. These larger systems are documented for subsequent work, not part of the immediate fixes.
+
 Parent playtesting overrides the original four-minute tuning: default to three minutes, with a saved parent setting of 1–5 active minutes. Fire lasers only in the post-answer drone combat phase. Destroying drones currently gives effects only; completed words grant stars, shield restoration, and power charges.
 
 Parent speech-speed tuning: use 75% speed for new-word teaching, Help/models, corrections, and Replay. Keep ordinary prompts, confirmations, and page narration at normal speed. Replay alone must preserve independent evidence and keep the answer hidden; Help reveals the model and records assistance. Preserve pitch for slowed recordings and the selected rate after interruptions.

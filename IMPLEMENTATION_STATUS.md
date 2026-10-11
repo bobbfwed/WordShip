@@ -2,6 +2,14 @@
 
 Date: October 11, 2026 (America/Los_Angeles). Authority: `Wordship_Game_Design.md`.
 
+## New parent playtest scope
+
+The October 11 feedback is recorded in the authoritative design. New **Milestone 4: Interactive ship building and progression** covers requests 1, 4, 9, 11 and 12: visual customization/locked previews, immediate equipment saving and continuous engine/weapon/power demonstrations, separate visual customization/map progress, a slower compatible unlock curve, expanded weapon/enemy patterns, arcade score separate from learning stars, and session-reset combat-duration upgrades. PWA/offline/release verification moves to Milestone 5. These systems are planned, not implemented by this documentation round.
+
+Immediate gameplay revisions cover requests 2, 3, 5, 6, 7, 8, 10 and 13: silent parent area/entry and answer pods, question-count ordered missions/estimates, honest counting support, up to four choices, terrain differentiation, star collection animation and safe enemy spawning. Implementation and actual verification will be recorded in the next entry. The design specifies counting-supported math as assisted and preserves permanent rewards; no speculative production systems are scaffolded in this documentation round.
+
+Documentation-only verification: reviewed design/start/defaults/starter content and current source; `git diff --check` passed before the local commit. Gameplay tests are deferred to the implementation round because this commit changes no executable code. The user manages pushes.
+
 ## Current round: Milestone 3 implementation; phoneme-content gate remains open
 
 Milestone 2 was completed and committed locally as `2245fb2` before beginning this round. The parent authorized proceeding to the next milestone and will playtest both later. Milestone 3 code now supports Words, Sounds, Math and mixed missions, subject blocks/settings, separate evidence, remaining maps/loadouts and temporary powers. **There are no supplied verified phoneme recordings.** Sounds stays gated until actual clips are uploaded, previewed and approved by the parent. This is implemented gameplay with an honest content gate, not a claim that the three-subject release or physical-device acceptance gate has passed. Optional CVC blending and Milestone 4 PWA/offline work remain deferred.
