@@ -14,6 +14,17 @@ import { ProgressRail, ShipBuilder } from './ShipBuilder';
 import { missionComposition, missionEstimate, questionSequence, selectedSubjects, subjectNames, subjectSettings, type Subject, type SubjectMode } from '../learning/subjects';
 import type { PhonicsItem } from '../learning/challenges';
 
+type PlaySession = { id: string; missions: number; arcadePoints: number; completed: string[] };
+function readPlaySession(): PlaySession {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem('wordship-play-session') ?? 'null');
+    if (saved && typeof saved.id === 'string' && Number.isSafeInteger(saved.missions) && Number.isSafeInteger(saved.arcadePoints) && Array.isArray(saved.completed)) return saved;
+  } catch { /* A malformed temporary session starts fresh; permanent stars remain in IndexedDB. */ }
+  const fresh = { id: crypto.randomUUID(), missions: 0, arcadePoints: 0, completed: [] };
+  try { sessionStorage.setItem('wordship-play-session', JSON.stringify(fresh)); } catch { /* Continue with in-memory session progress. */ }
+  return fresh;
+}
+
 export function App() {
   const repository = useMemo(() => new IndexedDBProfileRepository(), []);
   const audio = useMemo(() => new AudioPreview(), []);
@@ -42,6 +53,21 @@ export function App() {
   const [result, setResult] = useState<MissionSnapshot | null>(null);
   const [launchError, setLaunchError] = useState('');
   const [launching, setLaunching] = useState(false);
+  const [playSession, setPlaySession] = useState<PlaySession>(readPlaySession);
+
+  function updatePlaySession(update: (current: PlaySession) => PlaySession) {
+    setPlaySession(current => {
+      const next = update(current);
+      try { sessionStorage.setItem('wordship-play-session', JSON.stringify(next)); } catch { setSaveState('Temporary arcade progress could not be saved in this tab.'); }
+      return next;
+    });
+  }
+
+  function newPlaySession() {
+    const fresh = { id: crypto.randomUUID(), missions: 0, arcadePoints: 0, completed: [] };
+    try { sessionStorage.setItem('wordship-play-session', JSON.stringify(fresh)); } catch { /* In-memory session still works. */ }
+    setPlaySession(fresh);
+  }
 
   async function refresh() {
     await preferenceWrites.current;
@@ -113,9 +139,11 @@ export function App() {
       const outfit = resolveLoadout(progress.inventory.loadout, progress.inventory.lifetimeStars);
       const mission = new WordMission(enabled, savedProfile, repository, wordAudio, progress.events,
         progress.inventory.lifetimeStars, localDate(new Date(), profile.timezone), crypto.getRandomValues(new Uint32Array(1))[0],
-        undefined, undefined, { subjects: selected, settings, phonics: enabledSounds, ability: outfit.power, composition });
+        undefined, undefined, { subjects: selected, settings, phonics: enabledSounds, ability: outfit.power, composition,
+          combatBurstMs: Math.min(8000, 3000 + Math.min(5, playSession.missions + Math.floor(playSession.arcadePoints / 8)) * 1000) });
       setRun({ mission, audio: wordAudio, release, profile: savedProfile,
-        loadout: outfit });
+        loadout: outfit, arcadePoints: playSession.arcadePoints,
+        onArcadePoint: () => updatePlaySession(current => ({ ...current, arcadePoints: current.arcadePoints + 1 })) });
     } catch (error) {
       wordAudio?.dispose(); release?.();
       setLaunchError(error instanceof Error ? error.message : 'Could not prepare the mission. Try again.');
@@ -124,6 +152,9 @@ export function App() {
 
   function finish(snapshot: MissionSnapshot) {
     if (!run) return;
+    updatePlaySession(current => current.completed.includes(run.mission.session.id) || snapshot.completedQuestions === 0 ? current : {
+      ...current, missions: current.missions + 1, completed: [...current.completed, run.mission.session.id],
+    });
     run.mission.dispose(); run.audio.dispose(); run.release();
     setRun(null); setResult(snapshot); setScreen('results');
     void refresh().catch(() => setSaveState('Could not refresh the hangar. Reload to read your saved progress.'));
@@ -291,8 +322,8 @@ export function App() {
           ? <div className="button-row"><button className="button primary" onClick={() => setPaused(value => !value)}>{paused ? 'Resume flight' : 'Pause flight'}</button><button className="button secondary" onClick={stopFlight}>Finish check</button></div>
           : <><span>MOVE · LISTEN · EXPLORE</span><span>✦</span></>}
         </div>
-        {!flying && <ShipBuilder loadout={loadout} stars={stars} ready={progressReady}
-          reduced={profile.reducedEffects ?? matchMedia('(prefers-reduced-motion: reduce)').matches} onEquip={equip} />}
+        {!flying && <><section className="session-progress" aria-label="This play session's arcade progress"><div><strong>THIS PLAY SESSION</strong><span>{playSession.missions} missions · {playSession.arcadePoints} arcade points</span><span>Next battle: {Math.min(8, 3 + Math.min(5, playSession.missions + Math.floor(playSession.arcadePoints / 8)))} seconds</span></div><progress aria-label="Progress toward longer post-answer battles" value={playSession.missions + Math.floor(playSession.arcadePoints / 8)} max={5} /><button className="button secondary" onClick={newPlaySession}>New play session</button></section><ShipBuilder loadout={loadout} stars={stars} ready={progressReady}
+          reduced={profile.reducedEffects ?? matchMedia('(prefers-reduced-motion: reduce)').matches} onEquip={equip} /></>}
       </aside>
     </main>
     <footer className="site-footer"><span>WORDSHIP / A FAMILY ARCADE ADVENTURE</span><span>Built for practice. Made for play.</span></footer>

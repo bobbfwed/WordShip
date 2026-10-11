@@ -5,6 +5,8 @@
   "assets": [
     "scout.svg",
     "drone.svg",
+    "drone-weaver.svg",
+    "drone-dart.svg",
     "pod.svg",
     "ships/scout-classic-silver-none-pulse.svg",
     "ships/scout-classic-silver-none-twin.svg",

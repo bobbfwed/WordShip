@@ -9,8 +9,9 @@ import { shipArt, type Loadout } from '../../learning/progression';
 import { drawScenery } from '../scenery';
 
 type Pod = { id: string; x: number; y: number; targetY: number };
-type Enemy = { image: Phaser.GameObjects.Image; active: boolean; velocity: number; phase: number };
+type Enemy = { image: Phaser.GameObjects.Image; active: boolean; velocity: number; phase: number; kind: number; fireAt: number };
 type Shot = { x: number; y: number; active: boolean };
+type EnemyShot = { x: number; y: number; vx: number; vy: number; active: boolean };
 type Particle = { x: number; y: number; vx: number; vy: number; life: number; color: number };
 
 export class WordScene extends Phaser.Scene {
@@ -42,6 +43,7 @@ export class WordScene extends Phaser.Scene {
   private reportAt = 0;
   private readonly random: () => number;
   private readonly enemies: Enemy[] = [];
+  private readonly enemyShots: EnemyShot[] = Array.from({ length: 18 }, () => ({ x: 0, y: 0, vx: 0, vy: 0, active: false }));
   private readonly shots: Shot[] = Array.from({ length: 36 }, () => ({ x: 0, y: 0, active: false }));
   private readonly particles: Particle[] = Array.from({ length: 128 }, () => ({ x: 0, y: 0, vx: 0, vy: 0, life: 0, color: 0 }));
   private readonly stars = Array.from({ length: 100 }, (_, i) => ({ x: (i * 173 + 41) % 720, y: (i * 227 + 93) % 1280, speed: 90 + (i % 4) * 45 }));
@@ -50,7 +52,7 @@ export class WordScene extends Phaser.Scene {
   constructor(private readonly surface: HTMLElement, private readonly mission: WordMission,
     private readonly audio: WordAudio, private readonly precision: boolean, private readonly reduced: boolean,
     private readonly onReady: () => void, private readonly onError: () => void, private readonly onLayout: (message: string) => void,
-    private readonly loadout: Loadout) {
+    private readonly loadout: Loadout, private readonly onArcadePoint: () => void = () => {}) {
     super('word-mission'); this.state = mission.snapshot(); this.random = seededRandom(mission.session.seed ^ 0xA521);
     this.measurement.font = '600 24px "Segoe UI", sans-serif';
   }
@@ -59,6 +61,8 @@ export class WordScene extends Phaser.Scene {
     this.load.on('loaderror', this.onError);
     this.load.svg('scout', shipArt(this.loadout), { width: 96, height: 87 });
     this.load.svg('drone', '/assets/art/drone.svg', { width: 72, height: 52 });
+    this.load.svg('drone-weaver', '/assets/art/drone-weaver.svg', { width: 72, height: 52 });
+    this.load.svg('drone-dart', '/assets/art/drone-dart.svg', { width: 72, height: 52 });
   }
 
   create(): void {
@@ -67,7 +71,7 @@ export class WordScene extends Phaser.Scene {
     this.effects = this.add.graphics();
     this.ship = this.add.image(360, 1080, 'scout').setDepth(3);
     this.rescuer = this.add.image(360, 920, 'drone').setDepth(4).setVisible(false).setTint(0xffe6a6);
-    for (let i = 0; i < 10; i++) this.enemies.push({ image: this.add.image(0, 0, 'drone').setVisible(false).setDepth(2), active: false, velocity: 0, phase: 0 });
+    for (let i = 0; i < 10; i++) this.enemies.push({ image: this.add.image(0, 0, 'drone').setVisible(false).setDepth(2), active: false, velocity: 0, phase: 0, kind: 0, fireAt: 0 });
     this.keys = this.input.keyboard?.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT', true) as typeof this.keys;
     const releaseInput = () => { this.drag = undefined; this.command = undefined; this.dwell.reset(); Object.values(this.keys ?? {}).forEach(key => key.reset()); };
     this.surface.addEventListener('blur', releaseInput);
@@ -127,9 +131,12 @@ export class WordScene extends Phaser.Scene {
   }
 
   private spawnWave(): void {
-    for (let i = 0; i < 7; i++) {
-      const enemy = this.enemies[i]; enemy.active = true; enemy.velocity = 200 + i * 18; enemy.phase = i;
-      enemy.image.setPosition(90 + (i % 4) * 180, -100 - Math.floor(i / 4) * 150).setVisible(true);
+    const count = this.loadout.weapon === 'prism' ? 10 : this.loadout.weapon === 'twin' ? 8 : 7;
+    for (let i = 0; i < count; i++) {
+      const enemy = this.enemies[i], kind = i % 3;
+      enemy.active = true; enemy.velocity = 150 + i * 12; enemy.phase = i; enemy.kind = kind; enemy.fireAt = this.visualTime + 1.1 + (i % 3) * .45;
+      enemy.image.setTexture(kind === 1 ? 'drone-weaver' : kind === 2 ? 'drone-dart' : 'drone')
+        .setPosition(90 + (i % 4) * 180, -100 - Math.floor(i / 4) * 150).setVisible(true);
     }
     this.surface.dataset.enemySpawnMaxY = String(Math.max(...this.enemies.filter(enemy => enemy.active).map(enemy => enemy.image.y)));
     this.audio.effect('burst');
@@ -237,7 +244,7 @@ export class WordScene extends Phaser.Scene {
       // Weapon collision is confined to the enemy pool. Answer pods are never weapon targets.
       if (state.phase === 'burst') for (const enemy of this.enemies) {
         if (enemy.active && Math.abs(enemy.image.x - shot.x) < (this.loadout.weapon === 'prism' ? 48 : 34) && enemy.image.y >= shot.y - 35 && enemy.image.y <= shot.y + (this.loadout.weapon === 'prism' ? 160 : 35)) {
-          enemy.active = false; enemy.image.setVisible(false); shot.active = false;
+          enemy.active = false; enemy.image.setVisible(false); shot.active = false; this.onArcadePoint();
           const pickup = this.scrap.find(item => !item.active); if (pickup) Object.assign(pickup, { x: enemy.image.x, y: enemy.image.y, active: true });
           this.explode(enemy.image.x, enemy.image.y, 0xf4ad77); this.audio.effect('burst'); break;
         }
@@ -251,6 +258,17 @@ export class WordScene extends Phaser.Scene {
       else item.y += worldDt * 90;
       this.effects.fillStyle(0xf9cd73).fillRect(item.x - 5, item.y - 5, 10, 10);
       if (Math.hypot(this.ship.x - item.x, this.ship.y - item.y) < 35 || item.y > 1330) item.active = false;
+    }
+    for (const projectile of this.enemyShots) {
+      if (!projectile.active) continue;
+      if (state.phase !== 'burst') { projectile.active = false; continue; }
+      projectile.x += projectile.vx * worldDt; projectile.y += projectile.vy * worldDt;
+      this.effects.fillStyle(0xff8d72).fillCircle(projectile.x, projectile.y, 9);
+      this.effects.lineStyle(3, 0xffc0a3, .7).lineBetween(projectile.x, projectile.y + 15, projectile.x - projectile.vx * .035, projectile.y - projectile.vy * .035);
+      if (projectile.y > 1320 || projectile.x < -30 || projectile.x > 750) projectile.active = false;
+      else if (input && state.phase === 'burst' && Phaser.Math.Distance.Between(projectile.x, projectile.y, this.ship.x, this.ship.y) < 30) {
+        projectile.active = false; this.mission.combatHit(); this.explode(projectile.x, projectile.y, 0xff8d72, 7);
+      }
     }
     if (state.phase === 'burst' && this.loadout.map === 'magma') {
       const age = this.cosmeticTime - this.burstAt, opening = 360 + Math.sin(this.visualTime * 1.5) * 150;
@@ -266,7 +284,18 @@ export class WordScene extends Phaser.Scene {
       if (!enemy.active) continue;
       if (state.phase !== 'burst' && state.phase !== 'rescue') { enemy.active = false; enemy.image.setVisible(false); continue; }
       enemy.image.y += enemy.velocity * worldDt;
-      if (this.loadout.map === 'ice') enemy.image.x += Math.sin(this.visualTime * 1.4 + enemy.phase) * worldDt * 90;
+      if (enemy.kind === 1) enemy.image.x += Math.sin(this.visualTime * 2 + enemy.phase) * worldDt * 145;
+      if (enemy.kind === 2) enemy.image.x += Math.cos(this.visualTime * 3 + enemy.phase) * worldDt * 80;
+      if (state.phase === 'burst' && enemy.fireAt <= this.visualTime && enemy.image.y > 30 && enemy.image.y < 770) {
+        enemy.fireAt = this.visualTime + 1.8 + (enemy.phase % 3) * .35;
+        const projectile = this.enemyShots.find(shot => !shot.active);
+        if (projectile) { const dx = this.ship.x - enemy.image.x, dy = this.ship.y - enemy.image.y, distance = Math.max(1, Math.hypot(dx, dy));
+          Object.assign(projectile, { x: enemy.image.x, y: enemy.image.y + 15, vx: dx / distance * 260, vy: dy / distance * 260, active: true }); }
+      }
+      if (state.phase === 'burst' && enemy.fireAt - this.visualTime < .45 && enemy.image.y > 30 && enemy.image.y < 770) {
+        this.effects.lineStyle(2, 0xffb478, .55).lineBetween(enemy.image.x, enemy.image.y + 18, this.ship.x, this.ship.y - 28);
+        enemy.image.setAlpha(.62 + Math.abs(Math.sin(this.cosmeticTime * 18)) * .38);
+      } else enemy.image.setAlpha(1);
       if (enemy.image.y > 1350) { enemy.active = false; enemy.image.setVisible(false); }
       if (input && state.phase === 'burst' && Phaser.Math.Distance.Between(enemy.image.x, enemy.image.y, this.ship.x, this.ship.y) < 55) {
         this.mission.combatHit(); this.explode(enemy.image.x, enemy.image.y, 0xc8b3ef);

@@ -114,6 +114,7 @@ summary { cursor: pointer; min-height: 44px; line-height: 1.8; }
 .shields { color: #7ce8dc; font-size: 24px; letter-spacing: 2px; white-space: nowrap; }
 .mission-time { font: 700 24px ui-monospace, monospace; }
 .mission-stars { color: #facb70; font-size: 24px; white-space: nowrap; }
+.arcade-score { color: #9be0e1; font-size: 14px; white-space: nowrap; }
 .collected-star { position: fixed; z-index: 20; pointer-events: none; color: #facb70; font-size: 32px; text-shadow: 0 0 12px #f8bd55; animation: star-to-counter .6s ease-in forwards; }
 @keyframes star-to-counter { from { transform: translate(-50%, -50%) scale(1.4); } to { transform: translate(calc(var(--star-dx) - 50%), calc(var(--star-dy) - 50%)) scale(.65); } }
 .collected-star.calm-star { animation: star-pulse .12s ease-out forwards; }
@@ -211,3 +212,44 @@ progress::-webkit-progress-value { background: #facb70; border-radius: 8px; }
 .magma-preview .planet { border-radius: 8%; background: repeating-linear-gradient(#81523e 0 16px, #e89850 16px 20px); }
 .import-preview { padding: 18px; margin: 16px 0; border: 1px solid #355856; border-radius: 12px; overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) { .weapon-preview, .scout-engine { animation: none !important; } }
+
+/* Milestone 4 visual hangar and separate temporary arcade progression. */
+.progress-rails { display: grid; gap: 2px; }
+.progress-art { width: 70px; height: 64px; flex: 0 0 70px; object-fit: contain; image-rendering: pixelated; border-radius: 12px; background: #10203b; }
+.map-art { display: grid; place-items: center; color: #fff2ba; font-size: 22px; overflow: hidden; }
+.progress-rail > .progress-art { flex: 0 0 70px; }
+.map-ice { background: repeating-linear-gradient(125deg, #81d9ee 0 5px, #193a61 5px 14px); }
+.map-magma { background: repeating-linear-gradient(160deg, #ffbd68 0 4px, #762f35 4px 12px, #25172b 12px 18px); }
+.session-progress { display: grid; grid-template-columns: 1fr minmax(80px, .7fr); align-items: center; gap: 4px 14px; padding: 14px 0; border-top: 1px solid #35405e; }
+.session-progress > div { display: grid; gap: 4px; }
+.session-progress > div strong { color: #f2c87a; font-size: 11px; letter-spacing: .12em; }
+.session-progress > div span { color: #b6c8df; font-size: 12px; }
+.session-progress progress { accent-color: #87dfdb; }
+.session-progress .button { grid-column: 1 / -1; justify-self: start; min-height: 38px; font-size: 12px; }
+.ship-builder details > summary { cursor: pointer; list-style-position: inside; }
+.builder-preview { height: 156px; width: 160px; isolation: isolate; }
+.builder-preview .scout-engine { z-index: 0; }
+.builder-options { display: grid; gap: 18px; }
+.builder-category { min-width: 0; padding-top: 12px; border-top: 1px solid #35405e; }
+.builder-category h3 { margin: 0 0 8px; color: #d7e4f5; font-size: 14px; }
+.builder-category h3 span { color: #f3ca7a; font-size: 18px; }
+.builder-category > p { color: #a8b8d0; font-size: 12px; margin: 4px 0 8px; }
+.part-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.part-card { display: grid; grid-template-columns: 28px 1fr; grid-template-rows: auto auto; align-items: center; gap: 3px 8px; min-width: 0; min-height: 72px; padding: 9px; border: 1px solid #435475; border-radius: 12px; color: #e5efff; text-align: left; background: #101d35; }
+.part-card .part-icon { grid-row: 1 / 3; color: #f3ca7a; font-size: 20px; text-align: center; }
+.part-card strong { overflow-wrap: anywhere; font-size: 12px; }
+.part-card small { color: #a8b8d0; font-size: 10px; }
+.part-card.selected { border-color: #82e3d8; box-shadow: inset 0 0 0 1px #82e3d8; background: #15333b; }
+.part-card.locked { opacity: .68; border-style: dashed; }
+.part-card:disabled { cursor: default; }
+.retry-save { min-height: 40px; margin: 4px 0 12px; }
+.always-firing { animation: preview-shot .85s linear infinite; }
+.builder-preview:not(.reduced-preview) .scout-engine { animation: preview-engine .65s ease-in-out infinite alternate; }
+.power-preview { position: absolute; inset: 15px 10px 20px; z-index: -1; border: 2px solid #d8bdff; border-radius: 50%; opacity: .45; box-shadow: 0 0 18px #d8bdff66; }
+.power-shield { border-color: #8ed8ff; border-radius: 30%; }
+.power-slow { border-color: #bea0ff; border-style: dashed; }
+.power-magnet { border-color: #f5c976; border-radius: 20%; }
+.reduced-preview .always-firing, .reduced-preview .scout-engine { animation: none !important; }
+.weapon-preview.twin { left: 42px; box-shadow: 36px 0 #a6ffff, 0 0 12px #70e7e1; }
+@media (max-width: 600px) { .mission-hud { flex-wrap: wrap; justify-content: center; } }
+@media (max-width: 520px) { .ship-builder { padding: 18px 12px; } .part-card { padding: 7px; grid-template-columns: 22px 1fr; } .part-card strong { font-size: 11px; } .progress-art { width: 56px; height: 54px; flex-basis: 56px; } .progress-rail > .progress-art { flex-basis: 56px; } }

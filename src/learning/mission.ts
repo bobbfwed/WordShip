@@ -12,7 +12,7 @@ import type { Loadout } from './progression';
 export type Phase = 'loading' | 'announce' | 'choice' | 'assist' | 'saving' | 'feedback' | 'burst' | 'rescue' | 'landing' | 'ended';
 export type SpeechMode = 'prompt' | 'model' | 'correction' | 'confirmation';
 export interface MissionAudio { play(word: MissionTarget, mode: SpeechMode, rate?: number): Promise<void>; cancel(): void }
-export type MissionPlan = { subjects: Subject[]; settings: SubjectSettings; phonics: PhonicsItem[]; ability?: Loadout['power']; composition?: MissionBlock[] };
+export type MissionPlan = { subjects: Subject[]; settings: SubjectSettings; phonics: PhonicsItem[]; ability?: Loadout['power']; composition?: MissionBlock[]; combatBurstMs?: number };
 export type MissionSnapshot = {
   phase: Phase; promptId: string; target: MissionTarget | null; options: AnswerOption[]; modeled: boolean; revealed: boolean;
   subject: Subject; instruction: string;
@@ -306,7 +306,7 @@ export class WordMission {
         this.state.phase = 'burst'; this.phaseAt = elapsed;
         if (this.state.queuedPower && this.state.power === 3) this.activatePower();
         this.emit();
-      } else if (this.state.phase === 'burst' && elapsed - this.phaseAt >= defaults.gameplay.combatBurstMs) {
+      } else if (this.state.phase === 'burst' && elapsed - this.phaseAt >= (this.plan?.combatBurstMs ?? defaults.gameplay.combatBurstMs)) {
         this.replays = 0;
         if (this.session.completedPromptCount >= this.questions.length) void this.end('questions_complete');
         else this.next();

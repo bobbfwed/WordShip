@@ -2,13 +2,21 @@
 
 Date: October 11, 2026 (America/Los_Angeles). Authority: `Wordship_Game_Design.md`.
 
+## Current round: Milestone 4 implementation, first slice
+
+Replaced the builder dropdowns and Equip button with grouped visual equipment cards. Owned choices save as soon as selected, save failures expose a retry action, and locked choices show their star requirement. The assembled ship stays on screen with active engine, weapon-pattern and burst-power demonstrations; reduced-effects mode removes their animations. The home screen now has separate customization and map progress, with preview art for the next customization and distinct ice/magma map cards.
+
+Combat now uses 7, 8 or 10 enemies for pulse, twin or prism weapons. Three enemy silhouettes use different movement patterns; enemies telegraph their aimed projectiles before firing. Destroyed enemies grant temporary arcade points only. Points and completed missions persist in `sessionStorage` for the tab, can be reset with **New play session**, and extend later post-answer battles from three seconds up to eight. The mission HUD labels arcade points separately from permanent Build Stars; neither arcade points nor combat kills touch learning evidence.
+
+Still open in Milestone 4: the compatible slower unlock-curve migration and its ownership rules, desktop/touch tuning of the hangar layout and reward pacing, and the remaining Milestone 4 acceptance checks. No tests, build, browser checks, or device/audio checks were run for this implementation round. The prior round's results below belong to that earlier code state.
+
 ## New parent playtest scope
 
-The October 11 feedback is recorded in the authoritative design. New **Milestone 4: Interactive ship building and progression** covers requests 1, 4, 9, 11 and 12: visual customization/locked previews, immediate equipment saving and continuous engine/weapon/power demonstrations, separate visual customization/map progress, a slower compatible unlock curve, expanded weapon/enemy patterns, arcade score separate from learning stars, and session-reset combat-duration upgrades. PWA/offline/release verification moves to Milestone 5. These systems are planned, not implemented by this documentation round.
+The October 11 feedback is recorded in the authoritative design. **Milestone 4: Interactive ship building and progression** covers visual customization, automatic saving and previews, separate customization/map progress, a slower compatible unlock curve, expanded combat patterns, temporary arcade points and session-reset combat-duration upgrades. Its first implementation slice is recorded above; the compatible unlock curve and full acceptance gate remain open. PWA/offline/release verification moves to Milestone 5.
 
-Immediate gameplay revisions cover requests 2, 3, 5, 6, 7, 8, 10 and 13. Their implementation is recorded below. Requests 1, 4, 9, 11 and 12 remain planned Milestone 4 work.
+Immediate gameplay revisions cover requests 2, 3, 5, 6, 7, 8, 10 and 13. Their implementation is recorded below.
 
-Documentation-only verification: reviewed design/start/defaults/starter content and current source; `git diff --check` passed before the local commit. Gameplay tests are deferred to the implementation round because this commit changes no executable code. The user manages pushes.
+The previous documentation-only round reviewed design/start/defaults/starter content and source. No test/build verification was run for this current code round. The user manages pushes.
 
 ## Current round: October 11 gameplay revisions
 
