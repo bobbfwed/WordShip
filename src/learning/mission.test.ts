@@ -8,7 +8,7 @@ import { parseWords, seededRandom, shuffle, wordWeight } from './words';
 const words = starter.words.map(word => ({ ...word, priority: 'normal', introducedDate: '2026-10-10', createdAt: '2026-10-10T12:00:00Z' })) as Word[];
 const settle = async () => { for (let i = 0; i < 8; i++) await Promise.resolve(); };
 
-function setup(modeled = false) {
+function setup(modeled = false, missionMinutes?: number) {
   let time = 0, total = 0, fail = false;
   const events: PracticeEvent[] = [], sessions: Session[] = [], grants = new Set<string>();
   const repository: ProgressRepository = {
@@ -21,7 +21,7 @@ function setup(modeled = false) {
     async saveSession(session) { sessions.push({ ...session }); },
   };
   const history = modeled ? [] : words.map(word => ({ contentId: word.id, outcome: 'modeled_completion' } as PracticeEvent));
-  const mission = new WordMission(words, newProfile(), repository, { play: async () => {}, cancel() {} }, history, 0, '2026-10-10', 42, () => time);
+  const mission = new WordMission(words, { ...newProfile(), missionMinutes }, repository, { play: async () => {}, cancel() {} }, history, 0, '2026-10-10', 42, () => time);
   return { mission, events, sessions, fail: (value: boolean) => { fail = value; }, advance: async (delta: number) => { time += delta; mission.tick(); await settle(); } };
 }
 
@@ -61,14 +61,30 @@ describe('word mission integrity', () => {
     expect(events[0].outcome).toBe('independent_correct'); expect(events[0].replayCount).toBe(1);
   });
 
-  it('ends at 240 active seconds and never scores an unresolved target wrong', async () => {
+  it('defaults to 180 active seconds and never scores an unresolved target wrong', async () => {
     const { mission, events, sessions, advance } = setup(); await mission.start(); await settle();
-    await advance(239999); expect(mission.snapshot().phase).toBe('choice');
+    expect(mission.snapshot().remainingSeconds).toBe(180);
+    await advance(179999); expect(mission.snapshot().phase).toBe('choice');
     await advance(1); await settle();
     expect(mission.snapshot().phase).toBe('ended');
     expect(events[0].outcome).toBe('mission_end_unanswered');
     expect(events[0].firstChoice).toBe(false); expect(mission.snapshot().stars).toBe(0);
-    expect(sessions.at(-1)!.activeDurationMs).toBe(240000);
+    expect(sessions.at(-1)!.activeDurationMs).toBe(180000);
+    expect(sessions.at(-1)!.plannedDurationMs).toBe(180000);
+  });
+
+  it.each([1, 2, 4, 5])('uses the parent-selected %i-minute duration through landing', async minutes => {
+    const { mission, sessions, advance } = setup(false, minutes);
+    await mission.start(); await settle();
+    expect(mission.snapshot().remainingSeconds).toBe(minutes * 60);
+    await advance(minutes * 60000 - 1); expect(mission.snapshot().phase).toBe('choice');
+    await advance(1); expect(mission.snapshot().phase).toBe('ended');
+    expect(sessions.at(-1)!.activeDurationMs).toBe(minutes * 60000);
+    expect(sessions.at(-1)!.plannedDurationMs).toBe(minutes * 60000);
+  });
+
+  it.each([undefined, NaN, 0, 6, 2.5])('falls back to three minutes for an invalid or missing setting (%s)', minutes => {
+    expect(setup(false, minutes).mission.snapshot().remainingSeconds).toBe(180);
   });
 
   it('excludes overlapping pauses and refuses captures while backgrounded', async () => {

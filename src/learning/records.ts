@@ -10,6 +10,7 @@ export type PracticeEvent = {
 };
 export type Session = {
   id: string; profileId: string; seed: number; plannedSubjects: ['words']; activeDurationMs: number;
+  plannedDurationMs?: number;
   startedAt: string; endedAt: string | null; endReason: string | null; completedPromptCount: number;
 };
 export type Inventory = { profileId: string; lifetimeStars: number };

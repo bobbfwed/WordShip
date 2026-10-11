@@ -7,7 +7,7 @@
     "language": "TypeScript"
   },
   "mission": {
-    "activeDurationMs": 240000,
+    "activeDurationMs": 180000,
     "clockPausedDuring": [
       "explicit_pause",
       "help",

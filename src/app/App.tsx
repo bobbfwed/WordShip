@@ -8,6 +8,7 @@ import type { AudioAsset, PracticeEvent } from '../learning/records';
 import { MissionView, type MissionRun } from '../game/MissionView';
 import { WordEditor } from '../parent/WordEditor';
 import { HoldButton } from './HoldButton';
+import { getMissionMinutes } from '../learning/settings';
 
 export function App() {
   const repository = useMemo(() => new IndexedDBProfileRepository(), []);
@@ -153,7 +154,8 @@ export function App() {
   if (screen === 'preflight') return <main className="launch-page">
     <p className="eyebrow">WORDS / SCOUT MISSION</p><h1>Ready to collect?</h1>
     <p>Listen for the word. Fly into its pod and hold steady to collect. First introductions show you the word; later visits ask you to find it by listening.</p>
-    <p>Four minutes of active play. Pause or finish whenever you need. Help is always welcome.</p>
+    <p>{getMissionMinutes(profile.missionMinutes)} minutes of active play. Pause or finish whenever you need. Help is always welcome.</p>
+    <p>Fly into the matching word pod to collect it. Lasers turn on for the short drone battle after a completed word.</p>
     <p>{enabled.length} active words · {enabled.length - unready.length} with approved audio</p>
     {unready.length > 0 && <p role="alert">A parent needs to review audio for: {unready.map(word => word.displayText).join(', ')}.</p>}
     {needsCues && <p role="alert">Preview and approve the short mission cues in the parent area’s sound settings.</p>}
@@ -181,7 +183,7 @@ export function App() {
         <p className="eyebrow"><span className="status-dot" /> ALL PILOTS WELCOME</p>
         <h1>A little practice.<br /><em>A big adventure.</em></h1>
         <p className="intro">Listen. Collect. Light up the stars. Your next word adventure starts here.</p>
-        <div className="launch-card mission-launch"><span className="eyebrow">WORDS / FOUR MINUTES</span><h2>Let’s go, pilot.</h2><p>Collect word pods. Power your ship. Bring every part home.</p><button className="button primary" disabled={!loaded} onClick={() => { stopFlight(); setScreen('preflight'); }}>Play word mission <span aria-hidden="true">↗</span></button><p>✦ {stars} lifetime Build Stars{stars >= 5 ? ' · Gold engine glow unlocked' : ''}</p><HoldButton onOpen={openParent} /></div>
+        <div className="launch-card mission-launch"><span className="eyebrow">WORDS / {getMissionMinutes(profile.missionMinutes)} MINUTES</span><h2>Let’s go, pilot.</h2><p>Collect word pods. Power your ship. Bring every part home.</p><button className="button primary" disabled={!loaded} onClick={() => { stopFlight(); setScreen('preflight'); }}>Play word mission <span aria-hidden="true">↗</span></button><p>✦ {stars} lifetime Build Stars{stars >= 5 ? ' · Gold engine glow unlocked' : ''}</p><HoldButton onOpen={openParent} /></div>
         <div className="launch-card">
           <span className="eyebrow">01 / FLIGHT CHECK</span>
           <h2>Meet your Scout</h2>

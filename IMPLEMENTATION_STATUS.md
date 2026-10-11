@@ -2,7 +2,17 @@
 
 Date: October 10, 2026 (America/Los_Angeles). Authority: `Wordship_Game_Design.md`.
 
-## Current round: Milestone 1 words-only vertical slice
+## Current round: parent playtest tuning
+
+The parent requested shorter missions and reported confusing lasers during word choices. Missions now default to three active minutes; the parent area offers a saved 1–5 minute selection. Existing profiles without that setting also use three minutes. Hangar/preflight copy reflects the saved choice, and each session records its planned length. Timer completion and saved active duration use that mission's fixed length, while the existing pause/Help rules stay in effect.
+
+Lasers now fire only during the post-word drone battle. Leaving combat clears all remaining shots before the next word, feedback, or rescue. Shooting drones currently creates arcade effects only; word completion awards one Build Star, one capped shield restoration, and one temporary power charge. No additional combat reward was introduced.
+
+Changed `default-config.json`, `src/learning/settings.ts`, `mission.ts`, `records.ts`, profile typing, the parent selector, hangar/preflight text, and `WordScene.ts`. Updated browser/unit coverage and recorded the user override in the design, start instructions, and README.
+
+Verification: `npm test` passed 39 tests; `npm run build` passed strict checking and production compilation; `npm run test:e2e` passed all 20 desktop/touch checks in 2.1 minutes, none skipped; `git diff --check` passed. New checks cover all supported durations, invalid/missing setting fallback, parent preference surviving reload, default three-minute natural completion, no shots during word choices, firing during combat, and clearing shots when returning to teaching. The existing Phaser large-chunk warning remains. Physical-device gameplay/audio testing remains outstanding.
+
+## Previous round: Milestone 1 words-only vertical slice
 
 Implemented the playable Scout word mission and parent editor. This completes the local implementation of the first slice; enjoyment, pronunciation clarity, and physical-device support still need parent playtesting before widening scope. No pushes were made.
 

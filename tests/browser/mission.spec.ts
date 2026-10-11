@@ -78,9 +78,15 @@ test('parent hold, import deduplication, and recording review persist', async ({
   await expect(row.getByText('Preview finished.', { exact: false })).toBeVisible();
   await row.getByRole('button', { name: 'Approve class pronunciation' }).click();
   await expect(row.getByText('Word saved.', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('Mission length', { exact: true })).toHaveValue('3');
+  await page.getByLabel('Mission length', { exact: true }).selectOption('2');
+  await page.getByRole('button', { name: 'Save parent settings', exact: true }).click();
+  await expect(page.getByText('Parent settings saved.', { exact: true })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('parent-editor.png'), fullPage: true });
   await page.reload();
   expect((await readSave(page)).words.find(word => word.normalizedText === 'class').audioStatus).toBe('approved_recording');
+  await page.getByRole('button', { name: 'Play word mission' }).click();
+  await expect(page.getByText('2 minutes of active play.', { exact: false })).toBeVisible();
 });
 
 test('approved WAV teaching capture runs through combat and saves one star', async ({ page }, testInfo) => {
@@ -90,14 +96,17 @@ test('approved WAV teaching capture runs through combat and saves one star', asy
   await page.getByRole('button', { name: 'Start teaching practice' }).click();
   const mission = page.getByTestId('word-mission');
   await expect(mission).toHaveAttribute('data-phase', 'assist');
+  await expect(page.getByTestId('mission-flight')).toHaveAttribute('data-active-shots', '0');
   const pod = page.getByTestId('answer-pod'); await expect(pod).toHaveCount(1);
   await expect(pod).toHaveText('class');
   await page.screenshot({ path: testInfo.outputPath('teaching-mission.png') });
   await pod.click();
   await expect(mission).toHaveAttribute('data-phase', 'burst', { timeout: 7000 });
+  await expect.poll(async () => Number(await page.getByTestId('mission-flight').getAttribute('data-active-shots'))).toBeGreaterThan(0);
   await expect(pod).toHaveCount(0);
   await page.screenshot({ path: testInfo.outputPath('combat-mission.png') });
   await expect(mission).toHaveAttribute('data-phase', 'assist', { timeout: 7000 });
+  await expect(page.getByTestId('mission-flight')).toHaveAttribute('data-active-shots', '0');
   await page.waitForTimeout(650); // A stationary ship must not complete the next teaching pod automatically.
   await expect(page.getByLabel('1 Build Stars this mission')).toBeVisible();
   await page.getByRole('button', { name: 'Finish now', exact: true }).click();
@@ -125,7 +134,8 @@ test('independent answer stays private; wrong choice then Help preserves evidenc
   await expect(page.getByLabel('Mission time remaining')).toHaveText(pausedTime!);
   await page.getByRole('button', { name: 'Resume', exact: true }).click();
   await page.waitForTimeout(700);
-  await expect(page.getByTestId('answer-pod')).toHaveCount(2); // auto-fire cannot resolve choices
+  await expect(page.getByTestId('answer-pod')).toHaveCount(2);
+  await expect(page.getByTestId('mission-flight')).toHaveAttribute('data-active-shots', '0');
   await page.screenshot({ path: testInfo.outputPath('independent-mission.png') });
   await wrong.click();
   await expect(page.getByLabel('2 shields', { exact: true })).toBeVisible({ timeout: 15000 });
@@ -224,10 +234,10 @@ test('word scene supports steering, background pause, and the full active timer'
   await page.waitForTimeout(1100); await expect(page.getByLabel('Mission time remaining')).toHaveText(pausedTime!);
   await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, value: false }); document.dispatchEvent(new Event('visibilitychange')); });
   await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
-  await page.clock.install(); await page.clock.fastForward(250000);
+  await page.clock.install(); await page.clock.fastForward(190000);
   await expect(page.getByRole('heading', { name: 'Nice collecting!' })).toBeVisible();
   const save = await readSave(page), session = save.sessions[0];
-  expect(session.activeDurationMs).toBe(240000); expect(session.endReason).toBe('time_complete');
+  expect(session.activeDurationMs).toBe(180000); expect(session.plannedDurationMs).toBe(180000); expect(session.endReason).toBe('time_complete');
   expect(save.grants).toHaveLength(0);
   expect(save.events.filter(event => event.sessionId !== 'fixture').map(event => event.outcome)).toEqual(['mission_end_unanswered']);
 });

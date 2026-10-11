@@ -137,6 +137,7 @@ export class WordScene extends Phaser.Scene {
       this.enemies.forEach(enemy => { enemy.active = false; enemy.image.setVisible(false); });
     }
     if (this.previousPhase !== state.phase) {
+      if (state.phase !== 'burst') this.shots.forEach(shot => { shot.active = false; });
       if (state.phase === 'feedback') { this.explode(this.ship.x, this.ship.y - 40, 0xf9cd73, 30); this.audio.effect('star'); }
       if (state.phase === 'burst') this.spawnWave();
       this.previousPhase = state.phase;
@@ -182,11 +183,11 @@ export class WordScene extends Phaser.Scene {
     const capture = this.dwell.update(accepting ? overlap : null, dt * 1000);
     if (capture) { this.command = undefined; void this.mission.capture(capture, this.inputMode); }
 
-    if (input && this.visualTime - this.shotAt > (state.phase === 'burst' ? .12 : .35)) {
+    if (input && state.phase === 'burst' && this.visualTime - this.shotAt > .12) {
       this.shotAt = this.visualTime;
       const shot = this.shots.find(shot => !shot.active);
       if (shot) Object.assign(shot, { active: true, x: this.ship.x, y: this.ship.y - 44 });
-      if (state.phase === 'burst') this.audio.effect('shot');
+      this.audio.effect('shot');
     }
 
     this.world.clear(); this.effects.clear();
@@ -201,7 +202,7 @@ export class WordScene extends Phaser.Scene {
       if (!shot.active) continue;
       shot.y -= worldDt * 1050;
       if (shot.y < -30) shot.active = false;
-      this.effects.fillStyle(0xa6ffff, state.phase === 'burst' ? 1 : .3).fillRect(shot.x - 3, shot.y, 6, 22);
+      this.effects.fillStyle(0xa6ffff).fillRect(shot.x - 3, shot.y, 6, 22);
       // Weapon collision is confined to the enemy pool. Answer pods are never weapon targets.
       if (state.phase === 'burst') for (const enemy of this.enemies) {
         if (enemy.active && Math.abs(enemy.image.x - shot.x) < 34 && Math.abs(enemy.image.y - shot.y) < 35) {
@@ -237,6 +238,7 @@ export class WordScene extends Phaser.Scene {
       this.reportAt = performance.now();
       this.surface.dataset.shipX = String(Math.round(this.ship.x)); this.surface.dataset.shipY = String(Math.round(this.ship.y));
       this.surface.dataset.activeMs = String(Math.round(state.activeMs)); this.surface.dataset.phase = state.phase;
+      this.surface.dataset.activeShots = String(this.shots.filter(shot => shot.active).length);
     }
   }
 }

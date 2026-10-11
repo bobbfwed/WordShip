@@ -3,6 +3,7 @@ import { ActiveClock } from '../platform/flight';
 import { decoysFor, seededRandom, shuffle, WordScheduler } from './words';
 import type { InputMode, PracticeEvent, ProgressRepository, Session } from './records';
 import type { Profile, Word } from '../storage/repository';
+import { getMissionMinutes } from './settings';
 
 export type Phase = 'loading' | 'announce' | 'choice' | 'assist' | 'saving' | 'feedback' | 'burst' | 'rescue' | 'landing' | 'ended';
 export type SpeechMode = 'prompt' | 'model' | 'correction' | 'confirmation';
@@ -30,6 +31,7 @@ export class CaptureDwell {
 
 export class WordMission {
   readonly session: Session;
+  readonly durationMs: number;
   private readonly clock: ActiveClock;
   private readonly scheduler: WordScheduler;
   private readonly random: () => number;
@@ -54,15 +56,16 @@ export class WordMission {
     private readonly repository: ProgressRepository, private readonly audio: MissionAudio,
     history: PracticeEvent[], lifetimeStars: number, today: string, seed: number,
     private readonly now: () => number = () => performance.now(), private readonly calendar: () => Date = () => new Date()) {
+    this.durationMs = getMissionMinutes(profile.missionMinutes) * 60000;
     this.random = seededRandom(seed);
     this.clock = new ActiveClock(now);
     this.clock.setPaused('loading', true);
     this.scheduler = new WordScheduler(pool, new Set(history.filter(event => event.outcome === 'modeled_completion').map(event => event.contentId)), this.random, today);
     this.session = { id: crypto.randomUUID(), profileId: profile.id, seed, plannedSubjects: ['words'], activeDurationMs: 0,
-      startedAt: calendar().toISOString(), endedAt: null, endReason: null, completedPromptCount: 0 };
+      plannedDurationMs: this.durationMs, startedAt: calendar().toISOString(), endedAt: null, endReason: null, completedPromptCount: 0 };
     this.state = { phase: 'loading', promptId: '', target: null, options: [], modeled: false, revealed: false,
       assisted: false, paused: false, speaking: false, shields: 3, power: 0, queuedPower: false, nova: 0,
-      stars: 0, lifetimeStars, remainingSeconds: 240, activeMs: 0, supportOffered: false,
+      stars: 0, lifetimeStars, remainingSeconds: this.durationMs / 1000, activeMs: 0, supportOffered: false,
       audioError: '', saveError: '', attempt: 0, endReason: null };
   }
 
@@ -232,10 +235,10 @@ export class WordMission {
   }
 
   tick(): void {
-    const elapsed = Math.min(defaults.mission.activeDurationMs, this.clock.tick());
+    const elapsed = Math.min(this.durationMs, this.clock.tick());
     this.state.activeMs = elapsed;
-    this.state.remainingSeconds = Math.max(0, Math.ceil((defaults.mission.activeDurationMs - elapsed) / 1000));
-    if (elapsed >= defaults.mission.activeDurationMs && !['landing', 'ended'].includes(this.state.phase)) { void this.end('time_complete'); return; }
+    this.state.remainingSeconds = Math.max(0, Math.ceil((this.durationMs - elapsed) / 1000));
+    if (elapsed >= this.durationMs && !['landing', 'ended'].includes(this.state.phase)) { void this.end('time_complete'); return; }
     if (!this.pauses.size && !this.state.audioError) {
       if (this.state.phase === 'feedback' && !this.state.speaking && elapsed - this.phaseAt >= 600) {
         this.state.phase = 'burst'; this.phaseAt = elapsed;
@@ -269,7 +272,7 @@ export class WordMission {
     const remainingAudio = this.lastAudio;
     this.pending = async () => {
       if (event) await this.repository.savePractice(event, false);
-      await this.repository.saveSession({ ...this.session, activeDurationMs: Math.min(240000, this.clock.tick()),
+      await this.repository.saveSession({ ...this.session, activeDurationMs: Math.min(this.durationMs, this.clock.tick()),
         endedAt: this.calendar().toISOString(), endReason: reason });
       await remainingAudio;
       this.state.speaking = false; this.state.phase = 'ended'; this.emit();

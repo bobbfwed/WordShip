@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { AudioPreview } from '../audio/preview';
 import { recordingFor, starterRecordings, missionCues } from '../audio/words';
 import { parseWords, wordWeight, type Priority } from '../learning/words';
+import { getMissionMinutes, MISSION_MINUTES } from '../learning/settings';
 import type { AudioAsset, PracticeEvent } from '../learning/records';
 import { IndexedDBProfileRepository, localDate, type Profile, type Word } from '../storage/repository';
 
@@ -59,6 +60,11 @@ export function WordEditor(props: Props) {
     </section>
     <section className="parent-panel" aria-labelledby="settings-heading">
       <h2 id="settings-heading">Controls and sound</h2>
+      <label className="field-label" htmlFor="mission-length">Mission length</label>
+      <select id="mission-length" value={getMissionMinutes(settings.missionMinutes)} onChange={event => setSettings({ ...settings, missionMinutes: Number(event.target.value) })}>
+        {MISSION_MINUTES.map(minutes => <option key={minutes} value={minutes}>{minutes} {minutes === 1 ? 'minute' : 'minutes'}{minutes === 3 ? ' (default)' : ''}</option>)}
+      </select>
+      <p className="fine-print">Active play time; teaching, Help, and pauses do not use up the timer. Changes apply to the next mission.</p>
       <p>Recorded-word missions use short Windows voice cues: “Find,” “Let’s try that one again. Find,” and “Let’s learn.”</p>
       <button className="button secondary" disabled={busy} onClick={() => void previewCues()}>Preview mission cues</button>
       <label className="check-label"><input type="checkbox" disabled={!cuesPreviewed && !settings.cuesReviewed} checked={settings.cuesReviewed ?? false} onChange={event => setSettings({ ...settings, cuesReviewed: event.target.checked })} />I listened and the mission cues are clear.</label>

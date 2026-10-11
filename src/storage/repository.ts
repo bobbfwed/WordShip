@@ -19,6 +19,7 @@ export type Profile = {
   narrationVolume?: number;
   effectsVolume?: number;
   musicVolume?: number;
+  missionMinutes?: number;
 };
 
 export type Word = Omit<(typeof starter.words)[number], 'introducedDate' | 'audioRef' | 'audioStatus' | 'pronunciationOverride' | 'priority'> & {

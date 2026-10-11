@@ -26,7 +26,9 @@ Use WASD, arrow keys, or relative touch drag to steer. Hold the ship in a pod fo
 
 Use a portrait phone or a sufficiently tall window. If the available playfield cannot keep the words legible and separate, the mission pauses and asks for more room; enlarging it resumes without a penalty.
 
-Each completed word earns one permanent Build Star. Wrong choices cost at most one shield per question; a rescue restores shields instead of ending the game. Shooting ignores unanswered pods. After capture, labels disappear and the drones become combat targets. Four minutes of active time ends the mission; teaching/help, pause, background, loading, and recovery time are excluded. Ending early preserves earned stars. Results do not start another mission automatically.
+Each completed word earns one permanent Build Star, restores one shield (up to three), and adds one temporary power charge. Wrong choices cost at most one shield per question; a rescue restores shields instead of ending the game. Lasers fire only during the short battle after word collection. Shooting drones produces explosions and sounds; it does not award points, stars, or power. After capture, labels disappear and the drones become combat targets.
+
+Missions default to **three minutes** of active play. A parent can select **1–5 minutes** under **Mission length**, then **Save parent settings**. The next mission uses that length, shown in the hangar and preflight. Teaching/help, pause, background, loading, and recovery time are excluded. Ending early preserves earned stars. Results do not start another mission automatically.
 
 The optional untimed flight check and original sound check remain available for testing controls and device audio. Nicknames, words, approvals, recordings, first attempts, assisted completions, and stars are saved locally in this browser. The seven starter words import once, with introduction dates assigned on first load.
 

@@ -3,6 +3,8 @@
 
 Version: 1.0 | Prepared: October 10, 2026 | Status: Design handoff, not an implemented game
 
+**Parent playtest update (October 10, 2026):** Missions now default to **three minutes** of active play, with a saved parent choice of 1–5 minutes. This overrides the original four-minute tuning below. Lasers fire only in post-answer drone combat; word choices use ship collection. Drone destruction currently supplies arcade effects, with no extra points, Build Stars, or power. Word completion supplies the star, shield restoration, and power charge.
+
 **Product promise:** Fly a satisfying 1990s-style arcade spaceship, collect the answer you hear, blast through a spectacular reward wave, and visibly build a better-looking ship by practicing.
 
 This specification is the implementation authority. Reference images are mood boards only. Numeric tuning values are initial design hypotheses, not validated educational prescriptions. Do not claim that this game treats a condition or that in-game performance proves reading mastery.
