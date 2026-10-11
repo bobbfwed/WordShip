@@ -36,10 +36,53 @@ describe('global game voice', () => {
     const fetchClip = vi.fn(); vi.stubGlobal('fetch', fetchClip);
     const audio = new WordAudio({ ...newProfile(), voiceURI: local.voiceURI }, [local], []);
     await audio.prepare([word]);
-    for (const mode of ['prompt', 'correction', 'model', 'confirmation'] as const) await audio.play(word, mode);
-    expect(utterances.map(utterance => utterance.text)).toEqual(['Find class.', "Let's try that one again. Find class.", 'class', 'class']);
+    for (const mode of ['prompt', 'correction', 'model', 'confirmation'] as const)
+      await audio.play(word, mode, ['model', 'correction'].includes(mode) ? .75 : 1);
+    expect(utterances.map(utterance => utterance.text)).toEqual(['Find class.', "Let's try that one again. Find class.", "Let's learn. class.", 'class']);
+    expect(utterances.map(utterance => utterance.rate)).toEqual([1, .75, .75, 1]);
     expect(utterances.every(utterance => utterance.voice === local)).toBe(true);
     expect(fetchClip).not.toHaveBeenCalled();
     audio.dispose();
+  });
+
+  it('slows approved recordings with pitch preservation using preflighted bytes and releases cached URLs', async () => {
+    const blob = new Blob([new Uint8Array(20)], { type: 'audio/wav' });
+    const sources: { buffer?: AudioBuffer; onended?: () => void; start: () => void }[] = [];
+    vi.stubGlobal('AudioContext', class {
+      state = 'running'; resume = async () => {}; close = async () => {};
+      decodeAudioData = async () => ({} as AudioBuffer);
+      createGain = () => ({ gain: { value: 1 }, connect() {}, disconnect() {} });
+      createBufferSource() {
+        const source = { buffer: undefined as AudioBuffer | undefined, onended: undefined as (() => void) | undefined,
+          connect() {}, disconnect() {}, stop() {}, start() { queueMicrotask(() => source.onended?.()); } };
+        sources.push(source); return source;
+      }
+    });
+    const clips: HTMLAudioElement[] = [];
+    vi.stubGlobal('Audio', class {
+      constructor(public src: string) { clips.push(this as unknown as HTMLAudioElement); }
+      onended?: () => void; pause() {};
+      play = async () => { queueMicrotask(() => this.onended?.()); };
+    });
+    const fetchClip = vi.fn(async () => ({ ok: true, blob: async () => blob, arrayBuffer: async () => blob.arrayBuffer() }));
+    vi.stubGlobal('fetch', fetchClip);
+    const createUrl = vi.spyOn(URL, 'createObjectURL'), revokeUrl = vi.spyOn(URL, 'revokeObjectURL');
+    const audio = new WordAudio({ ...newProfile(), cuesReviewed: true }, [], []);
+    try {
+      await audio.prepare([word]);
+      const preflightFetches = fetchClip.mock.calls.length;
+      await audio.play(word, 'model', .75);
+      await audio.play(word, 'prompt', .75);
+      expect(clips.map(clip => [clip.playbackRate, clip.preservesPitch])).toEqual([[.75, true], [.75, true]]);
+      expect(clips[0].src).toBe(clips[1].src);
+      expect(fetchClip.mock.calls).toHaveLength(preflightFetches);
+      expect(createUrl).toHaveBeenCalledTimes(1);
+      const before = sources.length;
+      await audio.play(word, 'confirmation', 1);
+      expect(sources.length).toBe(before + 1); // Normal recordings still use the decoded Web Audio buffer.
+      expect(clips).toHaveLength(2);
+      audio.dispose();
+      expect(revokeUrl).toHaveBeenCalledWith(clips[0].src);
+    } finally { audio.dispose(); createUrl.mockRestore(); revokeUrl.mockRestore(); }
   });
 });

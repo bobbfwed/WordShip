@@ -13,6 +13,19 @@ function mockSpeech() {
 }
 
 describe('audio preview safety', () => {
+  it('extends the speech deadline at the slower rate and resets to normal for later page speech', async () => {
+    vi.useFakeTimers();
+    const utterances = mockSpeech();
+    const audio = new AudioPreview(), voice = { localService: true } as SpeechSynthesisVoice;
+    const slowed = audio.speak(voice, false, 'Find class.', 1, .75);
+    await vi.advanceTimersByTimeAsync(16000);
+    expect(speechSynthesis.cancel).not.toHaveBeenCalled();
+    expect(utterances[0].rate).toBe(.75);
+    utterances[0].onend?.({} as SpeechSynthesisEvent); await slowed;
+    const normal = audio.speak(voice, false, 'WordShip');
+    expect(utterances[1].rate).toBe(1);
+    utterances[1].onend?.({} as SpeechSynthesisEvent); await normal;
+  });
   it('lets a paragraph finish beyond the short word-preview timeout', async () => {
     vi.useFakeTimers();
     const utterances = mockSpeech();

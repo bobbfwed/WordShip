@@ -126,6 +126,8 @@
     ]
   },
   "audio": {
+    "normalSpeechRate": 1.0,
+    "supportedSpeechRate": 0.75,
     "preferredLocale": "en-US",
     "preferApprovedRecordings": true,
     "allowGenericTtsForPhonemes": false,

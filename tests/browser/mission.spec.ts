@@ -144,6 +144,30 @@ test('parent hold, import deduplication, and recording review persist', async ({
   await expect(page.getByText('2 minutes of active play.', { exact: false })).toBeVisible();
 });
 
+test('recorded teaching and Replay play at 75 percent with pitch preservation', async ({ page }) => {
+  await page.addInitScript(() => {
+    const state = window as unknown as { recordedPlayers: HTMLAudioElement[] };
+    state.recordedPlayers = [];
+    const NativeAudio = window.Audio;
+    window.Audio = class extends NativeAudio {
+      constructor(src?: string) { super(src); state.recordedPlayers.push(this); }
+    };
+  });
+  await seed(page, 'recording');
+  await page.getByRole('button', { name: 'Start teaching practice' }).click();
+  await expect(page.getByTestId('word-mission')).toHaveAttribute('data-phase', 'assist', { timeout: 10000 });
+  const clips = () => page.evaluate(() => (window as unknown as { recordedPlayers: HTMLAudioElement[] }).recordedPlayers
+    .map(audio => ({ rate: audio.playbackRate, preservesPitch: audio.preservesPitch, ended: audio.ended, src: audio.src })));
+  expect(await clips()).toHaveLength(1);
+  expect((await clips())[0]).toMatchObject({ rate: .75, preservesPitch: true, ended: true });
+  await page.getByRole('button', { name: 'Replay', exact: true }).click();
+  await expect.poll(async () => (await clips()).length).toBe(2);
+  await expect(page.getByTestId('word-mission')).toHaveAttribute('data-phase', 'assist');
+  expect((await clips())[1]).toMatchObject({ rate: .75, preservesPitch: true, ended: true });
+  expect((await clips())[1].src).toBe((await clips())[0].src);
+  await page.getByRole('button', { name: 'Finish now', exact: true }).click();
+});
+
 test('approved WAV teaching capture runs through combat and saves one star', async ({ page }, testInfo) => {
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await seed(page, 'recording');

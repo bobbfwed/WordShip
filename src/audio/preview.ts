@@ -30,21 +30,23 @@ export class AudioPreview {
     return this.playFile('/assets/audio/class-preview.wav');
   }
 
-  playFile(path: string, volume = 1): Promise<void> {
+  playFile(path: string, volume = 1, rate = 1): Promise<void> {
     this.cancel();
     activeAudio?.cancel();
     activeAudio = this;
     const audio = new Audio(path);
     audio.volume = volume;
+    audio.playbackRate = rate;
+    audio.preservesPitch = true;
     this.recording = audio;
     return this.run((resolve, reject) => {
       audio.onended = resolve;
       audio.onerror = () => reject(new Error('The audio sample could not play.'));
       void audio.play().catch(() => reject(new Error('Audio is unavailable. Try the preview button again.')));
-    });
+    }, 15000 / rate);
   }
 
-  speak(voice: SpeechSynthesisVoice, consent: boolean, text = 'class', volume = 1): Promise<void> {
+  speak(voice: SpeechSynthesisVoice, consent: boolean, text = 'class', volume = 1, rate = 1): Promise<void> {
     if (!voice.localService && !consent) return Promise.reject(new Error('Enable remote voice consent before using this voice.'));
     this.cancel();
     activeAudio?.cancel();
@@ -52,12 +54,13 @@ export class AudioPreview {
     return this.run((resolve, reject) => {
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.volume = volume;
+      utterance.rate = rate;
       utterance.voice = voice;
       utterance.lang = voice.lang;
       utterance.onend = resolve;
       utterance.onerror = () => reject(new Error('This voice could not play. Choose another voice or try again.'));
       speechSynthesis.speak(utterance);
-    }, Math.max(15000, text.length * 90 + 5000));
+    }, Math.max(15000, text.length * 90 + 5000) / rate);
   }
 
   private run(start: (resolve: () => void, reject: (error: Error) => void) => void, timeoutMs = 15000): Promise<void> {

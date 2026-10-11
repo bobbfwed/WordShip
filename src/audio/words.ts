@@ -4,6 +4,7 @@ import type { AudioAsset } from '../learning/records';
 import type { MissionAudio, SpeechMode } from '../learning/mission';
 import type { Profile, Word } from '../storage/repository';
 import { AudioPreview } from './preview';
+import defaults from '../../default-config.json';
 
 export const starterRecordings = recordings;
 export const missionCues = cues;
@@ -27,6 +28,8 @@ export class WordAudio implements MissionAudio {
   private source?: AudioBufferSourceNode;
   private reject?: (reason: Error) => void;
   private readonly buffers = new Map<string, AudioBuffer>();
+  private readonly wordFiles = new Map<string, Blob>();
+  private readonly slowUrls = new Map<string, string>();
   private generation = 0;
   private quiet = true;
   private nextMusicAt = 0;
@@ -53,7 +56,12 @@ export class WordAudio implements MissionAudio {
     for (const word of words) {
       const file = recordingFor(word, this.assets);
       if (!file) continue;
-      this.buffers.set(word.id, await this.decode(file));
+      const blob = typeof file === 'string' ? await fetch(file).then(response => {
+        if (!response.ok) throw new Error('A selected recording is unavailable.');
+        return response.blob();
+      }) : file;
+      this.buffers.set(word.id, await this.decode(blob));
+      this.wordFiles.set(word.id, blob);
     }
   }
 
@@ -79,7 +87,7 @@ export class WordAudio implements MissionAudio {
     });
   }
 
-  async play(word: Word, mode: SpeechMode): Promise<void> {
+  async play(word: Word, mode: SpeechMode, rate = defaults.audio.normalSpeechRate): Promise<void> {
     this.cancel();
     const generation = this.generation;
     const buffer = this.buffers.get(word.id);
@@ -89,13 +97,22 @@ export class WordAudio implements MissionAudio {
       if (generation !== this.generation) throw new Error('Interrupted audio.');
       const cue = mode === 'prompt' ? 'find' : mode === 'correction' ? 'retry' : mode === 'model' ? 'teach' : null;
       if (cue) await this.playBuffer(this.buffers.get(`cue-${cue}`)!, generation);
-      await this.playBuffer(buffer, generation); return;
+      if (generation !== this.generation) throw new Error('Interrupted audio.');
+      if (rate === defaults.audio.normalSpeechRate) await this.playBuffer(buffer, generation);
+      else {
+        // HTML media preserves pitch when slowing; changing a buffer-source rate would lower it.
+        let url = this.slowUrls.get(word.id);
+        if (!url) { url = URL.createObjectURL(this.wordFiles.get(word.id)!); this.slowUrls.set(word.id, url); }
+        await this.preview.playFile(url, this.profile.narrationVolume ?? 1, rate);
+      }
+      return;
     }
     const voice = this.voices.find(entry => entry.voiceURI === this.profile.voiceURI);
     if (!voice || !audioEligible(word, this.assets, this.profile, this.voices)) throw new Error('Review the selected voice for this word first.');
     const wordText = word.pronunciationOverride?.trim() || word.displayText;
-    const text = mode === 'prompt' ? `Find ${wordText}.` : mode === 'correction' ? `Let's try that one again. Find ${wordText}.` : wordText;
-    return this.preview.speak(voice, this.profile.remoteVoiceConsent, text, this.profile.narrationVolume ?? 1);
+    const text = mode === 'prompt' ? `Find ${wordText}.` : mode === 'correction' ? `Let's try that one again. Find ${wordText}.`
+      : mode === 'model' ? `Let's learn. ${wordText}.` : wordText;
+    return this.preview.speak(voice, this.profile.remoteVoiceConsent, text, this.profile.narrationVolume ?? 1, rate);
   }
 
   cancel(): void {
@@ -134,5 +151,10 @@ export class WordAudio implements MissionAudio {
     oscillator.start(); oscillator.stop(this.context.currentTime + duration);
   }
 
-  dispose(): void { this.cancel(); void this.context.close(); }
+  dispose(): void {
+    this.cancel();
+    for (const url of this.slowUrls.values()) URL.revokeObjectURL(url);
+    this.slowUrls.clear(); this.wordFiles.clear(); this.buffers.clear();
+    void this.context.close();
+  }
 }

@@ -8,7 +8,7 @@ import { localDate } from './dates';
 
 export type Phase = 'loading' | 'announce' | 'choice' | 'assist' | 'saving' | 'feedback' | 'burst' | 'rescue' | 'landing' | 'ended';
 export type SpeechMode = 'prompt' | 'model' | 'correction' | 'confirmation';
-export interface MissionAudio { play(word: Word, mode: SpeechMode): Promise<void>; cancel(): void }
+export interface MissionAudio { play(word: Word, mode: SpeechMode, rate?: number): Promise<void>; cancel(): void }
 export type MissionSnapshot = {
   phase: Phase; promptId: string; target: Word | null; options: Word[]; modeled: boolean; revealed: boolean;
   assisted: boolean; paused: boolean; speaking: boolean; shields: number; power: number; queuedPower: boolean;
@@ -45,6 +45,7 @@ export class WordMission {
   private generation = 0;
   private retrySpeech = false;
   private speechMode: SpeechMode = 'prompt';
+  private speechRate: number = defaults.audio.normalSpeechRate;
   private lastAudio: Promise<void> = Promise.resolve();
   private pending?: () => Promise<void>;
   private writing = false;
@@ -100,15 +101,17 @@ export class WordMission {
     this.speak(teach ? 'model' : 'prompt');
   }
 
-  private speak(mode: SpeechMode): void {
+  private speak(mode: SpeechMode, rate = mode === 'model' || mode === 'correction'
+    ? defaults.audio.supportedSpeechRate : defaults.audio.normalSpeechRate): void {
     if (!this.state.target || this.state.phase === 'ended' || this.state.phase === 'landing') return;
     const generation = ++this.generation;
     this.audio.cancel();
     this.speechMode = mode;
+    this.speechRate = rate;
     this.state.speaking = true; this.state.audioError = '';
     this.clock.setPaused('audio-recovery', false);
     const phase = this.state.phase;
-    this.lastAudio = this.audio.play(this.state.target, mode).then(() => {
+    this.lastAudio = this.audio.play(this.state.target, mode, rate).then(() => {
       if (generation !== this.generation) return;
       this.state.speaking = false;
       if (phase === 'announce' && this.state.phase === 'announce') {
@@ -130,7 +133,7 @@ export class WordMission {
     if (!['announce', 'choice', 'assist', 'feedback'].includes(this.state.phase)) return;
     if (this.state.phase !== 'feedback') this.state.phase = 'announce';
     this.replays++;
-    this.speak(this.state.phase === 'feedback' ? 'confirmation' : this.state.revealed ? 'model' : 'prompt');
+    this.speak(this.state.phase === 'feedback' ? 'confirmation' : this.state.revealed ? 'model' : 'prompt', defaults.audio.supportedSpeechRate);
   }
   private replays = 0;
 
@@ -157,7 +160,7 @@ export class WordMission {
         this.generation++; this.audio.cancel(); this.state.speaking = false; this.retrySpeech = true;
       }
     } else this.pauses.delete(reason);
-    if (!this.pauses.size && this.retrySpeech) { this.retrySpeech = false; this.speak(this.speechMode); }
+    if (!this.pauses.size && this.retrySpeech) { this.retrySpeech = false; this.speak(this.speechMode, this.speechRate); }
     this.emit();
   }
 

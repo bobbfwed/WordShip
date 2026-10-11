@@ -2,7 +2,32 @@
 
 Date: October 11, 2026 (America/Los_Angeles). Authority: `Wordship_Game_Design.md`.
 
-## Current round: Milestone 2 word scheduling and parent review evidence
+## Current round: slower teaching, Help, corrections and Replay
+
+Applied the parent's requested 70–80% speech tuning at a 75% rate for new-word teaching, Help/models, corrections, and Replay. Ordinary independent prompts, automatic confirmations, and page/menu narration retain normal speed. Rate defaults live in `default-config.json`; no new preference, schema migration, dependency, or recording asset was needed.
+
+Replay and Help already had different learning behavior in independent questions, although during modeled teaching the answer is already visible. Replay still repeats audio without revealing/highlighting an unresolved independent answer or marking assistance. Help reveals/highlights the answer, pauses active time, and marks assisted evidence. Device-voice modeling now says “Let's learn” before the word, matching the recorded teaching cue. Resume preserves the interrupted speech's rate; confirmations and later prompts return to normal speed. Slower speech gets a longer completion deadline.
+
+Approved recorded words retain their normal decoded-buffer playback at normal speed. For slower playback, `WordAudio` retains preflighted file bytes and uses a reusable local Blob URL with HTML media playback rate 0.75 and pitch preservation enabled. Recorded instruction cues stay at normal speed. There is no replay-time file fetch, audio regeneration, or renewed approval. Cancellation keeps existing ownership/generation safeguards, and disposal revokes URLs and clears cached bytes/buffers. The browser APIs are documented in the README with the [speech rate](https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesisUtterance/rate) and [pitch preservation](https://developer.mozilla.org/en-US/docs/Web/API/HTMLMediaElement/preservesPitch) references.
+
+Changed `src/audio/{preview,words}.ts`, `src/learning/mission.ts`, config, design/start notes, and README. Unit coverage checks selective rates, interrupted Replay, slower deadlines, normal-rate reset, pitch settings, no replay-time fetch, and URL disposal. New desktop/touch checks verify normal and slower device utterances, Replay target privacy/independent evidence, Help/correction assistance, and actual WAV completion at 75% with pitch preservation requested.
+
+### Actual verification
+
+Commands used `npm.cmd` with the installed Node.js directory added to this process's PATH. Browser checks run outside the sandbox as in previous rounds.
+
+| Command | Result |
+| --- | --- |
+| `npm.cmd test` | 72 passed across six files. |
+| `npm.cmd run typecheck` | Passed strict TypeScript checking, also checked within the build. |
+| `npm.cmd run build` | Passed production compilation. Existing Phaser chunk warning remains (~1.375 MB minified / 358 KB gzip). |
+| `npm.cmd run test:e2e -- --grep 'Replay slows\|recorded teaching and Replay'` | Four passed on desktop and Pixel 7 touch/viewport emulation, in 56.6 seconds. |
+| `npm.cmd run test:e2e` | Final full regression: 38 passed, none skipped, in 4.5 minutes. Desktop Chromium and Pixel 7 touch/viewport emulation. |
+| `git diff --check` | Passed, including final documentation updates. |
+
+No unit, targeted browser, or full-regression failures occurred. Device-speech fixtures verify rate selection/text/evidence, not audible pronunciation or an exact duration ratio. WAV checks exercise real playback completion and browser pitch/rate settings; they do not measure acoustic fidelity. Audible quality and actual iOS/Android speed, pitch preservation, autoplay permissions, and interruption recovery remain untested on physical devices. Parent/child playtesting is still needed. Milestone 2 progression/customization/backups remain the next development work. Changes are committed locally after verification; the user manages pushes.
+
+## Previous round: Milestone 2 word scheduling and parent review evidence
 
 Implemented the word-scheduling portion of Milestone 2. Target weights now combine the supplied recency, priority, recent-difficulty, sparse-evidence, and due-review factors. Every fifth newly scheduled target reserves eligible words at least seven days old. Coverage introductions drain in ordinary slots; reserved introductions also leave the coverage queue. Cooldown tracks the last two distinct targets, relaxing within the older pool first, then safely for small lists. Retries keep the same target and scheduling slot. Archived/paused words are excluded from target, introduction, and distractor pools. Audio approval remains the preflight gate; one-word missions remain visibly teaching-only and zero-word configurations retain the setup requirement.
 

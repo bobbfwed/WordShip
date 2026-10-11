@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-type Spoken = { text: string; voice: string };
+type Spoken = { text: string; voice: string; rate: number };
 async function spoken(page: Page): Promise<Spoken[]> {
   return page.evaluate(() => (window as unknown as { speechLog: Spoken[] }).speechLog);
 }
@@ -19,7 +19,7 @@ async function speechBrowser(page: Page) {
     Object.defineProperty(speechSynthesis, 'getVoices', { value: () => voices });
     Object.defineProperty(speechSynthesis, 'cancel', { value: () => clearTimeout(timer) });
     Object.defineProperty(speechSynthesis, 'speak', { value: (utterance: SpeechSynthesisUtterance) => {
-      state.speechLog.push({ text: utterance.text, voice: utterance.voice!.voiceURI });
+      state.speechLog.push({ text: utterance.text, voice: utterance.voice!.voiceURI, rate: utterance.rate });
       timer = setTimeout(() => {
         state.speechFinished.push(utterance.text);
         utterance.onend?.(new Event('end') as SpeechSynthesisEvent);
@@ -99,6 +99,53 @@ test('titles, hover and focus reading use the chosen voice; page switches persis
   await page.getByRole('button', { name: 'Save parent settings', exact: true }).click();
   await expect(page.getByText('Parent settings saved.', { exact: true })).toBeVisible();
   expect((await savedProfile(page)).pageSpeech).toMatchObject({ hangar: false, parent: false, preflight: false });
+});
+
+test('Replay slows speech without revealing the answer; Help and correction slow and preserve assistance', async ({ page }) => {
+  await speechBrowser(page);
+  await page.getByLabel('Device voice', { exact: true }).selectOption('local-b');
+  await expect.poll(async () => (await savedProfile(page)).voiceURI).toBe('local-b');
+  await reviewedWords(page);
+  await page.getByRole('button', { name: 'Play word mission' }).click();
+  await page.getByRole('button', { name: 'Start word mission', exact: true }).click();
+  const mission = page.getByTestId('word-mission');
+  await expect(mission).toHaveAttribute('data-phase', 'choice');
+  await page.getByRole('button', { name: 'Page speech: On', exact: true }).click();
+  const first = (await spoken(page)).find(entry => entry.text.startsWith('Find '))!;
+  expect(first.rate).toBe(1);
+  const target = first.text.replace(/^Find /, '').replace(/\.$/, '');
+  await page.getByRole('button', { name: 'Replay', exact: true }).click();
+  await expect.poll(async () => (await spoken(page)).filter(entry => entry.text === first.text).at(-1)?.rate).toBe(.75);
+  await expect(mission).toHaveAttribute('data-phase', 'choice');
+  await expect(page.locator('.modeled-pod')).toHaveCount(0);
+  await expect(page.locator('.mission-banner')).not.toContainText(target);
+  await expect(page.getByTestId('mission-flight')).toHaveAttribute('data-phase', 'choice');
+  await page.getByTestId('answer-pod').filter({ hasText: new RegExp(`^${target}$`) }).click({ force: true });
+  await expect(page.getByLabel('1 Build Stars this mission')).toBeVisible({ timeout: 15000 });
+  expect((await spoken(page)).find(entry => entry.text === target)?.rate).toBe(1);
+  await expect(mission).toHaveAttribute('data-phase', 'choice', { timeout: 7000 });
+  const second = (await spoken(page)).filter(entry => entry.text.startsWith('Find ')).at(-1)!;
+  expect(second.rate).toBe(1);
+  const nextTarget = second.text.replace(/^Find /, '').replace(/\.$/, '');
+  await page.getByTestId('answer-pod').filter({ hasNotText: new RegExp(`^${nextTarget}$`) }).click({ force: true });
+  await expect(mission).toHaveAttribute('data-phase', 'choice');
+  await expect.poll(async () => (await spoken(page)).find(entry => entry.text.startsWith("Let's try that one again."))?.rate).toBe(.75);
+  await page.getByRole('button', { name: 'Help', exact: true }).click();
+  await expect(mission).toHaveAttribute('data-phase', 'assist');
+  await expect.poll(async () => (await spoken(page)).find(entry => entry.text === `Let's learn. ${nextTarget}.`)?.rate).toBe(.75);
+  await expect(page.locator('.modeled-pod')).toHaveText(nextTarget);
+  await expect(page.getByTestId('mission-flight')).toHaveAttribute('data-phase', 'assist');
+  await page.getByTestId('answer-pod').filter({ hasText: new RegExp(`^${nextTarget}$`) }).click({ force: true });
+  await expect(page.getByLabel('2 Build Stars this mission')).toBeVisible({ timeout: 15000 });
+  await page.getByRole('button', { name: 'Finish now', exact: true }).click();
+  const events = await page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>(resolve => { const request = indexedDB.open('wordship'); request.onsuccess = () => resolve(request.result); });
+    const events = await new Promise<any[]>(resolve => { const request = db.transaction('events').objectStore('events').getAll(); request.onsuccess = () => resolve(request.result); });
+    db.close(); return events.filter(event => event.sessionId !== 'fixture');
+  });
+  expect(events.find(event => event.contentId.endsWith(`-${target}`))).toMatchObject({ outcome: 'independent_correct', priorHelp: false, replayCount: 1 });
+  expect(events.filter(event => event.contentId.endsWith(`-${nextTarget}`)).map(event => event.outcome).sort())
+    .toEqual(['assisted_correct', 'independent_incorrect']);
 });
 
 test('global voice overrides reviewed recordings and page speech off leaves game instructions on', async ({ page }) => {

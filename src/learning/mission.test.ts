@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import starter from '../../starter-content.json';
 import { newProfile, type Word } from '../storage/repository';
 import type { PracticeEvent, ProgressRepository, Session } from './records';
-import { CaptureDwell, WordMission } from './mission';
+import { CaptureDwell, WordMission, type SpeechMode } from './mission';
 import { parseWords, seededRandom, shuffle, wordWeight } from './words';
 
 const words = starter.words.map(word => ({ ...word, priority: 'normal', introducedDate: '2026-10-10', createdAt: '2026-10-10T12:00:00Z' })) as Word[];
@@ -11,6 +11,7 @@ const settle = async () => { for (let i = 0; i < 8; i++) await Promise.resolve()
 function setup(modeled = false, missionMinutes?: number, historyProfileId = 'local-player') {
   let time = 0, total = 0, fail = false;
   const events: PracticeEvent[] = [], sessions: Session[] = [], grants = new Set<string>();
+  const speech: { mode: SpeechMode; rate?: number }[] = [];
   const repository: ProgressRepository = {
     async savePractice(event, completed) {
       if (fail) throw new Error('Disk unavailable');
@@ -25,11 +26,41 @@ function setup(modeled = false, missionMinutes?: number, historyProfileId = 'loc
     timestamp: '2026-10-10T12:00:00Z', attemptIndex: 0, firstChoice: false, priorHelp: true,
     deviceId: 'fixture', subject: 'words', phase: 'assist', choice: word.normalizedText,
     replayCount: 0, inputMode: 'precision', activeMs: 0 }));
-  const mission = new WordMission(words, { ...newProfile(), missionMinutes }, repository, { play: async () => {}, cancel() {} }, history, 0, '2026-10-10', 42, () => time);
-  return { mission, events, sessions, fail: (value: boolean) => { fail = value; }, advance: async (delta: number) => { time += delta; mission.tick(); await settle(); } };
+  const mission = new WordMission(words, { ...newProfile(), missionMinutes }, repository,
+    { async play(_word, mode, rate) { speech.push({ mode, rate }); }, cancel() {} }, history, 0, '2026-10-10', 42, () => time);
+  return { mission, events, sessions, speech, fail: (value: boolean) => { fail = value; }, advance: async (delta: number) => { time += delta; mission.tick(); await settle(); } };
 }
 
 describe('word mission integrity', () => {
+  it('slows teaching, Replay, Help and corrections while keeping ordinary prompts and confirmations normal', async () => {
+    const teaching = setup(true); await teaching.mission.start(); await settle();
+    expect(teaching.speech.at(-1)).toEqual({ mode: 'model', rate: .75 });
+    const { mission, speech, events } = setup(); await mission.start(); await settle();
+    expect(speech.at(-1)).toEqual({ mode: 'prompt', rate: 1 });
+    const options = mission.snapshot().options;
+    mission.replay(); await settle();
+    expect(speech.at(-1)).toEqual({ mode: 'prompt', rate: .75 });
+    expect(mission.snapshot()).toMatchObject({ revealed: false, assisted: false, options });
+    const wrong = options.find(word => word.id !== mission.snapshot().target!.id)!;
+    await mission.capture(wrong.id, 'precision'); await settle();
+    expect(speech.at(-1)).toEqual({ mode: 'correction', rate: .75 });
+    mission.help(); await settle();
+    expect(speech.at(-1)).toEqual({ mode: 'model', rate: .75 });
+    expect(mission.snapshot()).toMatchObject({ revealed: true, assisted: true });
+    await mission.capture(mission.snapshot().target!.id, 'precision'); await settle();
+    expect(speech.at(-1)).toEqual({ mode: 'confirmation', rate: 1 });
+    mission.replay(); await settle();
+    expect(speech.at(-1)).toEqual({ mode: 'confirmation', rate: .75 });
+    expect(events.map(event => event.outcome)).toEqual(['independent_incorrect', 'assisted_correct']);
+  });
+
+  it('keeps the slower Replay rate when interrupted speech resumes', async () => {
+    const { mission, speech } = setup(); await mission.start(); await settle();
+    mission.replay(); mission.pause('background', true);
+    await settle(); mission.pause('background', false); await settle();
+    expect(speech.slice(-2)).toEqual([{ mode: 'prompt', rate: .75 }, { mode: 'prompt', rate: .75 }]);
+    expect(mission.snapshot().revealed).toBe(false);
+  });
   it('keeps another profile\'s history out of introductions and review evidence', async () => {
     const { mission } = setup(false, undefined, 'other-player');
     await mission.start(); await settle();

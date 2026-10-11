@@ -11,6 +11,8 @@ Version: 1.0 | Prepared: October 10, 2026 | Status: Design handoff, not an imple
 
 This specification is the implementation authority. Reference images are mood boards only. Numeric tuning values are initial design hypotheses, not validated educational prescriptions. Do not claim that this game treats a condition or that in-game performance proves reading mastery.
 
+**Parent speech-speed update (October 11, 2026):** New-word teaching, Help/modeling, corrections, and Replay speak at 75% of the voice's normal speed (the midpoint of the requested 70–80% range). Ordinary independent prompts, automatic confirmations, and page/menu reading keep normal speed. Replay repeats audio without newly revealing the answer or marking assistance; Help reveals/highlights the answer and records assistance. During already-revealed teaching they can sound similar. Device modeling says “Let's learn” before the word. Slow recorded words preserve pitch; recorded instruction cues keep normal speed. Interrupted audio retains its selected rate on resume. These rules supplement the audio section below.
+
 ## 1. Decisions and boundaries
 
 ### 1.1 User-confirmed requirements
