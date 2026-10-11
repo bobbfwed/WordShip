@@ -2,7 +2,31 @@
 
 Date: October 11, 2026 (America/Los_Angeles). Authority: `Wordship_Game_Design.md`.
 
-## Current round: slower teaching, Help, corrections and Replay
+## Current round: routine browser checks skip voice/audio tests
+
+Split browser verification into three commands at the parent's request. `npm run test:e2e` now excludes `@audio` tests and selects 16 desktop/touch cases. `npm run test:e2e:audio` selects 22 voice/audio cases. `npm run test:e2e:full` selects all 38, for an explicitly requested full regression such as before a key release. Earlier report entries used `test:e2e` for the full suite before this split.
+
+Tagged dedicated page-reading/voice tests, recorded speed/pitch and playback checks, and the real local-device voice preview. Routine checks still cover parent content/review persistence, independent target privacy and wrong-then-Help evidence, mission locks, readable layout, controls, and timing. Mixed workflow tests retain short audio where it is needed to exercise the workflow, so this is not a completely silent suite. All inexpensive audio unit tests remain in `npm test`.
+
+Changed `package.json`, the three browser spec files, AGENTS, start notes, README, and this report. No gameplay code, audio assets, dependencies, or save data changed. Project instructions now persist the parent's testing preference for future rounds: run the audio browser suite when voice/audio behavior changes or it is requested; run full browser regression only when explicitly requested. Routine browser success must not be described as full voice/audio verification.
+
+### Actual verification
+
+Commands used `npm.cmd` with the installed Node.js directory added to this process's PATH. Browser execution used the established setup outside the sandbox.
+
+| Command | Result |
+| --- | --- |
+| `npm.cmd test` | 72 passed across six files in 465 ms, including audio unit checks. |
+| `npm.cmd run typecheck` | Passed strict TypeScript checking of the test tags and source. |
+| `npm.cmd run test:e2e -- --list` | Listed 16 routine cases, excluding the audio tag. |
+| `npm.cmd run test:e2e:audio -- --list` | Listed 22 audio cases without executing them. |
+| `npm.cmd run test:e2e:full -- --list` | Listed all 38 cases without executing them; routine and audio lists together cover the full list. |
+| `npm.cmd run test:e2e` | 16 passed on desktop Chromium and Pixel 7 touch/viewport emulation in 2.0 minutes, compared with the previous full run's 4.5 minutes. |
+| `git diff --check` | Passed, including final documentation updates. |
+
+Audio-only and full browser suites were not executed this round, in keeping with the requested policy. No physical-device or audible-quality verification was performed; earlier device/audio limitations still apply. Changes are committed locally after verification; the user manages pushes.
+
+## Previous round: slower teaching, Help, corrections and Replay
 
 Applied the parent's requested 70–80% speech tuning at a 75% rate for new-word teaching, Help/models, corrections, and Replay. Ordinary independent prompts, automatic confirmations, and page/menu narration retain normal speed. Rate defaults live in `default-config.json`; no new preference, schema migration, dependency, or recording asset was needed.
 

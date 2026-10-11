@@ -11,7 +11,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test --grep-invert @audio",
+    "test:e2e:audio": "playwright test --grep @audio",
+    "test:e2e:full": "playwright test"
   },
   "dependencies": {
     "idb": "8.0.4",

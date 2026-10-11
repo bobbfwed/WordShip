@@ -69,6 +69,22 @@ npm run build
 npm run test:e2e
 ```
 
+`test:e2e` is the routine browser suite: it excludes voice/audio-focused tests tagged `@audio`. It currently runs 16 desktop/touch cases covering parent content and persistence, review evidence, answer integrity, Help evidence, concurrent missions, layout, controls, and timing. Some mixed workflow tests still play a short recording; routine verification is not completely silent and is not a full audio check.
+
+Run voice/audio checks when changing narration, speech speed, playback, pronunciation assets, voice consent, or audio interruption/ownership:
+
+```powershell
+npm run test:e2e:audio
+```
+
+When a full regression is explicitly requested, such as before a key release:
+
+```powershell
+npm run test:e2e:full
+```
+
+The audio suite currently has 22 cases; the full suite has all 38. No tests were removed. `npm test` retains all inexpensive unit tests, including audio safety. Use `-- --list` after any browser command to inspect its selection without launching browsers. New tests dedicated to voice or audio should carry `@audio`; gameplay/persistence checks should remain in the routine suite.
+
 On a fresh computer, install the test browser before `test:e2e`:
 
 ```powershell

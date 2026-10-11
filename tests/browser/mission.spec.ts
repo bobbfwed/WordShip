@@ -144,7 +144,7 @@ test('parent hold, import deduplication, and recording review persist', async ({
   await expect(page.getByText('2 minutes of active play.', { exact: false })).toBeVisible();
 });
 
-test('recorded teaching and Replay play at 75 percent with pitch preservation', async ({ page }) => {
+test('recorded teaching and Replay play at 75 percent with pitch preservation', { tag: '@audio' }, async ({ page }) => {
   await page.addInitScript(() => {
     const state = window as unknown as { recordedPlayers: HTMLAudioElement[] };
     state.recordedPlayers = [];
@@ -168,7 +168,7 @@ test('recorded teaching and Replay play at 75 percent with pitch preservation', 
   await page.getByRole('button', { name: 'Finish now', exact: true }).click();
 });
 
-test('approved WAV teaching capture runs through combat and saves one star', async ({ page }, testInfo) => {
+test('approved WAV teaching capture runs through combat and saves one star', { tag: '@audio' }, async ({ page }, testInfo) => {
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await seed(page, 'recording');
   await expect(page.getByText('This is teaching-only practice', { exact: false })).toBeVisible();

@@ -17,7 +17,7 @@ test('local profile and audio review survive a reload', async ({ page }, testInf
   expect(errors).toEqual([]);
 });
 
-test('saved audio file plays without a speech service', async ({ page }) => {
+test('saved audio file plays without a speech service', { tag: '@audio' }, async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Play saved sample' }).click();
   await expect(page.getByText('Preview finished. Check that “class” sounded clear.', { exact: true })).toBeVisible();
@@ -26,7 +26,7 @@ test('saved audio file plays without a speech service', async ({ page }) => {
   expect((await clip.body()).subarray(0, 4).toString()).toBe('RIFF');
 });
 
-test('available local device speech completes its preview', async ({ page }) => {
+test('available local device speech completes its preview', { tag: '@audio' }, async ({ page }) => {
   await page.goto('/');
   await expect(page.getByText('Local save loaded', { exact: true })).toBeVisible();
   const localVoice = await page.evaluate(() => speechSynthesis.getVoices().find(voice => voice.localService && voice.lang === 'en-US')?.voiceURI);

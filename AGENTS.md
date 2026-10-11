@@ -7,3 +7,4 @@
 - Use TypeScript, Phaser 4.2.1, Vite, React menus, and local IndexedDB persistence.
 - Reference images are mood boards, not gameplay rules or production assets.
 - Report the commands actually run, their results, and untested physical-device/audio behavior.
+- Routine browser verification uses `npm run test:e2e`, which excludes tests tagged `@audio`. Run `npm run test:e2e:audio` when changing voice/audio behavior or when explicitly requested. Run `npm run test:e2e:full` only when a full regression is explicitly requested, such as before a key release. Keep the inexpensive audio unit tests in `npm test`; do not claim the routine browser suite verified voice/audio behavior.

@@ -60,7 +60,7 @@ async function reviewedWords(page: Page, precision = true) {
   await page.reload();
 }
 
-test('titles, hover and focus reading use the chosen voice; page switches persist independently', async ({ page }, testInfo) => {
+test('titles, hover and focus reading use the chosen voice; page switches persist independently', { tag: '@audio' }, async ({ page }, testInfo) => {
   await speechBrowser(page);
   await expect.poll(async () => (await spoken(page)).some(entry => entry.text.startsWith('WordShip.'))).toBe(true);
   await page.getByLabel('Device voice', { exact: true }).selectOption('local-b');
@@ -101,7 +101,7 @@ test('titles, hover and focus reading use the chosen voice; page switches persis
   expect((await savedProfile(page)).pageSpeech).toMatchObject({ hangar: false, parent: false, preflight: false });
 });
 
-test('Replay slows speech without revealing the answer; Help and correction slow and preserve assistance', async ({ page }) => {
+test('Replay slows speech without revealing the answer; Help and correction slow and preserve assistance', { tag: '@audio' }, async ({ page }) => {
   await speechBrowser(page);
   await page.getByLabel('Device voice', { exact: true }).selectOption('local-b');
   await expect.poll(async () => (await savedProfile(page)).voiceURI).toBe('local-b');
@@ -148,7 +148,7 @@ test('Replay slows speech without revealing the answer; Help and correction slow
     .toEqual(['assisted_correct', 'independent_incorrect']);
 });
 
-test('global voice overrides reviewed recordings and page speech off leaves game instructions on', async ({ page }) => {
+test('global voice overrides reviewed recordings and page speech off leaves game instructions on', { tag: '@audio' }, async ({ page }) => {
   test.setTimeout(45000);
   await speechBrowser(page);
   await page.getByLabel('Device voice', { exact: true }).selectOption('local-b');
@@ -179,7 +179,7 @@ test('global voice overrides reviewed recordings and page speech off leaves game
   expect((await spoken(page)).every(entry => entry.voice === 'local-b')).toBe(true);
 });
 
-test('hearing a hovered or focused pod pauses play and records help without highlighting the answer', async ({ page }, testInfo) => {
+test('hearing a hovered or focused pod pauses play and records help without highlighting the answer', { tag: '@audio' }, async ({ page }, testInfo) => {
   await speechBrowser(page);
   await page.getByLabel('Device voice', { exact: true }).selectOption('local-b');
   await expect.poll(async () => (await savedProfile(page)).voiceURI).toBe('local-b');
@@ -208,7 +208,7 @@ test('hearing a hovered or focused pod pauses play and records help without high
   expect(events).toHaveLength(1); expect(events[0]).toMatchObject({ outcome: 'assisted_correct', firstChoice: false, priorHelp: true });
 });
 
-test('selected remote voice requires consent for both page reading and game prompts', async ({ page }) => {
+test('selected remote voice requires consent for both page reading and game prompts', { tag: '@audio' }, async ({ page }) => {
   await speechBrowser(page); await reviewedWords(page);
   await page.getByLabel('Device voice', { exact: true }).selectOption('remote');
   await expect.poll(async () => (await savedProfile(page)).voiceURI).toBe('remote');
@@ -227,7 +227,7 @@ test('selected remote voice requires consent for both page reading and game prom
   expect((await spoken(page)).reverse().find(entry => entry.text.startsWith('Find '))!.voice).toBe('remote');
 });
 
-test('free-steering pods can be read without changing mouse flight controls', async ({ page }) => {
+test('free-steering pods can be read without changing mouse flight controls', { tag: '@audio' }, async ({ page }) => {
   await speechBrowser(page);
   await page.getByLabel('Device voice', { exact: true }).selectOption('local-b');
   await expect.poll(async () => (await savedProfile(page)).voiceURI).toBe('local-b');
@@ -243,7 +243,7 @@ test('free-steering pods can be read without changing mouse flight controls', as
   await expect(page.locator('.modeled-pod')).toHaveCount(0);
 });
 
-test('hover reading waits for a required word prompt to finish', async ({ page }) => {
+test('hover reading waits for a required word prompt to finish', { tag: '@audio' }, async ({ page }) => {
   await speechBrowser(page);
   await page.getByLabel('Device voice', { exact: true }).selectOption('local-b');
   await expect.poll(async () => (await savedProfile(page)).voiceURI).toBe('local-b');

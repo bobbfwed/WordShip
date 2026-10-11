@@ -24,6 +24,8 @@ Use actual approved phoneme recordings before enabling the phonics subject. No s
 
 ## How to report work
 
+Routine browser verification uses `npm run test:e2e`, excluding voice/audio-specific tests tagged `@audio`. Use `npm run test:e2e:audio` when voice/audio behavior changes or the parent requests those checks. Run `npm run test:e2e:full` only for an explicitly requested full regression, such as before a key release. Keep all fast unit tests in `npm test`. State which browser suite ran; routine success is not voice/audio verification.
+
 For each milestone, give changed files, actual run/test commands, test results, and remaining limitations. Distinguish a build passing from a real phone test passing. Do not call the game complete while core features are stubs or art/audio is missing. The parent should receive a runnable project and an honest status report, not screenshots alone.
 
 After the first slice is validated, follow Milestones 2-4 to add scheduling/progression, basic phonics/math with subject toggles, additional maps/loadouts, and PWA/offline hardening. Keep sentence and spelling modules deferred.
