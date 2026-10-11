@@ -18,7 +18,9 @@ type PlaySession = { id: string; missions: number; arcadePoints: number; complet
 function readPlaySession(): PlaySession {
   try {
     const saved = JSON.parse(sessionStorage.getItem('wordship-play-session') ?? 'null');
-    if (saved && typeof saved.id === 'string' && Number.isSafeInteger(saved.missions) && Number.isSafeInteger(saved.arcadePoints) && Array.isArray(saved.completed)) return saved;
+    if (saved && typeof saved.id === 'string' && Number.isSafeInteger(saved.missions) && saved.missions >= 0 && saved.missions <= 500
+      && Number.isSafeInteger(saved.arcadePoints) && saved.arcadePoints >= 0 && saved.arcadePoints <= 999
+      && Array.isArray(saved.completed) && saved.completed.length <= 500 && saved.completed.every((id: unknown) => typeof id === 'string')) return saved;
   } catch { /* A malformed temporary session starts fresh; permanent stars remain in IndexedDB. */ }
   const fresh = { id: crypto.randomUUID(), missions: 0, arcadePoints: 0, completed: [] };
   try { sessionStorage.setItem('wordship-play-session', JSON.stringify(fresh)); } catch { /* Continue with in-memory session progress. */ }
@@ -144,7 +146,7 @@ export function App() {
           combatBurstMs: Math.min(8000, 3000 + Math.min(5, playSession.missions + Math.floor(playSession.arcadePoints / 8)) * 1000) });
       setRun({ mission, audio: wordAudio, release, profile: savedProfile,
         loadout: outfit, arcadePoints: playSession.arcadePoints,
-        onArcadePoint: () => updatePlaySession(current => ({ ...current, arcadePoints: current.arcadePoints + 1 })) });
+        onArcadePoint: () => updatePlaySession(current => ({ ...current, arcadePoints: Math.min(999, current.arcadePoints + 1) })) });
     } catch (error) {
       wordAudio?.dispose(); release?.();
       setLaunchError(error instanceof Error ? error.message : 'Could not prepare the mission. Try again.');
@@ -153,7 +155,7 @@ export function App() {
 
   function finish(snapshot: MissionSnapshot) {
     if (!run) return;
-    updatePlaySession(current => current.completed.includes(run.mission.session.id) || snapshot.completedQuestions === 0 ? current : {
+    updatePlaySession(current => current.completed.includes(run.mission.session.id) || snapshot.completedQuestions === 0 || current.missions >= 500 ? current : {
       ...current, missions: current.missions + 1, completed: [...current.completed, run.mission.session.id],
     });
     run.mission.dispose(); run.audio.dispose(); run.release();
