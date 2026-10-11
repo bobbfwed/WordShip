@@ -3,6 +3,7 @@ import starter from '../../starter-content.json';
 import { parseWords, type Priority } from '../learning/words';
 import type { AudioAsset, Inventory, PracticeEvent, ProgressRepository, RewardGrant, Session } from '../learning/records';
 import { localDate } from '../learning/dates';
+import { validateLoadout, type Loadout } from '../learning/progression';
 export { localDate } from '../learning/dates';
 
 export type Profile = {
@@ -162,6 +163,16 @@ export class IndexedDBProfileRepository implements ProfileRepository, ProgressRe
   }
 
   async saveSession(session: Session): Promise<void> { await (await this.db()).put('sessions', session); }
+
+  async equipLoadout(loadout: Loadout): Promise<Inventory> {
+    const db = await this.db(), tx = db.transaction('inventory', 'readwrite');
+    const inventory = await tx.store.get('local-player') ?? { profileId: 'local-player', lifetimeStars: 0 };
+    try { validateLoadout(loadout, inventory.lifetimeStars); }
+    catch (error) { tx.abort(); await tx.done.catch(() => {}); throw error; }
+    const saved = { ...inventory, loadout: { ...loadout } };
+    await tx.store.put(saved); await tx.done;
+    return saved;
+  }
 
   async savePractice(event: PracticeEvent, completed: boolean): Promise<Inventory> {
     const db = await this.db(), tx = db.transaction(['events', 'grants', 'inventory'], 'readwrite');

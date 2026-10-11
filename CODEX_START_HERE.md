@@ -29,3 +29,5 @@ Routine browser verification uses `npm run test:e2e`, excluding voice/audio-spec
 For each milestone, give changed files, actual run/test commands, test results, and remaining limitations. Distinguish a build passing from a real phone test passing. Do not call the game complete while core features are stubs or art/audio is missing. The parent should receive a runnable project and an honest status report, not screenshots alone.
 
 After the first slice is validated, follow Milestones 2-4 to add scheduling/progression, basic phonics/math with subject toggles, additional maps/loadouts, and PWA/offline hardening. Keep sentence and spelling modules deferred.
+
+Current Milestone 2 work includes word scheduling/review evidence and permanent customization through the 45-star Comet hull, including Ice Ring and twin cannon. The next slice is content-only JSON/full ZIP backup import/export, with validation and parent-confirmed full replacement as specified in the design. Magma Station, Prism beam, and Titan remain later Milestone 3 assets.

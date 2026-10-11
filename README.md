@@ -1,6 +1,6 @@
 # WordShip
 
-A family arcade learning game built with TypeScript, Phaser 4.2.1, React, and Vite. The current build implements the **words-only Scout mission** and Milestone 2 word scheduling from [the game design](Wordship_Game_Design.md). Parent playtesting and physical-device review remain necessary before expanding to other subjects and ships.
+A family arcade learning game built with TypeScript, Phaser 4.2.1, React, and Vite. The current build implements **words-only missions**, Milestone 2 word scheduling, and permanent ship customization through the Comet hull from [the game design](Wordship_Game_Design.md). Parent playtesting and physical-device review remain necessary before expanding to other subjects.
 
 ## Run locally
 
@@ -31,6 +31,12 @@ Each completed word earns one permanent Build Star, restores one shield (up to t
 Missions default to **three minutes** of active play. A parent can select **1–5 minutes** under **Mission length**, then **Save parent settings**. The next mission uses that length, shown in the hangar and preflight. Teaching/help, pause, background, loading, and recovery time are excluded. Ending early preserves earned stars. Results do not start another mission automatically.
 
 The optional untimed flight check and original sound check remain available for testing controls and device audio. Nicknames, words, approvals, recordings, first attempts, assisted completions, and stars are saved locally in this browser. The seven starter words import once, with introduction dates assigned on first load.
+
+Your hangar and results show the next reward and lifetime Build Star progress. Unlocks are permanent and do not spend stars: **5** unlocks Sunrise paint and a gold engine trail; **12** the twin cannon; **20** Ice Ring; **30** swept wings and a star cockpit decal; **45** the Comet hull. Results reveal each threshold crossed in that mission, including guided practice. Mistakes, rescues, and finishing early keep every earned part.
+
+Use **Build your ship** to try hulls, wings, trails, paint, weapons, decals, and maps. **Preview engine + weapon** shows effects before equipping; **Equip ship** commits the whole outfit locally. Locked options show their required stars. The assembled ship appears in the hangar, untimed flight check, mission, and results. A mission keeps the outfit selected at launch; newly earned parts are available on returning home. Hulls share the same movement and collection hitbox. The twin cannon fires two streams only after a word is collected. Ice Ring has pixel crystals, blue aurora/ring scenery and gently curved combat drone paths, with ordinary steering and unchanged answer lanes.
+
+Existing saves need no schema upgrade. Unlock availability derives from committed lifetime stars; the optional outfit is stored with inventory in one transaction, preserving concurrent reward grants. Old saves keep their five-star gold trail until an outfit is chosen. Later Magma Station, Prism beam, and Titan assets remain Milestone 3 work; this builder does not advertise unfinished equipment. Backups remain the next Milestone 2 slice.
 
 **Device voice** in the hangar saves as soon as you choose it and applies throughout the game: page titles, hovered/focused labels, word instructions, corrections, Help, and confirmations. A selected voice takes priority over saved word recordings. Previously reviewed words keep their approval when you switch voices; new words still need review. Selecting **Use approved recordings for words** restores recorded mission audio; page reading then uses an available local English voice. A selected remote voice needs consent for all speech, and an unavailable voice must be replaced on that device.
 
@@ -69,7 +75,7 @@ npm run build
 npm run test:e2e
 ```
 
-`test:e2e` is the routine browser suite: it excludes voice/audio-focused tests tagged `@audio`. It currently runs 16 desktop/touch cases covering parent content and persistence, review evidence, answer integrity, Help evidence, concurrent missions, layout, controls, and timing. Some mixed workflow tests still play a short recording; routine verification is not completely silent and is not a full audio check.
+`test:e2e` is the routine browser suite: it excludes voice/audio-focused tests tagged `@audio`. It currently runs 22 desktop/touch cases covering parent content and persistence, review evidence, answer integrity, Help evidence, concurrent missions, layout, controls, timing, and saved ship progression/customization. Some mixed workflow tests still play a short recording; routine verification is not completely silent and is not a full audio check.
 
 Run voice/audio checks when changing narration, speech speed, playback, pronunciation assets, voice consent, or audio interruption/ownership:
 
@@ -83,7 +89,7 @@ When a full regression is explicitly requested, such as before a key release:
 npm run test:e2e:full
 ```
 
-The audio suite currently has 22 cases; the full suite has all 38. No tests were removed. `npm test` retains all inexpensive unit tests, including audio safety. Use `-- --list` after any browser command to inspect its selection without launching browsers. New tests dedicated to voice or audio should carry `@audio`; gameplay/persistence checks should remain in the routine suite.
+The audio suite currently has 22 cases; the full suite has all 44. No tests were removed. `npm test` retains all inexpensive unit tests, including audio safety. Use `-- --list` after any browser command to inspect its selection without launching browsers. New tests dedicated to voice or audio should carry `@audio`; gameplay/persistence checks should remain in the routine suite.
 
 On a fresh computer, install the test browser before `test:e2e`:
 

@@ -4,6 +4,8 @@ import { seededRandom } from '../../learning/words';
 import { relativeDrag, steer, type Point } from '../../platform/flight';
 import type { InputMode } from '../../learning/records';
 import type { WordAudio } from '../../audio/words';
+import { shipArt, type Loadout } from '../../learning/progression';
+import { drawScenery } from '../scenery';
 
 type Pod = { id: string; x: number; y: number; targetY: number };
 type Enemy = { image: Phaser.GameObjects.Image; active: boolean; velocity: number; phase: number };
@@ -41,19 +43,20 @@ export class WordScene extends Phaser.Scene {
 
   constructor(private readonly surface: HTMLElement, private readonly mission: WordMission,
     private readonly audio: WordAudio, private readonly precision: boolean, private readonly reduced: boolean,
-    private readonly onReady: () => void, private readonly onError: () => void, private readonly onLayout: (message: string) => void) {
+    private readonly onReady: () => void, private readonly onError: () => void, private readonly onLayout: (message: string) => void,
+    private readonly loadout: Loadout) {
     super('word-mission'); this.state = mission.snapshot(); this.random = seededRandom(mission.session.seed ^ 0xA521);
     this.measurement.font = '600 24px "Segoe UI", sans-serif';
   }
 
   preload(): void {
     this.load.on('loaderror', this.onError);
-    this.load.svg('scout', '/assets/art/scout.svg', { width: 96, height: 87 });
+    this.load.svg('scout', shipArt(this.loadout), { width: 96, height: 87 });
     this.load.svg('drone', '/assets/art/drone.svg', { width: 72, height: 52 });
   }
 
   create(): void {
-    this.cameras.main.setBackgroundColor('#071228');
+    this.cameras.main.setBackgroundColor(this.loadout.map === 'ice' ? '#0b1c32' : '#071228');
     this.world = this.add.graphics();
     this.effects = this.add.graphics();
     this.ship = this.add.image(360, 1080, 'scout').setDepth(3);
@@ -81,6 +84,7 @@ export class WordScene extends Phaser.Scene {
     });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, unsubscribe);
     this.surface.dataset.ready = 'true';
+    this.surface.dataset.loadout = JSON.stringify(this.loadout);
     this.onReady();
   }
 
@@ -187,15 +191,15 @@ export class WordScene extends Phaser.Scene {
 
     if (input && state.phase === 'burst' && this.visualTime - this.shotAt > .12) {
       this.shotAt = this.visualTime;
-      const shot = this.shots.find(shot => !shot.active);
-      if (shot) Object.assign(shot, { active: true, x: this.ship.x, y: this.ship.y - 44 });
+      for (const offset of this.loadout.weapon === 'twin' ? [-22, 22] : [0]) {
+        const shot = this.shots.find(shot => !shot.active);
+        if (shot) Object.assign(shot, { active: true, x: this.ship.x + offset, y: this.ship.y - 44 });
+      }
       this.audio.effect('shot');
     }
 
     this.world.clear(); this.effects.clear();
-    this.world.fillStyle(0x112849).fillCircle(650, 200, 145);
-    for (let y = 90; y < 320; y += 12) this.world.fillStyle(y % 24 ? 0x1b3d60 : 0x21466d, .65).fillRect(555, y, 110 + Math.sin(y / 80) * 25, 8);
-    this.world.lineStyle(8, 0x3d6387, .35).strokeEllipse(640, 225, 420, 85);
+    drawScenery(this.world, this.loadout.map, this.visualTime, this.reduced);
     for (const star of this.stars) {
       star.y = (star.y + star.speed * worldDt * (state.phase === 'burst' ? 2 : 1)) % 1280;
       this.world.fillStyle(star.speed > 65 ? 0x97b9d5 : 0x365575).fillRect(star.x, star.y, 2, star.speed > 65 ? 5 : 2);
@@ -217,7 +221,7 @@ export class WordScene extends Phaser.Scene {
       if (!enemy.active) continue;
       if (state.phase !== 'burst' && state.phase !== 'rescue') { enemy.active = false; enemy.image.setVisible(false); continue; }
       enemy.image.y += enemy.velocity * worldDt;
-      enemy.image.x += Math.sin(this.visualTime * 2 + enemy.phase) * worldDt * 40;
+      if (this.loadout.map === 'ice') enemy.image.x += Math.sin(this.visualTime * 1.4 + enemy.phase) * worldDt * 90;
       if (enemy.image.y > 1350) { enemy.active = false; enemy.image.setVisible(false); }
       if (input && state.phase === 'burst' && Phaser.Math.Distance.Between(enemy.image.x, enemy.image.y, this.ship.x, this.ship.y) < 55) {
         this.mission.combatHit(); this.explode(enemy.image.x, enemy.image.y, 0xc8b3ef);
@@ -231,7 +235,7 @@ export class WordScene extends Phaser.Scene {
     }
     const flame = 25 + (this.reduced ? 0 : Math.sin(this.cosmeticTime * 30) * 9);
     this.effects.fillStyle(0x3587a2, .6).fillRect(this.ship.x - 14, this.ship.y + 38, 28, flame + 12);
-    this.effects.fillStyle(state.lifetimeStars >= 5 ? 0xf9cd73 : 0x7eeae0).fillRect(this.ship.x - 7, this.ship.y + 38, 14, flame);
+    this.effects.fillStyle(this.loadout.trail === 'gold' ? 0xf9cd73 : 0x7eeae0).fillRect(this.ship.x - 7, this.ship.y + 38, 14, flame);
     this.effects.lineStyle(2, state.phase === 'rescue' ? 0xfacb70 : 0x70e0d2, .3).strokeCircle(this.ship.x, this.ship.y, state.phase === 'rescue' ? 76 : 58);
     this.rescuer.setVisible(state.phase === 'rescue').setPosition(this.ship.x + Math.sin(this.cosmeticTime * 4) * 20, this.ship.y - 125);
     const novaAge = this.cosmeticTime - this.novaAt;

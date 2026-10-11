@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import defaults from '../../../default-config.json';
 import { ActiveClock, clampShip, relativeDrag, steer, type Point } from '../../platform/flight';
+import { shipArt, type Loadout } from '../../learning/progression';
+import { drawScenery } from '../scenery';
 
 export class FlightScene extends Phaser.Scene {
   private ship!: Phaser.GameObjects.Image;
@@ -16,31 +18,22 @@ export class FlightScene extends Phaser.Scene {
     speed: 22 + (i % 4) * 18,
   }));
 
-  constructor(private readonly surface: HTMLElement, private readonly onPause: () => void) {
+  constructor(private readonly surface: HTMLElement, private readonly onPause: () => void, private readonly loadout: Loadout) {
     super('flight-check');
     this.clock.setPaused('focus', true);
   }
 
+  preload(): void { this.load.svg('equipped-ship', shipArt(this.loadout), { width: 96, height: 87 }); }
+
   create(): void {
-    this.cameras.main.setBackgroundColor('#080f24');
+    this.cameras.main.setBackgroundColor(this.loadout.map === 'ice' ? '#0b1c32' : '#080f24');
     const planet = this.add.graphics();
-    planet.fillStyle(0x162855).fillCircle(610, 240, 146);
-    planet.lineStyle(3, 0x38599c).strokeCircle(610, 240, 146);
-    planet.lineStyle(18, 0x1e3a70, 0.5).strokeEllipse(600, 240, 420, 90);
+    drawScenery(planet, this.loadout.map, 0, true);
     const guide = this.add.graphics();
     guide.lineStyle(1, 0x26426a, 0.5).strokeRoundedRect(28, 704, 664, 484, 24);
 
-    // Original procedural placeholder art for the platform spike, not final production art.
-    const art = this.add.graphics();
-    art.fillStyle(0x243957).fillRect(12, 4, 8, 24);
-    art.fillStyle(0x5c8cd7).fillRect(4, 16, 24, 12);
-    art.fillStyle(0xd0e7f5).fillRect(12, 8, 8, 20).fillRect(8, 20, 16, 8);
-    art.fillStyle(0x7af5df).fillRect(14, 8, 4, 8);
-    art.fillStyle(0xfacb70).fillRect(4, 24, 4, 4).fillRect(24, 24, 4, 4);
-    art.generateTexture('scout-placeholder', 32, 32);
-    art.destroy();
     this.effects = this.add.graphics();
-    this.ship = this.add.image(360, 1030, 'scout-placeholder').setScale(3);
+    this.ship = this.add.image(360, 1030, 'equipped-ship');
 
     this.keys = this.input.keyboard?.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT', false) as typeof this.keys;
     this.input.keyboard?.on('keydown-ESC', () => { if (this.focused()) this.onPause(); });
@@ -56,6 +49,7 @@ export class FlightScene extends Phaser.Scene {
     });
     this.input.on('pointerup', () => { this.drag = undefined; });
     this.surface.dataset.ready = 'true';
+    this.surface.dataset.loadout = JSON.stringify(this.loadout);
     this.report();
   }
 
@@ -98,10 +92,11 @@ export class FlightScene extends Phaser.Scene {
       this.effects.fillStyle(star.speed > 60 ? 0xa6ccf4 : 0x43597c)
         .fillRect(star.x, star.y, star.speed > 60 ? 3 : 2, star.speed > 60 ? 6 : 2);
     }
-    this.effects.fillStyle(0x75edda, 0.7).fillRect(this.ship.x - 7, this.ship.y + 38, 14, 20 + Math.sin(elapsed / 90) * 6);
+    this.effects.fillStyle(this.loadout.trail === 'gold' ? 0xfacb70 : 0x75edda, 0.7).fillRect(this.ship.x - 7, this.ship.y + 38, 14, 20 + Math.sin(elapsed / 90) * 6);
     for (let i = 0; i < 6; i++) {
       const y = this.ship.y - 45 - ((elapsed * 0.5 + i * 170) % 1050);
-      if (y > 0) this.effects.fillStyle(0x8cebe0, 0.65).fillRect(this.ship.x - 2, y, 4, 16);
+      if (y > 0) for (const offset of this.loadout.weapon === 'twin' ? [-22, 22] : [0])
+        this.effects.fillStyle(0x8cebe0, 0.65).fillRect(this.ship.x + offset - 2, y, 4, 16);
     }
     if (performance.now() - this.reportAt > 100) {
       this.reportAt = performance.now();

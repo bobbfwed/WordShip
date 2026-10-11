@@ -5,6 +5,7 @@ import { IndexedDBProfileRepository, newProfile, type Word } from './repository'
 import type { PracticeEvent } from '../learning/records';
 import { summarizePractice } from '../learning/review';
 import { seededRandom, weightFactors, WordScheduler } from '../learning/words';
+import { resolveLoadout } from '../learning/progression';
 
 describe('IndexedDB profile repository', () => {
   it('merges concurrent voice and page preferences without losing mission settings', async () => {
@@ -57,6 +58,35 @@ describe('IndexedDB profile repository', () => {
 });
 
 describe('practice and content transactions', () => {
+  it('unlocks from committed rewards, rejects locked equipment, and preserves stars and outfit across concurrent saves and reopen', async () => {
+    const name = `wordship-test-${crypto.randomUUID()}`, repository = new IndexedDBProfileRepository(name);
+    const { profile, words } = await repository.load();
+    const second = new IndexedDBProfileRepository(name);
+    const outfit = { ...resolveLoadout(undefined, 0), paint: 'sunrise' as const, trail: 'gold' as const };
+    await expect(repository.equipLoadout(outfit)).rejects.toThrow('not unlocked');
+    expect((await repository.progress()).inventory.lifetimeStars).toBe(0);
+    const base: PracticeEvent = { eventId: 'reward', profileId: profile.id, deviceId: 'test', sessionId: 'mission',
+      promptId: 'prompt', contentId: words[0].id, subject: 'words', phase: 'assist', attemptIndex: 0,
+      choice: words[0].normalizedText, firstChoice: false, priorHelp: true, replayCount: 0, inputMode: 'precision',
+      outcome: 'modeled_completion', timestamp: new Date().toISOString(), activeMs: 0 };
+    for (let i = 0; i < 5; i++) await repository.savePractice({ ...base, eventId: `reward-${i}`, promptId: `prompt-${i}` }, true);
+    await Promise.all([
+      repository.equipLoadout(outfit),
+      second.savePractice(base, true),
+      second.updatePreferences({ pageSpeech: { hangar: false } }),
+    ]);
+    await second.savePractice({ ...base, eventId: 'duplicate' }, true);
+    const snapshot = await repository.progress();
+    expect(snapshot.inventory).toMatchObject({ lifetimeStars: 6, loadout: outfit });
+    await repository.importWords('black, hello', profile.timezone);
+    await repository.close(); await second.close();
+    const reopened = new IndexedDBProfileRepository(name);
+    expect((await reopened.progress()).inventory).toEqual(snapshot.inventory);
+    expect((await reopened.load()).profile.pageSpeech?.hangar).toBe(false);
+    await expect(reopened.equipLoadout({ ...outfit, weapon: 'twin' })).rejects.toThrow('not unlocked');
+    expect((await reopened.progress()).inventory).toEqual(snapshot.inventory);
+    await reopened.close(); await deleteDB(name);
+  });
   it('reconstructs review dates and target weights after reopening an existing schema-3 save', async () => {
     const name = `wordship-test-${crypto.randomUUID()}`, repository = new IndexedDBProfileRepository(name);
     const { profile, words } = await repository.load();

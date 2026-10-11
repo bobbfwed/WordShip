@@ -4,8 +4,9 @@ import type { WordAudio } from '../audio/words';
 import type { Profile } from '../storage/repository';
 import type { WordScene } from './scenes/WordScene';
 import { PageSpeech, type PageSpeechHandle, type SpeechPage } from '../audio/PageSpeech';
+import type { Loadout } from '../learning/progression';
 
-export type MissionRun = { mission: WordMission; audio: WordAudio; release: () => void; profile: Profile };
+export type MissionRun = { mission: WordMission; audio: WordAudio; release: () => void; profile: Profile; loadout: Loadout };
 
 export function MissionView({ run, profile, voices, onToggleSpeech, onFinished }: {
   run: MissionRun; profile: Profile; voices: SpeechSynthesisVoice[];
@@ -65,7 +66,7 @@ export function MissionView({ run, profile, voices, onToggleSpeech, onFinished }
           });
         } },
         () => { if (!disposed) { setSceneError('An art asset could not load. Finish now and try again.'); run.mission.pause('assets', true); } },
-        message => { if (!disposed) setLayoutError(message); });
+        message => { if (!disposed) setLayoutError(message); }, run.loadout);
       scene.current = flight;
       const game = new Phaser.Game({
         type: Phaser.AUTO, parent: element, width: 720, height: 1280, pixelArt: true, roundPixels: true,

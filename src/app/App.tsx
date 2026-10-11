@@ -10,6 +10,8 @@ import { WordEditor } from '../parent/WordEditor';
 import { HoldButton } from './HoldButton';
 import { getMissionMinutes } from '../learning/settings';
 import { PageSpeech, type SpeechPage } from '../audio/PageSpeech';
+import { earnedRewards, mapName, resolveLoadout, shipArt, shipName, type Loadout } from '../learning/progression';
+import { ProgressRail, ShipBuilder } from './ShipBuilder';
 
 export function App() {
   const repository = useMemo(() => new IndexedDBProfileRepository(), []);
@@ -30,6 +32,8 @@ export function App() {
   const [assets, setAssets] = useState<AudioAsset[]>([]);
   const [events, setEvents] = useState<PracticeEvent[]>([]);
   const [stars, setStars] = useState(0);
+  const [loadout, setLoadout] = useState<Loadout>(() => resolveLoadout(undefined, 0));
+  const [progressReady, setProgressReady] = useState(false);
   const [screen, setScreen] = useState<'hangar' | 'parent' | 'preflight' | 'results'>('hangar');
   const [run, setRun] = useState<MissionRun | null>(null);
   const [result, setResult] = useState<MissionSnapshot | null>(null);
@@ -42,6 +46,12 @@ export function App() {
     const [progress, clips] = await Promise.all([repository.progress(), repository.audioAssets()]);
     setProfile(saved.profile); setWords(saved.words); setWordCount(saved.words.length);
     setEvents(progress.events); setStars(progress.inventory.lifetimeStars); setAssets(clips);
+    setLoadout(resolveLoadout(progress.inventory.loadout, progress.inventory.lifetimeStars)); setProgressReady(true);
+  }
+
+  async function equip(loadout: Loadout) {
+    const inventory = await repository.equipLoadout(loadout);
+    setStars(inventory.lifetimeStars); setLoadout(resolveLoadout(inventory.loadout, inventory.lifetimeStars));
   }
 
   const enabled = words.filter(word => word.active && word.priority !== 'paused');
@@ -84,7 +94,8 @@ export function App() {
       const progress = await repository.progress();
       const mission = new WordMission(enabled, savedProfile, repository, wordAudio, progress.events,
         progress.inventory.lifetimeStars, localDate(new Date(), profile.timezone), crypto.getRandomValues(new Uint32Array(1))[0]);
-      setRun({ mission, audio: wordAudio, release, profile: savedProfile });
+      setRun({ mission, audio: wordAudio, release, profile: savedProfile,
+        loadout: resolveLoadout(progress.inventory.loadout, progress.inventory.lifetimeStars) });
     } catch (error) {
       wordAudio?.dispose(); release?.();
       setLaunchError(error instanceof Error ? error.message : 'Could not prepare the mission. Try again.');
@@ -104,7 +115,8 @@ export function App() {
       if (!active) return;
       setProfile(result.profile); setWords(result.words); setWordCount(result.words.length);
       void Promise.all([repository.progress(), repository.audioAssets()]).then(([progress, clips]) => {
-        if (active) { setEvents(progress.events); setStars(progress.inventory.lifetimeStars); setAssets(clips); }
+        if (active) { setEvents(progress.events); setStars(progress.inventory.lifetimeStars); setAssets(clips);
+          setLoadout(resolveLoadout(progress.inventory.loadout, progress.inventory.lifetimeStars)); setProgressReady(true); }
       }).catch(() => { if (active) setSaveState('Could not read practice history. Reload before playing.'); });
       setSaveState('Local save loaded'); setLoaded(true);
     }).catch(() => {
@@ -168,7 +180,7 @@ export function App() {
   if (screen === 'parent') return <div className="app-shell">{reader('parent', 'Words for the next adventure.')}<WordEditor repository={repository} profile={profile} words={words} assets={assets} events={events} voices={voices} onRefresh={refresh} onBack={() => setScreen('hangar')} /></div>;
   if (screen === 'preflight') return <main className="launch-page">
     {reader('preflight', 'Ready to collect?')}
-    <p className="eyebrow">WORDS / SCOUT MISSION</p><h1>Ready to collect?</h1>
+    <p className="eyebrow">WORDS / {shipName(loadout)} / {mapName(loadout)}</p><h1>Ready to collect?</h1>
     <p>Listen for the word. Fly into its pod and hold steady to collect. First introductions show you the word; later visits ask you to find it by listening.</p>
     <p>{getMissionMinutes(profile.missionMinutes)} minutes of active play. Pause or finish whenever you need. Help is always welcome.</p>
     <p>Fly into the matching word pod to collect it. Lasers turn on for the short drone battle after a completed word.</p>
@@ -184,27 +196,29 @@ export function App() {
   </main>;
   if (screen === 'results' && result) return <main className="launch-page results-page">
     {reader('results', `Nice collecting${profile.nickname ? `, ${profile.nickname}` : ''}!`)}
-    <p className="eyebrow">HOME SAFE / SCOUT 01</p><img className="result-ship" src="/assets/art/scout.svg" alt="Your Scout ship" /><h1>Nice collecting{profile.nickname ? `, ${profile.nickname}` : ''}!</h1>
+    <p className="eyebrow">HOME SAFE / {shipName(loadout)}</p><img className="result-ship" src={shipArt(loadout)} alt={`Your ${shipName(loadout)} ship`} /><h1>Nice collecting{profile.nickname ? `, ${profile.nickname}` : ''}!</h1>
     <p className="earned-stars">✦ {result.stars} Build Stars</p><p>Your parts are safe. You have {result.lifetimeStars} lifetime Build Stars.</p>
-    {result.lifetimeStars >= 5 && <p className="feedback">Your engine glows gold on your next adventure.</p>}
-    <div className="button-row"><button className="button primary" onClick={() => setScreen('hangar')}>Back to hangar</button><button className="button secondary" onClick={() => setScreen('preflight')}>Play again</button></div>
+    {earnedRewards(result.lifetimeStars - result.stars, result.lifetimeStars).map(reward =>
+      <p className="unlock-reveal" key={reward.stars}><span aria-hidden="true">{reward.icon}</span> Unlocked: {reward.name}! Try it in your hangar.</p>)}
+    <ProgressRail stars={result.lifetimeStars} />
+    <div className="button-row"><button className="button primary" onClick={() => setScreen('hangar')}>Done · Back to hangar</button><button className="button secondary" onClick={() => setScreen('preflight')}>Play again</button></div>
   </main>;
 
   return <div className="app-shell">
-    {reader(flying ? 'flight' : 'hangar', flying ? 'Flight check. Meet your Scout.' : 'WordShip. A little practice. A big adventure.')}
+    {reader(flying ? 'flight' : 'hangar', flying ? `Flight check. Meet your ${shipName(loadout)}.` : 'WordShip. A little practice. A big adventure.')}
     <header className="masthead">
       <a className="brand" href="#main"><span className="brand-mark" aria-hidden="true">✦</span><span>WORD<span>SHIP</span><small>ARCADE LEARNING</small></span></a>
-      <span className="build-tag">WORDS / SCOUT 01</span>
+      <span className="build-tag">WORDS / {shipName(loadout).toUpperCase()}</span>
     </header>
     <main id="main" className="deck-layout">
       <section className="briefing">
         <p className="eyebrow"><span className="status-dot" /> ALL PILOTS WELCOME</p>
         <h1>A little practice.<br /><em>A big adventure.</em></h1>
         <p className="intro">Listen. Collect. Light up the stars. Your next word adventure starts here.</p>
-        <div className="launch-card mission-launch"><span className="eyebrow">WORDS / {getMissionMinutes(profile.missionMinutes)} MINUTES</span><h2>Let’s go, pilot.</h2><p>Collect word pods. Power your ship. Bring every part home.</p><button className="button primary" disabled={!loaded} onClick={() => { stopFlight(); setScreen('preflight'); }}>Play word mission <span aria-hidden="true">↗</span></button><p>✦ {stars} lifetime Build Stars{stars >= 5 ? ' · Gold engine glow unlocked' : ''}</p><HoldButton onOpen={openParent} /></div>
+        <div className="launch-card mission-launch"><span className="eyebrow">WORDS / {getMissionMinutes(profile.missionMinutes)} MINUTES</span><h2>Let’s go, pilot.</h2><p>Collect word pods. Power your ship. Bring every part home.</p><button className="button primary" disabled={!loaded || !progressReady} onClick={() => { stopFlight(); setScreen('preflight'); }}>Play word mission <span aria-hidden="true">↗</span></button><ProgressRail stars={stars} /><HoldButton onOpen={openParent} /></div>
         <div className="launch-card">
           <span className="eyebrow">01 / FLIGHT CHECK</span>
-          <h2>Meet your Scout</h2>
+          <h2>Meet your {shipName(loadout)}</h2>
           <p>Fly with WASD or arrow keys. On a phone, touch and drag anywhere in the flight area.</p>
           <div className="controls-legend"><kbd>W A S D</kbd><span>or</span><kbd>↑ ← ↓ →</kbd><span>or drag</span></div>
           {!flying ? <button className="button primary" disabled={!loaded} onClick={() => { setFlying(true); setPaused(false); }}>Launch flight check <span aria-hidden="true">↗</span></button>
@@ -239,16 +253,18 @@ export function App() {
         </section>
       </section>
       <aside className="visual-deck" aria-label="Ship flight preview">
-        <div className="deck-heading"><span><span className="status-dot" /> STARFIELD</span><span>SCOUT 01</span></div>
-        {flying ? <FlightDeck paused={paused || playing} onPause={() => setPaused(true)} /> : <div className="hangar-preview">
+        <div className="deck-heading"><span><span className="status-dot" /> {mapName(loadout).toUpperCase()}</span><span>{shipName(loadout).toUpperCase()}</span></div>
+        {flying ? <FlightDeck loadout={loadout} paused={paused || playing} onPause={() => setPaused(true)} /> : <div className={`hangar-preview ${loadout.map === 'ice' ? 'ice-preview' : ''}`}>
           <div className="planet" /><div className="orbit" />
-          <div className={`scout-illustration ${stars >= 5 ? 'gold-engine' : ''}`} aria-hidden="true"><img src="/assets/art/scout.svg" alt="" /><div className="scout-engine" /></div>
-          <div className="hangar-title"><span className="eyebrow">YOUR FIRST SHIP</span><strong>The Scout</strong><span>Small ship. Endless possibilities.</span></div>
+          <div className={`scout-illustration ${loadout.trail === 'gold' ? 'gold-engine' : ''}`} aria-hidden="true"><img src={shipArt(loadout)} alt="" /><div className="scout-engine" /></div>
+          <div className="hangar-title"><span className="eyebrow">YOUR EQUIPPED SHIP</span><strong>The {shipName(loadout)}</strong><span>Every part you earn stays yours.</span></div>
         </div>}
         <div className="deck-footer">{flying
           ? <div className="button-row"><button className="button primary" onClick={() => setPaused(value => !value)}>{paused ? 'Resume flight' : 'Pause flight'}</button><button className="button secondary" onClick={stopFlight}>Finish check</button></div>
           : <><span>MOVE · LISTEN · EXPLORE</span><span>✦</span></>}
         </div>
+        {!flying && <ShipBuilder loadout={loadout} stars={stars} ready={progressReady}
+          reduced={profile.reducedEffects ?? matchMedia('(prefers-reduced-motion: reduce)').matches} onEquip={equip} />}
       </aside>
     </main>
     <footer className="site-footer"><span>WORDSHIP / A FAMILY ARCADE ADVENTURE</span><span>Built for practice. Made for play.</span></footer>

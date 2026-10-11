@@ -13,7 +13,7 @@ export type Session = {
   plannedDurationMs?: number;
   startedAt: string; endedAt: string | null; endReason: string | null; completedPromptCount: number;
 };
-export type Inventory = { profileId: string; lifetimeStars: number };
+export type Inventory = { profileId: string; lifetimeStars: number; loadout?: import('./progression').Loadout };
 export type AudioAsset = { id: string; wordId: string; blob: Blob; mimeType: string; hash: string; transcript: string; approved: boolean };
 export type RewardGrant = { grantKey: string; profileId: string; sessionId: string; promptId: string; stars: 1; createdAt: string };
 
