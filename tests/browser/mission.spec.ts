@@ -53,6 +53,61 @@ async function seed(page: Page, kind: 'recording' | 'tts') {
   await page.getByRole('button', { name: 'Play word mission' }).click();
 }
 
+test('parent review evidence, due weighting and date survive reload and priority edits', async ({ page }, testInfo) => {
+  await seed(page, 'tts');
+  const due = await page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>(resolve => { const request = indexedDB.open('wordship'); request.onsuccess = () => resolve(request.result); });
+    const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
+    const part = (type: string) => parts.find(item => item.type === type)!.value;
+    const today = `${part('year')}-${part('month')}-${part('day')}`;
+    const ago = (days: number) => new Date(Date.parse(today) - days * 86400000).toISOString().slice(0, 10);
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(['profiles', 'words', 'events'], 'readwrite');
+      const profile = tx.objectStore('profiles').get('local-player');
+      profile.onsuccess = () => tx.objectStore('profiles').put({ ...profile.result, timezone: 'America/Los_Angeles', pageSpeech: { parent: false } });
+      const word = tx.objectStore('words').index('normalizedText').get('class');
+      word.onsuccess = () => {
+        tx.objectStore('words').put({ ...word.result, introducedDate: ago(21) });
+        for (let i = 0; i < 6; i++) tx.objectStore('events').put({
+          eventId: `review-fixture-${i}`, profileId: 'local-player', deviceId: 'fixture', sessionId: `prior-${Math.floor(i / 2)}`,
+          promptId: `review-fixture-${i}`, contentId: word.result.id, subject: 'words', phase: 'choice', attemptIndex: 0,
+          choice: 'class', firstChoice: true, priorHelp: false, replayCount: i === 0 ? 1 : 0, inputMode: 'precision',
+          outcome: 'independent_correct', timestamp: `${ago(i < 4 ? 2 : 1)}T12:00:0${i}Z`, activeMs: 1000,
+        });
+        tx.objectStore('events').put({ eventId: 'review-help', profileId: 'local-player', deviceId: 'fixture', sessionId: 'help',
+          promptId: 'help', contentId: word.result.id, subject: 'words', phase: 'assist', attemptIndex: 0,
+          choice: 'class', firstChoice: false, priorHelp: true, replayCount: 0, inputMode: 'precision',
+          outcome: 'assisted_correct', timestamp: `${today}T12:00:00Z`, activeMs: 1000 });
+      };
+      tx.oncomplete = () => resolve(); tx.onerror = () => reject(tx.error);
+    });
+    db.close(); return today;
+  });
+  const openParent = async () => {
+    const hold = page.getByRole('button', { name: 'Parent area · hold 3 seconds' });
+    await hold.focus(); await page.keyboard.down('Space');
+    await expect(page.getByRole('heading', { name: 'Words for the next adventure.' })).toBeVisible({ timeout: 4500 });
+    await page.keyboard.up('Space');
+  };
+  await page.reload(); await expect(page.getByText('Local save loaded', { exact: true })).toBeVisible();
+  await openParent();
+  const row = page.locator('.word-row').filter({ has: page.locator('summary > strong', { hasText: /^class$/ }) });
+  await expect(row.locator('summary').first()).toContainText('Ready for review');
+  await row.locator('summary').first().click();
+  await expect(row.getByText(`Review due: ${due}.`, { exact: false })).toBeVisible();
+  await expect(row.getByText('relative weight 2.00:', { exact: false })).toBeVisible();
+  await expect(row.getByText('First picks: 6 of 6. Completed with help: 1.', { exact: false })).toBeVisible();
+  await row.getByLabel('class priority', { exact: true }).selectOption('focus');
+  await row.getByRole('button', { name: 'Save class', exact: true }).click();
+  await expect(row.getByText('Word saved.', { exact: true })).toBeVisible();
+  await expect(row.getByText('relative weight 6.00:', { exact: false })).toBeVisible();
+  await page.reload(); await expect(page.getByText('Local save loaded', { exact: true })).toBeVisible();
+  await openParent(); await row.locator('summary').first().click();
+  await expect(row.getByText(`Review due: ${due}.`, { exact: false })).toBeVisible();
+  await expect(row.getByText('relative weight 6.00:', { exact: false })).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('parent-review.png'), fullPage: true });
+});
+
 test('parent hold, import deduplication, and recording review persist', async ({ page }, testInfo) => {
   await page.goto('/');
   await expect(page.getByText('Local save loaded', { exact: true })).toBeVisible();
@@ -182,7 +237,10 @@ test('long words stay readable in stacked lanes', async ({ page }, testInfo) => 
         for (const text of ['snowboarding', 'thunderstorm']) {
           const word = { ...request.result[0], id: text, normalizedText: text, displayText: text, active: true };
           tx.objectStore('words').put(word);
-          tx.objectStore('events').put({ eventId: text, contentId: text, outcome: 'modeled_completion', timestamp: new Date().toISOString(), attemptIndex: 0 });
+          tx.objectStore('events').put({ eventId: text, contentId: text, profileId: 'local-player', deviceId: 'fixture',
+            sessionId: 'fixture-long', promptId: text, subject: 'words', phase: 'assist', attemptIndex: 0,
+            choice: text, firstChoice: false, priorHelp: true, replayCount: 0, inputMode: 'precision',
+            outcome: 'modeled_completion', timestamp: new Date().toISOString(), activeMs: 0 });
         }
       }; tx.oncomplete = () => resolve();
     }); db.close();

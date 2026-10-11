@@ -8,7 +8,7 @@ import { parseWords, seededRandom, shuffle, wordWeight } from './words';
 const words = starter.words.map(word => ({ ...word, priority: 'normal', introducedDate: '2026-10-10', createdAt: '2026-10-10T12:00:00Z' })) as Word[];
 const settle = async () => { for (let i = 0; i < 8; i++) await Promise.resolve(); };
 
-function setup(modeled = false, missionMinutes?: number) {
+function setup(modeled = false, missionMinutes?: number, historyProfileId = 'local-player') {
   let time = 0, total = 0, fail = false;
   const events: PracticeEvent[] = [], sessions: Session[] = [], grants = new Set<string>();
   const repository: ProgressRepository = {
@@ -20,12 +20,22 @@ function setup(modeled = false, missionMinutes?: number) {
     },
     async saveSession(session) { sessions.push({ ...session }); },
   };
-  const history = modeled ? [] : words.map(word => ({ contentId: word.id, outcome: 'modeled_completion' } as PracticeEvent));
+  const history: PracticeEvent[] = modeled ? [] : words.map(word => ({ contentId: word.id, outcome: 'modeled_completion',
+    profileId: historyProfileId, sessionId: 'previous', promptId: word.id, eventId: word.id,
+    timestamp: '2026-10-10T12:00:00Z', attemptIndex: 0, firstChoice: false, priorHelp: true,
+    deviceId: 'fixture', subject: 'words', phase: 'assist', choice: word.normalizedText,
+    replayCount: 0, inputMode: 'precision', activeMs: 0 }));
   const mission = new WordMission(words, { ...newProfile(), missionMinutes }, repository, { play: async () => {}, cancel() {} }, history, 0, '2026-10-10', 42, () => time);
   return { mission, events, sessions, fail: (value: boolean) => { fail = value; }, advance: async (delta: number) => { time += delta; mission.tick(); await settle(); } };
 }
 
 describe('word mission integrity', () => {
+  it('keeps another profile\'s history out of introductions and review evidence', async () => {
+    const { mission } = setup(false, undefined, 'other-player');
+    await mission.start(); await settle();
+    expect(mission.snapshot().modeled).toBe(true);
+    expect(mission.snapshot().options).toHaveLength(1);
+  });
   it('counts spoken candidates as help without revealing the target, and excludes page speech time', async () => {
     const { mission, events, advance } = setup(); await mission.start(); await settle();
     const choices = mission.snapshot().options.map(word => word.id);

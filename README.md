@@ -1,6 +1,6 @@
 # WordShip
 
-A family arcade learning game built with TypeScript, Phaser 4.2.1, React, and Vite. The current build implements the **words-only Scout mission**, following Milestone 1 of [the game design](Wordship_Game_Design.md). Parent playtesting is the next gate before expanding to other subjects and ships.
+A family arcade learning game built with TypeScript, Phaser 4.2.1, React, and Vite. The current build implements the **words-only Scout mission** and Milestone 2 word scheduling from [the game design](Wordship_Game_Design.md). Parent playtesting and physical-device review remain necessary before expanding to other subjects and ships.
 
 ## Run locally
 
@@ -35,6 +35,12 @@ The optional untimed flight check and original sound check remain available for 
 **Device voice** in the hangar saves as soon as you choose it and applies throughout the game: page titles, hovered/focused labels, word instructions, corrections, Help, and confirmations. A selected voice takes priority over saved word recordings. Previously reviewed words keep their approval when you switch voices; new words still need review. Selecting **Use approved recordings for words** restores recorded mission audio; page reading then uses an available local English voice. A selected remote voice needs consent for all speech, and an unavailable voice must be replaced on that device.
 
 Every screen has **Page speech: On/Off** and **Hear title**. Titles read automatically on arrival; labels and text read after a short hover or keyboard-focus delay. Each page remembers its own toggle in this browser. Some browsers require a first click on **Hear title** before allowing speech. The toggle controls page reading; game word prompts remain audible. Reading waits for required prompts and pronunciation previews, and pauses mission movement and active time while speaking. Hearing a candidate pod counts as listening help in the practice record and does not highlight which word is correct. Touch dragging does not trigger hover reading.
+
+The word scheduler combines age, parent priority, recent first-choice difficulty, and due reviews. Every fifth newly scheduled target reserves a word at least seven days old when available. Other slots introduce unpracticed words before weighted selection. Recent targets are avoided, with safe relaxation for small lists; one-word missions remain teaching-only. Retries stay on their original target and do not consume a scheduling slot.
+
+In the parent area, each word shows **New**, **Practicing**, or **Ready for review**, its weighting factors, sample size, help/teaching counts, last practice date, and review date. Readiness requires five correct in the last six eligible first choices across three missions and two profile-local days. Reviews follow 1, 3, 7, then repeating 14-day intervals. Only an independent correct first choice on a due review in a later mission advances the interval, at most once per mission. Early practice leaves the due date unchanged; a wrong due review returns the word to practice and requires fresh readiness evidence. Help, teaching, and unanswered prompts do not advance reviews. These rules guide practice frequency; they are not a mastery assessment.
+
+Review state is reconstructed from saved events, so existing schema-3 saves need no migration. Re-pasting or editing age/priority retains the event history and review date. Local calendar dates determine age and review boundaries, including daylight-saving changes.
 
 ## Installed packages
 
@@ -104,6 +110,6 @@ Each completed development round receives a descriptive local Git commit. **The 
 
 ## Current limits
 
-Mission ships, drones, and effects use original grid-drawn art, with animated exhaust and a scrolling Starfield. The optional flight check retains its simpler spike art. Audio files were synthesized locally with Microsoft David Desktop; they are not verified phonics clips or human recordings. Device speech still needs an audible real-device check. Changing selected voices requires per-word approval again.
+Mission ships, drones, and effects use original grid-drawn art, with animated exhaust and a scrolling Starfield. The optional flight check retains its simpler spike art. Audio files were synthesized locally with Microsoft David Desktop; they are not verified phonics clips or human recordings. Device speech still needs an audible real-device check. New or unreviewed words require pronunciation approval.
 
-Age/priority weighting and introductory coverage are implemented; the complete spaced-review scheduler, ship builder, other maps/weapons, full backup, phonics/math, PWA cache, and cloud sync are deferred. A small gold engine glow appears at five lifetime stars. Browser storage is local and can be cleared; pending failed writes require retry before closing. The canvas is not claimed to be fully screen-reader accessible. Physical phones, Safari, offline operation, and pronunciation quality still need manual review. See [implementation status](IMPLEMENTATION_STATUS.md) for actual test evidence.
+Age/priority/evidence weighting, introductory coverage, older-word reservations, cooldowns, and review scheduling are implemented. The rest of Milestone 2 (progress rail, ship builder/unlocks, additional map/weapon, and content/full backups), phonics/math, and PWA cache remain deferred; cloud sync is outside v1. A small gold engine glow appears at five lifetime stars. Browser storage is local and can be cleared; pending failed writes require retry before closing. The canvas is not claimed to be fully screen-reader accessible. Physical phones, Safari, offline operation, and pronunciation quality still need manual review. See [implementation status](IMPLEMENTATION_STATUS.md) for actual test evidence.

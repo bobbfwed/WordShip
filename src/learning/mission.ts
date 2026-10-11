@@ -4,6 +4,7 @@ import { decoysFor, seededRandom, shuffle, WordScheduler } from './words';
 import type { InputMode, PracticeEvent, ProgressRepository, Session } from './records';
 import type { Profile, Word } from '../storage/repository';
 import { getMissionMinutes } from './settings';
+import { localDate } from './dates';
 
 export type Phase = 'loading' | 'announce' | 'choice' | 'assist' | 'saving' | 'feedback' | 'burst' | 'rescue' | 'landing' | 'ended';
 export type SpeechMode = 'prompt' | 'model' | 'correction' | 'confirmation';
@@ -60,7 +61,8 @@ export class WordMission {
     this.random = seededRandom(seed);
     this.clock = new ActiveClock(now);
     this.clock.setPaused('loading', true);
-    this.scheduler = new WordScheduler(pool, new Set(history.filter(event => event.outcome === 'modeled_completion').map(event => event.contentId)), this.random, today);
+    this.scheduler = new WordScheduler(pool, new Set(), this.random, today,
+      history.filter(event => event.profileId === profile.id), profile.timezone);
     this.session = { id: crypto.randomUUID(), profileId: profile.id, seed, plannedSubjects: ['words'], activeDurationMs: 0,
       plannedDurationMs: this.durationMs, startedAt: calendar().toISOString(), endedAt: null, endReason: null, completedPromptCount: 0 };
     this.state = { phase: 'loading', promptId: '', target: null, options: [], modeled: false, revealed: false,
@@ -87,7 +89,7 @@ export class WordMission {
 
   private next(): void {
     this.promptCompleted = false;
-    const { target, modeled } = this.scheduler.next();
+    const { target, modeled } = this.scheduler.next(localDate(this.calendar(), this.profile.timezone));
     const decoys = decoysFor(target, this.pool, false);
     const teach = modeled || !decoys.length;
     this.state = { ...this.state, phase: 'announce', promptId: crypto.randomUUID(), target,
@@ -186,6 +188,7 @@ export class WordMission {
     this.state.phase = 'saving'; this.clock.setPaused('storage', true); this.emit();
     this.pending = async () => {
       const inventory = await this.repository.savePractice(event, correct);
+      this.scheduler.observe(event);
       this.state.lifetimeStars = inventory.lifetimeStars;
       this.clock.setPaused('storage', false);
       if (correct) {

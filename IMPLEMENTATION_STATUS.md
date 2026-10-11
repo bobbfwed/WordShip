@@ -1,8 +1,38 @@
 # Implementation status
 
-Date: October 10, 2026 (America/Los_Angeles). Authority: `Wordship_Game_Design.md`.
+Date: October 11, 2026 (America/Los_Angeles). Authority: `Wordship_Game_Design.md`.
 
-## Current round: page reading and one game voice
+## Current round: Milestone 2 word scheduling and parent review evidence
+
+Implemented the word-scheduling portion of Milestone 2. Target weights now combine the supplied recency, priority, recent-difficulty, sparse-evidence, and due-review factors. Every fifth newly scheduled target reserves eligible words at least seven days old. Coverage introductions drain in ordinary slots; reserved introductions also leave the coverage queue. Cooldown tracks the last two distinct targets, relaxing within the older pool first, then safely for small lists. Retries keep the same target and scheduling slot. Archived/paused words are excluded from target, introduction, and distractor pools. Audio approval remains the preflight gate; one-word missions remain visibly teaching-only and zero-word configurations retain the setup requirement.
+
+`src/learning/review.ts` derives per-word status and review dates from committed profile-scoped target events. Readiness needs six eligible first choices, at least five correct, spanning three missions and two profile-local calendar days. Help, modeling, retries, skipped/unanswered prompts, and interruption do not advance reviews; replay alone remains eligible. Successful due first choices in later missions advance 1/3/7/14-day intervals, with repeating 14-day reviews and at most one advancement per mission. Early practice does not postpone a review. A wrong due review returns the item to practice and begins a fresh readiness window, preserving lifetime evidence and rewards. These are documented scheduling choices, not a mastery claim.
+
+Review state is reconstructed from the saved ledger rather than stored in a second mutable aggregate, so existing schema-3 saves need no migration. Live selection observes evidence only after a successful repository write. Duplicate decisions are ignored. Re-pasting and editing introduction dates/priorities preserve evidence and review dates. `src/learning/dates.ts` provides shared profile-local dates and calendar-day arithmetic, including daylight-saving boundaries; missions refresh the local date between targets.
+
+The parent word details now show New/Practicing/Ready for review, review date/interval, last target practice, all weighting factors, independent sample counts, help/teaching counts, and unanswered/interrupted counts. Copy explains reservations, cooldowns, audio eligibility, and the limits of relative weights. Changed `src/learning/{words,mission}.ts`, `src/parent/WordEditor.tsx`, shared storage date usage, README, unit fixtures, and browser fixtures. Added `src/learning/scheduling.test.ts`, save/reopen coverage, a profile-isolation check, and a desktop/touch parent review persistence check.
+
+### Actual verification
+
+Commands used the installed Node.js directory added to this process's PATH. `npm test` initially hit PowerShell's blocked `npm.ps1`; subsequent commands used `npm.cmd` without changing execution policy. Browser checks run outside the sandbox as documented in earlier rounds.
+
+| Command | Result |
+| --- | --- |
+| `npm.cmd test` | Final unit run: 68 passed across six files. |
+| `npm.cmd run typecheck` | Passed strict TypeScript checking; also passed within each build. |
+| `npm.cmd run build` | Passed production compilation. Existing Phaser chunk warning remains (~1.375 MB minified / 358 KB gzip). |
+| `npm.cmd run test:e2e` | Final full regression: 34 passed, none skipped, in 3.5 minutes. Desktop Chromium and Pixel 7 touch/viewport emulation. |
+| `git diff --check` | Passed, including final documentation updates. |
+
+The first unit run found two test-fixture assumptions (a draw exactly on a weighting boundary and a decoy with prior evidence); corrected fixtures then passed. The first full browser run passed 32 and failed the two long-word cases because their old synthetic events lacked profile identity. Those fixtures were repaired with complete event records; these initial failures are not counted as passes. Parent review screenshots were inspected on desktop and emulated touch; review details wrap within the existing panel without clipping. Speech fixtures verify words, voice selection, and sequencing rather than audible quality; existing platform checks also exercised real WAV playback and an available local Windows voice.
+
+### Remaining review and Milestone 2 work
+
+Parent/child game feel and audible pronunciation still require review. Physical iOS Safari/Android Chrome, actual touch sensitivity, app switching, audio interruption/recovery, offline behavior, and performance remain untested; Chromium Pixel 7 emulation is not a phone test. Scheduling heuristics have deterministic coverage, not educational validation.
+
+Milestone 2 remains incomplete: progress rail, permanent ship/part unlocks and loadout customization, the second map/weapon, content-only/full backups, and richer confusion reporting are still deferred. The next development slice is visible permanent progression and hangar customization. Phonics/math and PWA/offline release work remain Milestones 3–4. This round changes no art/audio assets or dependencies. Changes are committed locally after verification; the user manages pushes.
+
+## Previous round: page reading and one game voice
 
 Added spoken arrival titles and delayed hover/keyboard-focus reading to the hangar, flight check, parent area, preflight, word mission, and results. Each has a saved Page speech toggle and a Hear title button for replay or browsers requiring an initial speech gesture. Reading covers controls, headings, paragraphs and static captions. Page toggles do not mute required word instructions. Decorative icons and typed field values are not read as labels. Touch drag does not trigger hover narration; free-steering word labels remain transparent to flight input while still supporting mouse reading.
 

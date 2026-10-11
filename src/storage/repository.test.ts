@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { deleteDB, openDB } from 'idb';
 import { IndexedDBProfileRepository, newProfile, type Word } from './repository';
 import type { PracticeEvent } from '../learning/records';
+import { summarizePractice } from '../learning/review';
+import { seededRandom, weightFactors, WordScheduler } from '../learning/words';
 
 describe('IndexedDB profile repository', () => {
   it('merges concurrent voice and page preferences without losing mission settings', async () => {
@@ -55,6 +57,35 @@ describe('IndexedDB profile repository', () => {
 });
 
 describe('practice and content transactions', () => {
+  it('reconstructs review dates and target weights after reopening an existing schema-3 save', async () => {
+    const name = `wordship-test-${crypto.randomUUID()}`, repository = new IndexedDBProfileRepository(name);
+    const { profile, words } = await repository.load();
+    await repository.saveProfile({ ...profile, timezone: 'America/Los_Angeles' });
+    for (let i = 0; i < 6; i++) {
+      const event: PracticeEvent = { eventId: `readiness-${i}`, profileId: profile.id, deviceId: 'test',
+        sessionId: `mission-${Math.floor(i / 2)}`, promptId: `prompt-${i}`, contentId: words[0].id,
+        subject: 'words', phase: 'choice', attemptIndex: 0, choice: words[0].normalizedText,
+        firstChoice: true, priorHelp: false, replayCount: 0, inputMode: 'precision', outcome: 'independent_correct',
+        timestamp: `2026-10-${i < 4 ? '09' : '10'}T12:00:0${i}Z`, activeMs: 1000 };
+      await repository.savePractice(event, true);
+    }
+    await repository.close();
+    const reopened = new IndexedDBProfileRepository(name);
+    const progress = await reopened.progress();
+    const restored = summarizePractice(progress.events, 'America/Los_Angeles');
+    expect(restored).toMatchObject({ status: 'Ready for review', reviewDueAt: '2026-10-11', reviewStage: 0 });
+    expect(weightFactors(words[0], '2026-10-11', restored).reviewDue).toBe(2);
+    expect(progress.inventory.lifetimeStars).toBe(6);
+    // Re-pasting and parent date/priority edits change weight, preserving review evidence.
+    await reopened.importWords(words[0].normalizedText, profile.timezone);
+    await reopened.saveWord({ ...words[0], priority: 'focus', introducedDate: '2026-09-01' });
+    const edited = (await reopened.load()).words.find(word => word.id === words[0].id)!;
+    expect(weightFactors(edited, '2026-10-11', restored)).toMatchObject({ recency: 1, priority: 3, reviewDue: 2, weight: 6 });
+    expect((await reopened.progress()).events).toEqual(progress.events);
+    const run = new WordScheduler([edited], new Set(), seededRandom(42), '2026-10-11', progress.events, profile.timezone);
+    expect(run.next().modeled).toBe(true); // One-word review remains teaching-only.
+    await reopened.close(); await deleteDB(name);
+  });
   it('keeps uploaded audio local and unavailable until pronunciation approval', async () => {
     const name = `wordship-test-${crypto.randomUUID()}`, repository = new IndexedDBProfileRepository(name);
     const { words } = await repository.load();

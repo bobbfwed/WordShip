@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
+import defaults from '../../default-config.json';
 import { AudioPreview } from '../audio/preview';
 import { recordingFor, starterRecordings, missionCues } from '../audio/words';
-import { parseWords, wordWeight, type Priority } from '../learning/words';
+import { parseWords, weightFactors, type Priority } from '../learning/words';
+import { eligibleFirstChoice, summarizePractice } from '../learning/review';
 import { getMissionMinutes, MISSION_MINUTES } from '../learning/settings';
 import type { AudioAsset, PracticeEvent } from '../learning/records';
 import { IndexedDBProfileRepository, localDate, type Profile, type Word } from '../storage/repository';
@@ -20,7 +22,8 @@ export function WordEditor(props: Props) {
   const parsed = useMemo(() => parseWords(paste), [paste]);
   const existing = new Set(props.words.map(word => word.normalizedText));
   const additions = parsed.accepted.filter(word => !existing.has(word));
-  const firstChoices = props.events.filter(event => event.firstChoice && event.outcome.startsWith('independent_'));
+  const profileEvents = props.events.filter(event => event.profileId === props.profile.id);
+  const firstChoices = profileEvents.filter(eligibleFirstChoice);
 
   async function importWords() {
     setBusy(true);
@@ -48,7 +51,7 @@ export function WordEditor(props: Props) {
   return <main className="parent-page">
     <div className="parent-heading"><div><p className="eyebrow">PARENT AREA</p><h1>Words for the next adventure.</h1></div><button className="button secondary" onClick={props.onBack}>Back to hangar</button></div>
     <p>Changes apply to the next mission. Re-pasting a word keeps its age and practice history. Archive words instead of deleting their evidence.</p>
-    <div className="parent-summary"><span>First picks: <strong>{firstChoices.filter(event => event.outcome === 'independent_correct').length} of {firstChoices.length}</strong></span><span>Completed with help: <strong>{props.events.filter(event => event.outcome === 'assisted_correct').length}</strong></span><span>Teaching completions: <strong>{props.events.filter(event => event.outcome === 'modeled_completion').length}</strong></span></div>
+    <div className="parent-summary"><span>First picks: <strong>{firstChoices.filter(event => event.outcome === 'independent_correct').length} of {firstChoices.length}</strong></span><span>Completed with help: <strong>{profileEvents.filter(event => event.outcome === 'assisted_correct').length}</strong></span><span>Teaching completions: <strong>{profileEvents.filter(event => event.outcome === 'modeled_completion').length}</strong></span></div>
     <section className="parent-panel" aria-labelledby="paste-heading">
       <h2 id="paste-heading">Paste this week’s words</h2>
       <label className="field-label" htmlFor="word-paste">One word per line, or separate with commas, semicolons, or tabs.</label>
@@ -85,7 +88,7 @@ export function WordEditor(props: Props) {
       <p>Preview and approve each word’s pronunciation. The starter files were synthesized with Microsoft David; they are not human recordings or phonics clips.</p>
       {props.words.map(word => <WordRow key={word.id} {...props} word={word} previewAudio={previewAudio} />)}
     </section>
-    <p className="fine-print">These are game selections and practice observations, not a reading diagnosis. Full spaced review, backup, and ship customization follow in the next milestone.</p>
+    <p className="fine-print">These are game selections and practice observations, not a reading diagnosis. Review readiness is a scheduling heuristic. Backups and ship customization are still planned.</p>
   </main>;
 }
 
@@ -98,10 +101,10 @@ function WordRow(props: Props & { word: Word; previewAudio: AudioPreview }) {
   const voice = props.voices.find(entry => entry.voiceURI === props.profile.voiceURI);
   const bundle = starterRecordings.find(asset => asset.transcript === draft.normalizedText);
   const recording = recordingFor(draft, props.assets, false) ?? bundle?.path;
-  const events = props.events.filter(event => event.contentId === draft.id);
-  const first = events.filter(event => event.firstChoice && event.outcome.startsWith('independent_'));
+  const events = props.events.filter(event => event.profileId === props.profile.id && event.contentId === draft.id);
+  const practice = summarizePractice(events, props.profile.timezone);
   const today = localDate(new Date(), props.profile.timezone);
-  const age = Math.max(0, Math.round((Date.parse(today) - Date.parse(draft.introducedDate)) / 86400000));
+  const factors = weightFactors(draft, today, practice);
 
   async function save(word = draft) {
     setBusy(true);
@@ -147,7 +150,7 @@ function WordRow(props: Props & { word: Word; previewAudio: AudioPreview }) {
   }
 
   return <details className="word-row" onToggle={event => { if (!event.currentTarget.open) audio.cancel(); }}>
-    <summary><strong>{draft.displayText}</strong><span>{draft.active ? draft.priority : 'archived'} · {first.length ? 'Practicing' : 'New'} · {draft.audioStatus.startsWith('approved') ? 'audio reviewed' : 'needs audio review'}</span></summary>
+    <summary><strong>{draft.displayText}</strong><span>{draft.active ? draft.priority : 'archived'} · {practice.status} · {draft.audioStatus.startsWith('approved') ? 'audio reviewed' : 'needs audio review'}</span></summary>
     <div className="word-fields">
       <label>Introduced date<input type="date" aria-label={`${draft.normalizedText} introduced date`} max={today} value={draft.introducedDate} onChange={event => setDraft({ ...draft, introducedDate: event.target.value })} /></label>
       <label>Practice priority<select aria-label={`${draft.normalizedText} priority`} value={draft.priority} onChange={event => setDraft({ ...draft, priority: event.target.value as Priority })}>{['rare', 'normal', 'focus', 'paused'].map(priority => <option key={priority} value={priority}>{priority}</option>)}</select></label>
@@ -155,7 +158,9 @@ function WordRow(props: Props & { word: Word; previewAudio: AudioPreview }) {
       <label>Display case<input aria-label={`${draft.normalizedText} display case`} value={draft.displayText} maxLength={12} onChange={event => setDraft({ ...draft, displayText: event.target.value })} /></label>
       <label>Pronunciation override for device speech<input aria-label={`${draft.normalizedText} pronunciation override`} value={draft.pronunciationOverride ?? ''} maxLength={80} onChange={event => { setPreviewed(null); setDraft({ ...draft, pronunciationOverride: event.target.value, audioStatus: 'needs_preview_or_approved_clip' }); }} /></label>
     </div>
-    <p>{age} days old · relative weight {wordWeight(draft, today).toFixed(2)} from age and priority. Full review scheduling comes next.</p>
+    <p>{factors.age} days old · relative weight {factors.weight.toFixed(2)}: age ×{factors.recency}, priority ×{factors.priority}, practice need ×{factors.need}, due review ×{factors.reviewDue}.</p>
+    <p>{practice.reviewDueAt ? `Review ${practice.reviewDueAt <= today ? 'due' : 'scheduled'}: ${practice.reviewDueAt}. Review interval: ${defaults.scheduling.reviewIntervalsDays[practice.reviewStage]} days.` : 'No review date yet.'} Last target practice: {practice.lastPracticedAt ? localDate(new Date(practice.lastPracticedAt), props.profile.timezone) : 'none'}.</p>
+    <p className="fine-print">Weights apply after audio approval. Every fifth new target reserves older content when available; recent targets are avoided where the list allows. Weights are not guaranteed mission shares. Readiness needs five correct in the last six eligible first picks across three missions and two local days. Help and teaching do not advance reviews.</p>
     <div className="button-row">
       <button className="button secondary" disabled={busy} onClick={() => void save()}>Save {draft.normalizedText}</button>
       {recording && <button className="button secondary" disabled={busy} onClick={() => void preview('recording')}>Preview {draft.normalizedText} recording</button>}
@@ -164,7 +169,7 @@ function WordRow(props: Props & { word: Word; previewAudio: AudioPreview }) {
     </div>
     <label className="field-label">Upload a whole-word recording (under 5 MB)<input aria-label={`Upload ${draft.normalizedText} recording`} type="file" accept="audio/wav,audio/x-wav,audio/mpeg,audio/mp4,audio/ogg,audio/webm" disabled={busy} onChange={event => { const file = event.target.files?.[0]; if (file) void upload(file); }} /></label>
     <p className="feedback" role="status">{status}</p>
-    <p>First picks: {first.filter(event => event.outcome === 'independent_correct').length} of {first.length}. Completed with help: {events.filter(event => event.outcome === 'assisted_correct').length}. Teaching: {events.filter(event => event.outcome === 'modeled_completion').length}.</p>
+    <p>First picks: {practice.independentCorrect} of {practice.eligibleFirstChoices}. Completed with help: {practice.assistedCompletions}. Teaching: {practice.teachingCompletions}. Unanswered or interrupted: {practice.unanswered}.</p>
     {events.length > 0 && <details><summary>Recent practice selections</summary><ul>{events.slice(-10).reverse().map(event => <li key={event.eventId}>{new Intl.DateTimeFormat('en-US', { timeZone: props.profile.timezone, dateStyle: 'short', timeStyle: 'short' }).format(new Date(event.timestamp))} · {event.outcome.replaceAll('_', ' ')} · {event.choice ?? 'unanswered'} · {event.inputMode} · {event.replayCount} replays</li>)}</ul></details>}
   </details>;
 }

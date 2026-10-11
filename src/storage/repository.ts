@@ -2,6 +2,8 @@ import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import starter from '../../starter-content.json';
 import { parseWords, type Priority } from '../learning/words';
 import type { AudioAsset, Inventory, PracticeEvent, ProgressRepository, RewardGrant, Session } from '../learning/records';
+import { localDate } from '../learning/dates';
+export { localDate } from '../learning/dates';
 
 export type Profile = {
   id: string;
@@ -50,14 +52,6 @@ export function newProfile(now = new Date()): Profile {
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     voiceURI: '', remoteVoiceConsent: false, sampleReviewed: false,
   };
-}
-
-export function localDate(date: Date, timezone: string): string {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit',
-  }).formatToParts(date);
-  const value = (part: string) => parts.find(entry => entry.type === part)!.value;
-  return `${value('year')}-${value('month')}-${value('day')}`;
 }
 
 export class IndexedDBProfileRepository implements ProfileRepository, ProgressRepository {
