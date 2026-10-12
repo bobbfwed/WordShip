@@ -2,7 +2,25 @@
 
 Date: October 11, 2026 (America/Los_Angeles). Authority: `Wordship_Game_Design.md`.
 
-## Current implementation rounds
+## Current round: profile badges and custom images
+
+Added a parent profile-image picker with six original SVG badge shapes (Starburst, Shield, Comet, Pixel planet, Diamond and Rocket), eight named colors and letters A–Z. A preview is saved explicitly to the selected profile and shown in the parent selector, hangar and full-backup preview. Profile creation and switching now keep the parent area open so the image can be configured immediately.
+
+Custom uploads accept static PNG images of exactly 128 × 128 pixels, up to 128 KB, encoded as 8-bit RGB/RGBA without interlacing. Transparency is supported. Validation checks actual signature, chunk CRCs, dimensions, animation flags, bounded pixel-stream length, filters and checksums before saving or importing. Invalid uploads retain the existing preview and saved image. Uploaded data stays local in the profile and travels in full ZIP backups; progress resets and stale parent-settings forms preserve it. The optional avatar field keeps older saves/backups compatible without another database-version change; older profiles display a default badge.
+
+The initial TypeScript check found nine errors in the previous profile implementation. Fixed schema-5 migration cursors and legacy-index deletion to use native IndexedDB objects from `idb.unwrap`, and separated typed restore deletions. A migration test now confirms schema-4 words and sounds retain the original profile identity.
+
+| Command | Result |
+| --- | --- |
+| `npm.cmd run typecheck` | Initial run failed on the earlier storage errors; passed after correction. |
+| `npm.cmd run build` | Passed TypeScript checking and production compilation. Existing large Phaser chunk warning remains. |
+| `npm.cmd test -- src/profiles/avatars.test.ts` | 5 passed: PNG constraints/damage, badge validation, profile isolation/reopening, stale settings/reset protection, image backup round-trips and schema-4 migration. |
+| `npm.cmd run test:e2e -- profiles.spec.ts` | Final clean run: 4 passed in 33.6 seconds across desktop Chromium and Pixel 7 touch emulation. Covers badge choices, profile switching, PNG rejection/upload, settings-save protection and full-backup preview/restore. |
+| `git diff --check` | Passed. |
+
+The first sandbox browser attempt passed all four cases but stalled during local-server shutdown and was stopped; the final run used the established browser setup outside the sandbox and exited successfully. The touch picker screenshot was inspected for legibility and clipping. No full browser regression or audio suite ran. Actual phones, Safari, physical file pickers and speech/audio output remain unverified. No push was made.
+
+## Previous implementation rounds
 
 The non-builder parent/progression work is committed as `939f21e` (`Add per-profile reports and separate reward tracks`). IndexedDB schema 5 scopes words and phonics by profile, migrates existing saves to the original pilot, and stores per-play-session menu, learning-mission and Salvage Run timing plus idempotent Salvage awards. The parent area creates and switches profiles, reports session lengths, mission counts and learning outcomes, and resets or adjusts selected profile progress. Adventure Stars unlock alternating maps, weapons and burst abilities; Salvage from a separate alien-shooting run unlocks cosmetic ship parts.
 

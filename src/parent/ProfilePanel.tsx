@@ -1,6 +1,8 @@
 ﻿import { useEffect, useMemo, useState } from 'react';
 import type { PlayLog, PracticeEvent, Session } from '../learning/records';
 import type { Profile, Word, IndexedDBProfileRepository } from '../storage/repository';
+import { ProfileImage } from '../profiles/ProfileImage';
+import { ProfileImagePicker } from './ProfileImagePicker';
 
 export type ProfilePanelProps = {
   profiles: Profile[]; profile: Profile; sessions: Session[]; playLogs: PlayLog[]; events: PracticeEvent[]; words: Word[];
@@ -51,14 +53,16 @@ export function ProfilePanel(props: ProfilePanelProps) {
     <h2 id="profiles-heading">Child profiles and progress</h2>
     <p>Each profile keeps its own word list, practice history, ship, and rewards on this device.</p>
     <label className="field-label" htmlFor="active-child-profile">Selected child</label>
+    <div className="selected-profile"><ProfileImage avatar={props.profile.avatar} profileId={props.profile.id} label={`${props.profile.nickname || 'Selected pilot'} profile image`} />
     <select id="active-child-profile" value={props.profile.id} disabled={busy} onChange={event => void act('Profile selected.', () => props.onSelect(event.target.value))}>
       {props.profiles.map((profile, index) => <option key={profile.id} value={profile.id}>{profile.nickname || `Pilot ${index + 1}`}</option>)}
-    </select>
+    </select></div>
     <form className="button-row" onSubmit={event => { event.preventDefault(); if (name.trim()) void act('New profile created.', () => props.onCreate(name)); }}>
       <label className="field-label" htmlFor="new-child-name">Add a child profile</label>
       <input id="new-child-name" maxLength={30} value={name} onChange={event => setName(event.target.value)} placeholder="Pilot name (optional)" />
       <button className="button secondary" type="submit" disabled={busy}>Create profile</button>
     </form>
+    <ProfileImagePicker profile={props.profile} repository={props.repository} disabled={busy} onRefresh={props.onRefresh} onBusyChange={setBusy} />
     <div className="profile-count-controls">
       <label className="field-label" htmlFor="profile-adventure-stars">Set Adventure Stars</label>
       <input id="profile-adventure-stars" type="number" min="0" max="100000" value={stars} onChange={event => setStars(event.target.value)} />

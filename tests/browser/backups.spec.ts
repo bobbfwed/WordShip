@@ -77,7 +77,7 @@ test('full ZIP restores only after confirmation and retains uploaded bytes, rewa
   await expect(page.getByText('Restore Backup pilot: 7 words · 5 practice events · 5 Build Stars · 1 uploaded recordings.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Replace save with previewed backup' })).toBeDisabled();
   await expect(page.getByLabel('Block 1 questions')).toHaveValue('1');
-  await page.getByLabel('Replace this browser’s entire save with this backup.').check();
+  await page.getByLabel('Replace the selected profile with this backup.').check();
   await page.getByRole('button', { name: 'Replace save with previewed backup' }).click();
   await expect(page.getByText('Full backup restored. Your saved history, ship, and recordings are ready.')).toBeVisible();
   await expect(page.getByLabel('Block 1 questions')).toHaveValue('2');

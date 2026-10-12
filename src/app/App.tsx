@@ -13,6 +13,7 @@ import { earnedRewards, mapName, resolveLoadout, shipArt, shipName, nextCosmetic
 import { ProgressRail, ShipBuilder } from './ShipBuilder';
 import { missionComposition, missionEstimate, questionSequence, selectedSubjects, subjectNames, subjectSettings, type Subject, type SubjectMode } from '../learning/subjects';
 import type { PhonicsItem } from '../learning/challenges';
+import { ProfileImage } from '../profiles/ProfileImage';
 
 type PlaySession = { id: string; missions: number; completed: string[] };
 function readPlaySession(): PlaySession {
@@ -96,7 +97,7 @@ export function App() {
   async function selectProfile(profileId: string) {
     if (!(await repository.listProfiles()).some(entry => entry.id === profileId)) return;
     repository.activateProfile(profileId); setProgressReady(false); stopFlight(); newPlaySession();
-    await refresh(); setScreen('hangar');
+    await refresh();
   }
 
   async function createProfile(nickname: string) {
@@ -334,7 +335,7 @@ export function App() {
     {reader(flying ? 'flight' : 'hangar', flying ? `Flight check. Meet your ${shipName(loadout)}.` : 'WordShip. A little practice. A big adventure.')}
     <header className="masthead">
       <a className="brand" href="#main"><span className="brand-mark" aria-hidden="true">✦</span><span>WORD<span>SHIP</span><small>ARCADE LEARNING</small></span></a>
-      <span className="build-tag">{mode === 'mixed' ? 'MIXED' : subjectNames[mode].toUpperCase()} / {shipName(loadout).toUpperCase()}</span>
+      <div className="pilot-identity"><ProfileImage avatar={profile.avatar} profileId={profile.id} label={`${profile.nickname || 'Current pilot'} profile image`} /><span>{profile.nickname || 'Pilot'}<small>{mode === 'mixed' ? 'MIXED' : subjectNames[mode].toUpperCase()} / {shipName(loadout).toUpperCase()}</small></span></div>
     </header>
     <main id="main" className="deck-layout">
       <section className="briefing">

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { decodeBackup, decodeWords, encodeBackup, encodeWords, wordConflicts, type SaveSnapshot, type WordPack } from '../storage/backups';
 import type { IndexedDBProfileRepository, Profile, Word } from '../storage/repository';
+import { ProfileImage } from '../profiles/ProfileImage';
 
 export function downloadBlob(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob), link = document.createElement('a');
@@ -47,7 +48,7 @@ export function BackupPanel({ repository, words, profile, onRefresh, onBusy, onR
   }
   return <section className="parent-panel" aria-labelledby="backup-heading">
     <h2 id="backup-heading">Backups and manual transfer</h2>
-    <p>Word-list JSON merges homework without replacing your ship or practice history. Full ZIP includes settings, words, history, stars, outfit, and uploaded recordings. Saves on different devices remain independent.</p>
+    <p>Word-list JSON merges homework without replacing your ship or practice history. Full ZIP includes the selected profile’s image, settings, words, history, rewards, outfit, and uploaded recordings. Saves on different devices remain independent.</p>
     <div className="button-row"><button className="button secondary" disabled={busy} onClick={() => void exportFile(false)}>Export word list JSON</button>
       <button className="button secondary" disabled={busy} onClick={() => void exportFile(true)}>Export full backup ZIP</button></div>
     <label className="field-label" htmlFor="word-list-import">Preview word-list JSON (under 5 MB)</label>
@@ -68,9 +69,10 @@ export function BackupPanel({ repository, words, profile, onRefresh, onBusy, onR
     <label className="field-label" htmlFor="full-backup-import">Preview full ZIP backup (under 100 MB)</label>
     <input id="full-backup-import" type="file" accept=".zip,application/zip" disabled={busy} onChange={event => { const file = event.target.files?.[0]; if (file) preview(file, true); event.target.value = ''; }} />
     {backup && <div className="import-preview" aria-label="Full restore preview">
+      <ProfileImage avatar={backup.profile.avatar} profileId={backup.profile.id} label="Backed-up pilot profile image" />
       <p>Restore {backup.profile.nickname || 'local pilot'}: {backup.words.length} words · {backup.events.length} practice events · {backup.inventory.lifetimeStars} Adventure Stars · {backup.inventory.salvage ?? 0} Salvage · {backup.audio.length} uploaded recordings.</p>
-      <p>This replaces this browser’s entire local save. Export your current full backup above first if you want to keep it. Device voices may need to be selected again on a different device.</p>
-      <label className="check-label"><input type="checkbox" checked={confirmed} disabled={busy} onChange={event => setConfirmed(event.target.checked)} />Replace this browser’s entire save with this backup.</label>
+      <p>This replaces the selected profile, including its image and progress. Other child profiles stay saved. Export this profile’s current full backup above first if you want to keep it. Device voices may need to be selected again on a different device.</p>
+      <label className="check-label"><input type="checkbox" checked={confirmed} disabled={busy} onChange={event => setConfirmed(event.target.checked)} />Replace the selected profile with this backup.</label>
       <button className="button primary" disabled={busy || !confirmed} onClick={() => void operation(async () => {
         await repository.replaceSnapshot(backup); setBackup(null); setConfirmed(false);
         await onRefresh(); onRestored(backup.profile); setStatus('Full backup restored. Your saved history, ship, and recordings are ready.');

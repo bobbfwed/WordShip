@@ -8,6 +8,7 @@ import recordings from '../audio/starter-recordings.json';
 import starter from '../../starter-content.json';
 import { mathFacts, validatePhonics, type PhonicsItem } from '../learning/challenges';
 import { subjects, validComposition } from '../learning/subjects';
+import { validateAvatar } from '../profiles/avatars';
 
 export const JSON_LIMIT = 5 * 1024 * 1024, BACKUP_LIMIT = 100 * 1024 * 1024, AUDIO_LIMIT = 5 * 1024 * 1024;
 export const audioTypes = ['audio/wav', 'audio/x-wav', 'audio/mpeg', 'audio/mp4', 'audio/ogg', 'audio/webm'];
@@ -81,7 +82,8 @@ export async function decodeWords(file: Blob, timezone: string): Promise<WordPac
 function validateRecords(raw: Obj): Omit<SaveSnapshot, 'audio'> & { audio: Obj[] } {
   shape(raw, 'profile words events grants sessions playLogs inventory audio phonics');
   const profile = object(raw.profile);
-  shape(profile, 'id nickname createdAt timezone voiceURI remoteVoiceConsent sampleReviewed voiceReviewed cuesReviewed deviceId precision reducedEffects narrationVolume effectsVolume musicVolume missionMinutes missionComposition pageSpeech subjects subjectMode');
+  shape(profile, 'id nickname avatar createdAt timezone voiceURI remoteVoiceConsent sampleReviewed voiceReviewed cuesReviewed deviceId precision reducedEffects narrationVolume effectsVolume musicVolume missionMinutes missionComposition pageSpeech subjects subjectMode');
+  if (profile.avatar !== undefined) profile.avatar = validateAvatar(profile.avatar);
   id(profile.id);
   text(profile.nickname, 30); stamp(profile.createdAt); text(profile.timezone, 100);
   try { new Intl.DateTimeFormat('en', { timeZone: profile.timezone }); } catch { fail('Invalid profile timezone.'); }

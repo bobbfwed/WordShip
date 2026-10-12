@@ -1,4 +1,4 @@
-import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
+import { openDB, unwrap, type DBSchema, type IDBPDatabase } from 'idb';
 import starter from '../../starter-content.json';
 import { parseWords, type Priority } from '../learning/words';
 import type { AudioAsset, Inventory, PlayLog, PracticeEvent, ProgressRepository, RewardGrant, SalvageAward, Session } from '../learning/records';
@@ -7,11 +7,13 @@ import { cosmeticRewards, legacyCosmetics, legacyOwnedParts, progressionVersion,
 import type { SaveSnapshot } from './backups';
 import { validatePhonics, type PhonicsItem } from '../learning/challenges';
 import type { SubjectSettings, SubjectMode, MissionBlock } from '../learning/subjects';
+import { defaultAvatar, validateAvatar, type ProfileAvatar } from '../profiles/avatars';
 export { localDate } from '../learning/dates';
 
 export type Profile = {
   id: string;
   nickname: string;
+  avatar?: ProfileAvatar;
   createdAt: string;
   timezone: string;
   voiceURI: string;
@@ -58,7 +60,7 @@ export interface ProfileRepository {
 
 export function newProfile(now = new Date(), id = 'local-player'): Profile {
   return {
-    id, nickname: '', createdAt: now.toISOString(),
+    id, nickname: '', avatar: defaultAvatar(id), createdAt: now.toISOString(),
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     voiceURI: '', remoteVoiceConsent: false, sampleReviewed: false,
   };
@@ -77,8 +79,7 @@ export class IndexedDBProfileRepository implements ProfileRepository, ProgressRe
       upgrade(db, previous, _version, transaction) {
         if (previous < 1) {
           db.createObjectStore('profiles', { keyPath: 'id' });
-          db.createObjectStore('words', { keyPath: 'id' })
-            .createIndex('normalizedText', 'normalizedText', { unique: true });
+          db.createObjectStore('words', { keyPath: 'id' });
         }
         if (previous < 2) {
           db.createObjectStore('events', { keyPath: 'eventId' });
@@ -95,9 +96,10 @@ export class IndexedDBProfileRepository implements ProfileRepository, ProgressRe
         }
         if (previous < 5) {
           const words = transaction.objectStore('words');
-          if (words.indexNames.contains('normalizedText')) words.deleteIndex('normalizedText');
+          const nativeWords = unwrap(words);
+          if (nativeWords.indexNames.contains('normalizedText')) nativeWords.deleteIndex('normalizedText');
           words.createIndex('byProfileWord', ['profileId', 'normalizedText'], { unique: true });
-          const cursor = words.openCursor();
+          const cursor = nativeWords.openCursor();
           cursor.onsuccess = () => {
             const current = cursor.result;
             if (!current) return;
@@ -110,7 +112,7 @@ export class IndexedDBProfileRepository implements ProfileRepository, ProgressRe
           salvageAwards.createIndex('profile', 'profileId');
           const sounds = transaction.objectStore('phonics');
           sounds.createIndex('profile', 'profileId');
-          const soundCursor = sounds.openCursor();
+          const soundCursor = unwrap(sounds).openCursor();
           soundCursor.onsuccess = () => {
             const current = soundCursor.result;
             if (!current) return;
@@ -172,9 +174,20 @@ export class IndexedDBProfileRepository implements ProfileRepository, ProgressRe
   }
 
   async saveProfile(profile: Profile): Promise<void> {
+    if (profile.avatar !== undefined) validateAvatar(profile.avatar);
     const db = await this.db();
     const tx = db.transaction('profiles', 'readwrite');
-    await tx.store.put(profile);
+    const current = await tx.store.get(profile.id);
+    // Settings forms can predate an image edit. Image changes use the focused update below.
+    await tx.store.put({ ...profile, avatar: current?.avatar ?? profile.avatar });
+    await tx.done;
+  }
+
+  async updateProfileAvatar(profileId: string, avatar: ProfileAvatar): Promise<void> {
+    const image = validateAvatar(avatar), db = await this.db(), tx = db.transaction('profiles', 'readwrite');
+    const current = await tx.store.get(profileId);
+    if (!current) { tx.abort(); await tx.done.catch(() => {}); throw new Error('Choose an existing profile before saving its image.'); }
+    await tx.store.put({ ...current, avatar: image });
     await tx.done;
   }
 
@@ -448,6 +461,7 @@ export class IndexedDBProfileRepository implements ProfileRepository, ProgressRe
   // The caller validates the complete archive and obtains the mission lock before
   // confirmation. All stores replace in one transaction or the old save survives.
   async replaceSnapshot(snapshot: SaveSnapshot): Promise<void> {
+    if (snapshot.profile.avatar !== undefined) validateAvatar(snapshot.profile.avatar);
     const db = await this.db();
     const tx = db.transaction(['profiles', 'words', 'events', 'grants', 'sessions', 'playLogs', 'inventory', 'audio', 'salvageAwards', 'phonics'], 'readwrite');
     try {
@@ -456,7 +470,9 @@ export class IndexedDBProfileRepository implements ProfileRepository, ProgressRe
       for (const word of removed) await tx.objectStore('words').delete(word.id);
       const phonicsStore = tx.objectStore('phonics'), oldSounds = await phonicsStore.index('profile').getAll(profileId);
       for (const sound of oldSounds) removedIds.add(sound.id), await phonicsStore.delete(sound.id);
-      for (const name of ['events', 'grants', 'sessions'] as const) for (const row of await tx.objectStore(name).getAll()) if (row.profileId === profileId) await tx.objectStore(name).delete(name === 'events' ? row.eventId : name === 'grants' ? row.grantKey : row.id);
+      for (const row of await tx.objectStore('events').getAll()) if (row.profileId === profileId) await tx.objectStore('events').delete(row.eventId);
+      for (const row of await tx.objectStore('grants').getAll()) if (row.profileId === profileId) await tx.objectStore('grants').delete(row.grantKey);
+      for (const row of await tx.objectStore('sessions').getAll()) if (row.profileId === profileId) await tx.objectStore('sessions').delete(row.id);
       for (const log of await tx.objectStore('playLogs').index('profile').getAll(profileId)) await tx.objectStore('playLogs').delete(log.id);
       for (const award of await tx.objectStore('salvageAwards').index('profile').getAll(profileId)) await tx.objectStore('salvageAwards').delete(award.id);
       for (const asset of await tx.objectStore('audio').getAll()) if (removedIds.has(asset.wordId)) await tx.objectStore('audio').delete(asset.id);
