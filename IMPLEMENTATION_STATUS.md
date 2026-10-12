@@ -2,7 +2,15 @@
 
 Date: October 11, 2026 (America/Los_Angeles). Authority: `Wordship_Game_Design.md`.
 
-## Current round: Milestone 4 implementation, first slice
+## Current implementation rounds
+
+The non-builder parent/progression work is committed as `939f21e` (`Add per-profile reports and separate reward tracks`). IndexedDB schema 5 scopes words and phonics by profile, migrates existing saves to the original pilot, and stores per-play-session timing plus idempotent Salvage awards. The parent area creates and switches profiles, reports menu/mission time, mission counts and learning outcomes, and resets or adjusts selected profile progress. Adventure Stars unlock alternating maps, weapons and burst abilities; Salvage from a separate alien-shooting run unlocks cosmetic ship parts.
+
+Milestone 4's standalone builder is implemented in this round. It uses a dedicated page, a central assembled-ship preview, categories around the ship, and option cards showing the resulting assembled ship or a focused code-drawn effect/map preview. Existing assembled ship SVG variants supply hull, wing, paint, decal and weapon artwork; the map and ability previews use CSS/native interface art, so no new raster assets are required for this pass. Choices save automatically and locked options show the appropriate currency threshold. Browser and acceptance checks remain open.
+
+Commands run in these rounds: `git diff --check` passed. No tests, typecheck, production build, browser checks, physical-device checks or audio checks were run. The commits are local; no push was made. Physical controls, touchscreen feel, speech/audio output and real-device behavior remain unverified.
+
+## Earlier Milestone 4 trial implementation (superseded)
 
 Replaced the builder dropdowns and Equip button with grouped visual equipment cards. Owned choices save as soon as selected, save failures expose a retry action, and locked choices show their star requirement. The assembled ship stays on screen with active engine, weapon-pattern and burst-power demonstrations; reduced-effects mode removes their animations. The home screen now has separate customization and map progress, with preview art for the next customization and distinct ice/magma map cards.
 

@@ -58,7 +58,7 @@ export function App() {
   const [ownedCosmetics, setOwnedCosmetics] = useState<string[]>([]);
   const [loadout, setLoadout] = useState<Loadout>(() => resolveLoadout(undefined, 0));
   const [progressReady, setProgressReady] = useState(false);
-  const [screen, setScreen] = useState<'hangar' | 'parent' | 'preflight' | 'results'>('hangar');
+  const [screen, setScreen] = useState<'hangar' | 'builder' | 'parent' | 'preflight' | 'results'>('hangar');
   const [run, setRun] = useState<MissionRun | null>(null);
   const [result, setResult] = useState<MissionSnapshot | null>(null);
   const [launchError, setLaunchError] = useState('');
@@ -291,6 +291,10 @@ export function App() {
     events={events} sessions={sessions} playLogs={playLogs} profiles={profiles} stars={stars} salvage={salvage} voices={voices} onRefresh={refresh}
     onBack={() => setScreen('hangar')} onSelectProfile={selectProfile} onCreateProfile={createProfile}
     onSetStars={async value => { await repository.setAdventureStars(value); }} onSetSalvage={async value => { await repository.setSalvage(value); }} /></div>;
+  if (screen === 'builder') return <div className="builder-shell">{reader('hangar', 'Build your ship')}
+    <ShipBuilder loadout={loadout} stars={stars} ownedParts={ownedParts} salvage={salvage} ownedCosmetics={ownedCosmetics} ready={progressReady}
+      reduced={profile.reducedEffects ?? matchMedia('(prefers-reduced-motion: reduce)').matches} onEquip={equip} onBack={() => setScreen('hangar')} />
+  </div>;
   if (screen === 'preflight') return <main className="launch-page">
     {reader('preflight', 'Ready to collect?')}
     <p className="eyebrow">{selected.map(subject => subjectNames[subject]).join(' + ')} / {shipName(loadout)} / {mapName(loadout)}</p><h1>Ready to collect?</h1>
@@ -386,8 +390,7 @@ export function App() {
         </div>
         {!flying && !salvageRun && <><section className="session-progress" aria-label="This play session's mission progress"><div><strong>THIS PLAY SESSION</strong><span>{playSession.missions} learning missions played</span><span>Battle length grows with missions played.</span></div><progress aria-label="Progress toward longer post-answer battles" value={playSession.missions} max={5} /><button className="button secondary" onClick={newPlaySession}>New play session</button>
           <p>{salvage} Salvage collected. Shoot alien ships between missions to unlock ship cosmetics. Next: {nextCosmetic(salvage, ownedCosmetics)?.name ?? 'all cosmetics collected'}.</p>
-          <button className="button secondary" onClick={() => { setSalvageRun(true); setFlying(false); setPaused(false); }}>Play Salvage Run</button></section><ShipBuilder loadout={loadout} stars={stars} ownedParts={ownedParts} ready={progressReady}
-          salvage={salvage} ownedCosmetics={ownedCosmetics} reduced={profile.reducedEffects ?? matchMedia('(prefers-reduced-motion: reduce)').matches} onEquip={equip} /></>}
+          <div className="button-row"><button className="button secondary" onClick={() => { setSalvageRun(true); setFlying(false); setPaused(false); }}>Play Salvage Run</button><button className="button secondary" onClick={() => setScreen('builder')}>Build your ship</button></div></section></>}
       </aside>
     </main>
     <footer className="site-footer"><span>WORDSHIP / A FAMILY ARCADE ADVENTURE</span><span>Built for practice. Made for play.</span></footer>

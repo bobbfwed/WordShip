@@ -64,6 +64,7 @@ export class FlightScene extends Phaser.Scene {
     this.lastElapsed = this.clock.tick();
     if (paused) {
       this.drag = undefined;
+      this.firing = false;
       for (const key of Object.values(this.keys ?? {})) key.reset();
     }
     this.surface.dataset.paused = String(this.clock.paused);

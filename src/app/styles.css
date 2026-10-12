@@ -255,3 +255,48 @@ progress::-webkit-progress-value { background: #facb70; border-radius: 8px; }
 .weapon-preview.twin { left: 42px; box-shadow: 36px 0 #a6ffff, 0 0 12px #70e7e1; }
 @media (max-width: 600px) { .mission-hud { flex-wrap: wrap; justify-content: center; } }
 @media (max-width: 520px) { .ship-builder { padding: 18px 12px; } .part-card { padding: 7px; grid-template-columns: 22px 1fr; } .part-card strong { font-size: 11px; } .progress-art { width: 56px; height: 54px; flex-basis: 56px; } .progress-rail > .progress-art { flex-basis: 56px; } }
+
+.builder-shell { min-height: 100svh; padding: 18px clamp(14px, 3vw, 44px) 44px; background: radial-gradient(ellipse at 50% 36%, #20375a 0, #0b1428 45%, #070c19 100%); }
+.builder-page { width: min(1560px, 100%); margin: 0 auto; }
+.builder-page-header { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 20px 0 10px; }
+.builder-page-header h1 { margin: 0; font-size: clamp(30px, 4vw, 52px); }
+.builder-page-header p:last-child { margin: 8px 0 0; color: #b6c8df; }
+.builder-save-status { text-align: center; color: #d7e4f5; margin: 12px 0 18px; }
+.builder-orbit-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(270px, .86fr) minmax(0, 1fr); gap: clamp(12px, 2vw, 28px); align-items: start; }
+.builder-side { display: grid; gap: 18px; }
+.builder-category { min-width: 0; padding: 14px; border: 1px solid #344966; border-radius: 18px; background: #0b1628cc; box-shadow: 0 14px 40px #03081455; }
+.builder-category h2 { margin: 0 0 7px; color: #e5efff; font-size: 17px; }
+.builder-category h2 span { color: #f3ca7a; margin-right: 6px; }
+.builder-category > p { color: #a8b8d0; font-size: 12px; margin: 4px 0 8px; }
+.builder-center { position: sticky; top: 20px; min-height: 460px; display: grid; place-items: center; align-content: center; isolation: isolate; overflow: hidden; padding: 20px 12px; border: 1px solid #3c5474; border-radius: 24px; background: radial-gradient(ellipse, #283d5b 0, #121e36 56%, #0b1428 82%); box-shadow: 0 18px 58px #02071099; }
+.builder-center::before { content: ''; position: absolute; z-index: -2; width: 76%; aspect-ratio: 1; border: 1px solid #79a7d155; border-radius: 50%; box-shadow: 0 0 0 24px #79a7d00e, 0 0 0 55px #79a7d00a; }
+.builder-center > img { z-index: 1; width: min(92%, 320px); aspect-ratio: 1; object-fit: contain; image-rendering: pixelated; filter: drop-shadow(0 14px 18px #02071099); }
+.builder-aura { position: absolute; z-index: -1; width: 74%; aspect-ratio: 1; border: 3px solid #d8bdff88; border-radius: 50%; box-shadow: 0 0 34px #d8bdff55, inset 0 0 34px #d8bdff33; }
+.builder-aura.power-shield { border-color: #8ed8ff99; border-radius: 28%; }
+.builder-aura.power-slow { border-color: #bea0ff99; border-style: dashed; }
+.builder-aura.power-magnet { border-color: #f5c97699; border-radius: 22%; }
+.builder-center .builder-weapon { top: 24%; left: calc(50% - 2px); z-index: 2; }
+.builder-center .builder-weapon.twin { box-shadow: -18px 0 #a6ffff, 18px 0 #a6ffff, 0 0 12px #70e7e1; }
+.builder-center .builder-weapon.prism { width: 16px; left: calc(50% - 8px); background: #dac0ff; box-shadow: 0 0 14px #dac0ff; }
+.trail-preview { position: absolute; z-index: 0; bottom: 24%; left: calc(50% - 8px); width: 16px; height: 65px; border-radius: 50%; opacity: .8; filter: blur(6px); }
+.trail-mint { background: #75edda; }.trail-gold { background: #facb70; }.trail-flare { height: 100px; background: linear-gradient(#95e7fc, #88a5ff66, transparent); }
+.builder-caption { display: grid; gap: 6px; text-align: center; margin: 12px 0 0; }
+.builder-caption strong { color: #fff2ca; font-size: 19px; }
+.builder-caption span { color: #b6c8df; font-size: 13px; }
+.part-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.part-card { grid-template-columns: minmax(0, 1fr); grid-template-rows: 84px auto auto; justify-items: center; text-align: center; min-height: 150px; padding: 9px 7px; }
+.part-card strong { font-size: 13px; }
+.part-card small { min-height: 24px; }
+.part-preview { position: relative; display: grid; place-items: center; width: 100%; height: 82px; overflow: hidden; border-radius: 10px; background: radial-gradient(ellipse, #293e5b, #101b30); }
+.part-ship img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+.part-ship i { position: absolute; bottom: 7px; left: 50%; width: 5px; height: 30px; transform: translateX(-50%); filter: drop-shadow(0 0 5px currentColor); }
+.preview-trail-mint i { color: #75edda; background: #75edda; }.preview-trail-gold i { color: #facb70; background: #facb70; }.preview-trail-flare i { height: 48px; color: #95e7fc; background: linear-gradient(#95e7fc, transparent); }
+.part-map { background: radial-gradient(ellipse, #172542, #0c1426); }
+.part-map.map-ice { background: repeating-linear-gradient(125deg, #81d9ee 0 5px, #193a61 5px 14px); }
+.part-map.map-magma { background: repeating-linear-gradient(160deg, #ffbd68 0 4px, #762f35 4px 12px, #25172b 12px 18px); }
+.part-map span { color: #fff2ba; font-size: 35px; text-shadow: 0 0 16px #fff2ba; }
+.part-power { color: #d8bdff; font-size: 42px; text-shadow: 0 0 14px currentColor; }
+.part-power.power-shield { color: #8ed8ff; }.part-power.power-slow { color: #bea0ff; }.part-power.power-magnet { color: #f5c976; }
+.builder-page > .fine-print { max-width: 900px; margin: 22px auto; text-align: center; }
+@media (max-width: 980px) { .builder-orbit-layout { grid-template-columns: repeat(2, minmax(0, 1fr)); } .builder-center { position: relative; top: auto; grid-column: 1 / -1; grid-row: 1; width: min(100%, 570px); min-height: 360px; justify-self: center; } .builder-side { align-content: start; } }
+@media (max-width: 620px) { .builder-shell { padding: 12px; } .builder-page-header { align-items: flex-start; } .builder-page-header .button { min-height: 46px; padding: 8px 10px; white-space: nowrap; } .builder-orbit-layout { grid-template-columns: minmax(0, 1fr); } .builder-center { min-height: 320px; } .builder-side { grid-template-columns: minmax(0, 1fr); } .builder-category { padding: 10px; } .part-card { grid-template-rows: 74px auto auto; min-height: 136px; } .part-preview { height: 72px; } }
