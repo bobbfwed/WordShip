@@ -1,6 +1,6 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
-import type { AudioAsset, Inventory, PracticeEvent, RewardGrant, Session } from '../learning/records';
-import { equipment, legacyOwnedParts, progressionVersion, validateLoadout, type LoadoutSlot } from '../learning/progression';
+import type { AudioAsset, Inventory, PlayLog, PracticeEvent, RewardGrant, Session } from '../learning/records';
+import { equipment, legacyCosmetics, legacyOwnedParts, progressionVersion, validateLoadout, type LoadoutSlot } from '../learning/progression';
 import { parseWords } from '../learning/words';
 import { localDate } from '../learning/dates';
 import type { Profile, Word } from './repository';
@@ -12,7 +12,7 @@ import { subjects, validComposition } from '../learning/subjects';
 export const JSON_LIMIT = 5 * 1024 * 1024, BACKUP_LIMIT = 100 * 1024 * 1024, AUDIO_LIMIT = 5 * 1024 * 1024;
 export const audioTypes = ['audio/wav', 'audio/x-wav', 'audio/mpeg', 'audio/mp4', 'audio/ogg', 'audio/webm'];
 export type SaveSnapshot = { profile: Profile; words: Word[]; events: PracticeEvent[]; grants: RewardGrant[];
-  sessions: Session[]; inventory: Inventory; audio: AudioAsset[]; phonics: PhonicsItem[] };
+  sessions: Session[]; playLogs?: PlayLog[]; inventory: Inventory; audio: AudioAsset[]; phonics: PhonicsItem[] };
 export type WordPack = { format: 'wordship-words'; version: 1; exportedAt: string; words: Word[] };
 type Obj = Record<string, any>;
 const fail = (message = 'The backup contains invalid or unsupported data.'): never => { throw new Error(message); };
@@ -36,8 +36,9 @@ export async function sha256(bytes: Uint8Array): Promise<string> {
 export function validateWord(raw: unknown, timezone: string): Word {
   const word = object(raw);
   if (typeof word.id === 'string' && (word.id.startsWith('math:') || word.id.startsWith('seed-sound-'))) fail('Word IDs cannot use the sound or math namespaces.');
-  shape(word, 'id normalizedText displayText introducedDate createdAt updatedAt priority active source tags audioRef audioStatus pronunciationOverride phonicsMetadataRef');
+  shape(word, 'id profileId normalizedText displayText introducedDate createdAt updatedAt priority active source tags audioRef audioStatus pronunciationOverride phonicsMetadataRef');
   id(word.id); text(word.normalizedText, 12); text(word.displayText, 12);
+  if (word.profileId !== undefined) id(word.profileId); else word.profileId = 'local-player';
   if (parseWords(word.normalizedText).accepted[0] !== word.normalizedText || word.displayText.toLowerCase() !== word.normalizedText) fail('Invalid word spelling in backup.');
   text(word.introducedDate, 10);
   const day = Date.parse(word.introducedDate);
@@ -78,10 +79,10 @@ export async function decodeWords(file: Blob, timezone: string): Promise<WordPac
 }
 
 function validateRecords(raw: Obj): Omit<SaveSnapshot, 'audio'> & { audio: Obj[] } {
-  shape(raw, 'profile words events grants sessions inventory audio phonics');
+  shape(raw, 'profile words events grants sessions playLogs inventory audio phonics');
   const profile = object(raw.profile);
   shape(profile, 'id nickname createdAt timezone voiceURI remoteVoiceConsent sampleReviewed voiceReviewed cuesReviewed deviceId precision reducedEffects narrationVolume effectsVolume musicVolume missionMinutes missionComposition pageSpeech subjects subjectMode');
-  if (profile.id !== 'local-player') fail('Only a local-player backup can be restored.');
+  id(profile.id);
   text(profile.nickname, 30); stamp(profile.createdAt); text(profile.timezone, 100);
   try { new Intl.DateTimeFormat('en', { timeZone: profile.timezone }); } catch { fail('Invalid profile timezone.'); }
   text(profile.voiceURI); bool(profile.remoteVoiceConsent); bool(profile.sampleReviewed);
@@ -105,17 +106,18 @@ function validateRecords(raw: Obj): Omit<SaveSnapshot, 'audio'> & { audio: Obj[]
   const phonics = list(raw.phonics ?? starter.proposedPhonicsItems.map(item => ({ id: item.id, soundId: item.soundId,
     parentLabel: item.parentLabel, allowedGraphemes: item.allowedGraphemes, enabled: false, audioRef: null, approved: false })), 1000).map(object);
   unique(phonics, 'id');
-  for (const sound of phonics) { shape(sound, 'id soundId parentLabel allowedGraphemes enabled audioRef approved'); validatePhonics(sound as PhonicsItem); }
+  for (const sound of phonics) { shape(sound, 'id profileId soundId parentLabel allowedGraphemes enabled audioRef approved'); if (sound.profileId === undefined) sound.profileId = profile.id; validatePhonics(sound as PhonicsItem); }
   const soundIds = new Set(phonics.map(sound => sound.id));
   const factIds = new Set([...mathFacts(10, 'addition'), ...mathFacts(10, 'subtraction')].map(fact => fact.id));
   const words = list(raw.words, 5000).map(word => validateWord(word, profile.timezone));
+  if (words.some(word => word.profileId !== profile.id) || phonics.some(sound => sound.profileId !== profile.id)) fail('Content belongs to a different profile.');
   unique(words, 'id'); unique(words, 'normalizedText');
   const wordIds = new Set(words.map(word => word.id));
   if (words.some(word => soundIds.has(word.id) || factIds.has(word.id)) || phonics.some(sound => factIds.has(sound.id))) fail('Content IDs must be distinct between subjects.');
   const sessions = list(raw.sessions).map(object);
   unique(sessions, 'id');
   for (const session of sessions) {
-    shape(session, 'id profileId seed plannedSubjects activeDurationMs plannedDurationMs plannedQuestionCount plannedComposition startedAt endedAt endReason completedPromptCount');
+    shape(session, 'id profileId playSessionId seed plannedSubjects activeDurationMs plannedDurationMs plannedQuestionCount plannedComposition startedAt endedAt endReason completedPromptCount');
     if (session.profileId !== profile.id || !list(session.plannedSubjects, 3).length
       || session.plannedSubjects.some((subject: string) => !subjects.includes(subject as any))
       || new Set(session.plannedSubjects).size !== session.plannedSubjects.length) fail();
@@ -153,17 +155,28 @@ function validateRecords(raw: Obj): Omit<SaveSnapshot, 'audio'> & { audio: Obj[]
     shape(grant, 'grantKey profileId sessionId promptId stars createdAt'); stamp(grant.createdAt);
     if (grant.profileId !== profile.id || grant.stars !== 1 || grant.grantKey !== JSON.stringify([profile.id, grant.sessionId, grant.promptId]) || !completed.has(grant.grantKey)) fail('Invalid reward ledger in backup.');
   }
-  const inventory = object(raw.inventory); shape(inventory, 'profileId lifetimeStars loadout progressionVersion ownedParts'); number(inventory.lifetimeStars);
-  if (inventory.progressionVersion !== undefined) { number(inventory.progressionVersion); if (inventory.progressionVersion !== progressionVersion) fail('Unsupported ship progression version.'); }
+  const inventory = object(raw.inventory); shape(inventory, 'profileId lifetimeStars salvage loadout progressionVersion ownedParts ownedCosmetics'); number(inventory.lifetimeStars);
+  if (inventory.salvage !== undefined) number(inventory.salvage);
+  if (inventory.progressionVersion !== undefined) { number(inventory.progressionVersion); if (inventory.progressionVersion > progressionVersion) fail('Unsupported ship progression version.'); }
   if (inventory.ownedParts !== undefined) {
     const parts = list(inventory.ownedParts, 64), known = new Set((Object.keys(equipment) as LoadoutSlot[]).flatMap(slot => equipment[slot].map(item => `${slot}:${item.id}`))), seen = new Set<string>();
     for (const part of parts) { text(part, 40); if (!known.has(part) || seen.has(part)) fail('Invalid owned ship part in backup.'); seen.add(part); }
   }
-  if (inventory.progressionVersion === progressionVersion && inventory.ownedParts === undefined) fail('Missing ship ownership in backup.');
-  if (inventory.profileId !== profile.id || inventory.lifetimeStars !== grants.length) fail('Star balance does not match the reward ledger.');
+  if (inventory.ownedCosmetics !== undefined) {
+    const parts = list(inventory.ownedCosmetics, 64), seen = new Set<string>();
+    for (const part of parts) { text(part, 40); if (seen.has(part) || !['hull:comet', 'hull:titan', 'wings:swept', 'trail:gold', 'trail:flare', 'paint:sunrise', 'decal:star'].includes(part)) fail('Invalid cosmetic ownership in backup.'); seen.add(part); }
+  }
+  if (inventory.progressionVersion === progressionVersion && (inventory.ownedParts === undefined || inventory.ownedCosmetics === undefined)) fail('Missing ship ownership in backup.');
+  if (inventory.profileId !== profile.id) fail('Inventory does not match the backed-up profile.');
   if (inventory.loadout !== undefined) { const outfit = object(inventory.loadout); shape(outfit, 'hull wings trail paint weapon decal map power');
-    validateLoadout(outfit as any, inventory.lifetimeStars, inventory.progressionVersion === progressionVersion
-      ? (inventory.ownedParts as string[] | undefined) ?? [] : legacyOwnedParts(inventory.lifetimeStars)); }
+    validateLoadout(outfit as any, inventory.lifetimeStars, [...(inventory.ownedParts as string[] | undefined ?? []), ...(inventory.progressionVersion === progressionVersion ? [] : legacyOwnedParts(inventory.lifetimeStars))],
+      inventory.salvage ?? 0, inventory.ownedCosmetics as string[] | undefined ?? legacyCosmetics(inventory.lifetimeStars)); }
+  const playLogs = list(raw.playLogs ?? [], 10000).map(object); unique(playLogs, 'id');
+  for (const log of playLogs) {
+    shape(log, 'id profileId startedAt updatedAt endedAt menuDurationMs missionDurationMs missionCount');
+    if (log.profileId !== profile.id) fail(); stamp(log.startedAt); stamp(log.updatedAt); if (log.endedAt !== null) stamp(log.endedAt);
+    duration(log.menuDurationMs); duration(log.missionDurationMs); number(log.missionCount, 10000);
+  }
   const audio = list(raw.audio, 2000).map(object); unique(audio, 'id');
   for (const asset of audio) {
     shape(asset, 'id wordId mimeType hash transcript approved path');
@@ -181,7 +194,7 @@ function validateRecords(raw: Obj): Omit<SaveSnapshot, 'audio'> & { audio: Obj[]
     const asset = audio.find(asset => asset.id === sound.audioRef && asset.wordId === sound.id);
     if (!asset || sound.approved && !asset.approved) fail('Missing or unapproved phonics recording.');
   }
-  return { profile, words, events, grants, sessions, inventory, audio, phonics } as any;
+  return { profile, words, events, grants, sessions, playLogs, inventory, audio, phonics } as any;
 }
 
 export async function encodeBackup(snapshot: SaveSnapshot): Promise<Blob> {
@@ -194,7 +207,7 @@ export async function encodeBackup(snapshot: SaveSnapshot): Promise<Blob> {
   }
   const data = { ...snapshot, audio }; validateRecords(data);
   files['save.json'] = strToU8(JSON.stringify(data));
-  files['manifest.json'] = strToU8(JSON.stringify({ format: 'wordship-backup', version: 2, databaseVersion: 4,
+  files['manifest.json'] = strToU8(JSON.stringify({ format: 'wordship-backup', version: 3, databaseVersion: 5,
     exportedAt: new Date().toISOString(), saveHash: await sha256(files['save.json']), bundledAudio: recordings.map(clip => ({ id: clip.id, hash: clip.sha256 })) }));
   if (Object.values(files).reduce((sum, bytes) => sum + bytes.length, 0) > BACKUP_LIMIT) fail('Full backups must be under 100 MB.');
   // Store entries without compression: predictable memory use and no decompression bombs.
@@ -215,7 +228,7 @@ export async function decodeBackup(file: Blob): Promise<SaveSnapshot> {
   } }); } catch (error) { throw new Error(error instanceof Error ? error.message : 'Could not read the ZIP backup.'); }
   if (!files['manifest.json'] || !files['save.json'] || files['manifest.json'].length > JSON_LIMIT) fail('Backup manifest is missing or too large.');
   const manifest = object(json(files['manifest.json'])); shape(manifest, 'format version databaseVersion exportedAt saveHash bundledAudio');
-  if (manifest.format !== 'wordship-backup' || !(manifest.version === 1 && manifest.databaseVersion === 3 || manifest.version === 2 && manifest.databaseVersion === 4)) fail('Unsupported full backup version.');
+  if (manifest.format !== 'wordship-backup' || !(manifest.version === 1 && manifest.databaseVersion === 3 || manifest.version === 2 && manifest.databaseVersion === 4 || manifest.version === 3 && manifest.databaseVersion === 5)) fail('Unsupported full backup version.');
   stamp(manifest.exportedAt);
   if (await sha256(files['save.json']) !== manifest.saveHash) fail('Backup data checksum failed.');
   for (const clip of list(manifest.bundledAudio, 100)) if (!recordings.some(known => known.id === clip.id && known.sha256 === clip.hash)) fail('This backup needs a different bundled audio pack.');

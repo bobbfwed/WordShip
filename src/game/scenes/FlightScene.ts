@@ -13,14 +13,17 @@ export class FlightScene extends Phaser.Scene {
   private readonly clock = new ActiveClock(() => performance.now());
   private lastElapsed = 0;
   private reportAt = 0;
+  private firing = false;
+  private aliens: Array<{ x: number; y: number; next: number }> = [];
   private readonly stars = Array.from({ length: 70 }, (_, i) => ({
     x: (i * 173 + 41) % defaults.display.logicalWidth,
     y: (i * 227 + 93) % defaults.display.logicalHeight,
     speed: 90 + (i % 4) * 45,
   }));
 
-  constructor(private readonly surface: HTMLElement, private readonly onPause: () => void, private readonly loadout: Loadout) {
-    super('flight-check');
+  constructor(private readonly surface: HTMLElement, private readonly onPause: () => void, private readonly loadout: Loadout,
+    private readonly salvageMode = false, private readonly onSalvage: (id: string) => void = () => {}) {
+    super(salvageMode ? 'salvage-run' : 'flight-check');
     this.clock.setPaused('focus', true);
   }
 
@@ -35,7 +38,8 @@ export class FlightScene extends Phaser.Scene {
     this.effects = this.add.graphics();
     this.ship = this.add.image(360, 1030, 'equipped-ship');
 
-    this.keys = this.input.keyboard?.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT', false) as typeof this.keys;
+    this.keys = this.input.keyboard?.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,SPACE', false) as typeof this.keys;
+    if (this.salvageMode) this.aliens = Array.from({ length: 7 }, (_, i) => ({ x: 55 + (i * 103) % 610, y: -i * 210 - 90, next: i * 1300 }));
     this.input.keyboard?.on('keydown-ESC', () => { if (this.focused()) this.onPause(); });
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       if (!this.clock.paused) this.drag = { x: pointer.x, y: pointer.y };
@@ -99,6 +103,20 @@ export class FlightScene extends Phaser.Scene {
       if (y > 0) for (const offset of this.loadout.weapon === 'twin' ? [-22, 22] : [0])
         this.effects.fillStyle(this.loadout.weapon === 'prism' ? 0xdac0ff : 0x8cebe0, 0.65).fillRect(this.ship.x + offset - 2, y, this.loadout.weapon === 'prism' ? 12 : 4, this.loadout.weapon === 'prism' ? 70 : 16);
     }
+    if (this.salvageMode && !this.clock.paused && this.focused()) {
+      const firing = this.firing || Boolean(this.keys?.SPACE.isDown);
+      this.aliens.forEach((alien, index) => {
+        alien.y += 105 * seconds;
+        if (alien.y > 1100) { alien.y = -80 - index * 25; alien.x = 45 + Math.random() * 630; }
+        this.effects.fillStyle(0xe26fbd).fillRoundedRect(alien.x - 23, alien.y - 12, 46, 25, 6)
+          .fillStyle(0xffcf85).fillRect(alien.x - 8, alien.y - 20, 16, 8)
+          .fillStyle(0x161b3c).fillRect(alien.x - 15, alien.y - 3, 7, 5).fillRect(alien.x + 8, alien.y - 3, 7, 5);
+        if (firing && Math.abs(alien.x - this.ship.x) < 35 && alien.y < this.ship.y - 45 && alien.y > this.ship.y - 220) {
+          alien.y = -120 - index * 60; alien.x = 45 + Math.random() * 630;
+          this.onSalvage(`${this.surface.dataset.playId ?? 'salvage'}:${crypto.randomUUID()}`);
+        }
+      });
+    }
     if (performance.now() - this.reportAt > 100) {
       this.reportAt = performance.now();
       this.report();
@@ -109,4 +127,6 @@ export class FlightScene extends Phaser.Scene {
     const point = clampShip({ x: 360, y: 1030 });
     this.ship?.setPosition(point.x, point.y);
   }
+
+  setFiring(firing: boolean): void { this.firing = firing; }
 }

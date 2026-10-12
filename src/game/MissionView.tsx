@@ -8,7 +8,7 @@ import type { Loadout } from '../learning/progression';
 import { subjectNames } from '../learning/subjects';
 import { MathCounters } from './MathCounters';
 
-export type MissionRun = { mission: WordMission; audio: WordAudio; release: () => void; profile: Profile; loadout: Loadout; arcadePoints: number; onArcadePoint: () => void };
+export type MissionRun = { mission: WordMission; audio: WordAudio; release: () => void; profile: Profile; loadout: Loadout };
 
 export function MissionView({ run, profile, voices, onToggleSpeech, onFinished }: {
   run: MissionRun; profile: Profile; voices: SpeechSynthesisVoice[];
@@ -25,7 +25,6 @@ export function MissionView({ run, profile, voices, onToggleSpeech, onFinished }
   const [layoutError, setLayoutError] = useState('');
   const starCounter = useRef<HTMLSpanElement>(null);
   const [displayStars, setDisplayStars] = useState(state.stars);
-  const [arcadePoints, setArcadePoints] = useState(run.arcadePoints);
   const [starFlight, setStarFlight] = useState<{ count: number; startX: number; startY: number; endX: number; endY: number; reduced: boolean } | null>(null);
   useEffect(() => {
     if (!starFlight) return;
@@ -86,7 +85,7 @@ export function MissionView({ run, profile, voices, onToggleSpeech, onFinished }
           });
         } },
         () => { if (!disposed) { setSceneError('An art asset could not load. Finish now and try again.'); run.mission.pause('assets', true); } },
-        message => { if (!disposed) setLayoutError(message); }, run.loadout, () => { run.onArcadePoint(); setArcadePoints(value => value + 1); });
+        message => { if (!disposed) setLayoutError(message); }, run.loadout);
       scene.current = flight;
       const game = new Phaser.Game({
         type: Phaser.AUTO, parent: element, width: 720, height: 1280, pixelArt: true, roundPixels: true,
@@ -129,7 +128,7 @@ export function MissionView({ run, profile, voices, onToggleSpeech, onFinished }
     : state.attempt > 0 ? 'Let’s try that one again.' : state.instruction;
 
   return <div className="mission-shell" ref={root} data-testid="word-mission" data-phase={state.phase} data-subject={state.subject}>
-    <header className="mission-hud"><span aria-label={`${state.shields} shields`} className="shields">{'◆'.repeat(state.shields)}{'◇'.repeat(3 - state.shields)}</span><span className="mission-time" aria-label={`${state.completedQuestions} of ${state.totalQuestions} questions completed`}>{state.completedQuestions}/{state.totalQuestions}</span><span ref={starCounter} className="mission-stars" aria-live="polite" aria-label={`${displayStars} Build Stars this mission`}>✦ {displayStars}</span><span className="arcade-score" aria-label={`${arcadePoints} temporary arcade points`}>◈ {arcadePoints}</span><button className="button secondary" onClick={() => { userPause.current = !blocked; run.mission.pause('user', userPause.current); if (!userPause.current) surface.current?.focus(); }}>{blocked ? 'Resume' : 'Pause'}</button></header>
+    <header className="mission-hud"><span aria-label={`${state.shields} shields`} className="shields">{'◆'.repeat(state.shields)}{'◇'.repeat(3 - state.shields)}</span><span className="mission-time" aria-label={`${state.completedQuestions} of ${state.totalQuestions} questions completed`}>{state.completedQuestions}/{state.totalQuestions}</span><span ref={starCounter} className="mission-stars" aria-live="polite" aria-label={`${displayStars} Adventure Stars this mission`}>✦ {displayStars}</span><button className="button secondary" onClick={() => { userPause.current = !blocked; run.mission.pause('user', userPause.current); if (!userPause.current) surface.current?.focus(); }}>{blocked ? 'Resume' : 'Pause'}</button></header>
     {starFlight && <span key={starFlight.count} className={`collected-star ${starFlight.reduced ? 'calm-star' : ''}`} aria-hidden="true" data-speech-ignore data-testid="collected-star"
       style={{ left: starFlight.startX, top: starFlight.startY, '--star-dx': `${starFlight.endX - starFlight.startX}px`, '--star-dy': `${starFlight.endY - starFlight.startY}px` } as CSSProperties}>✦</span>}
     <PageSpeech ref={reader} page="mission" title={run.mission.session.plannedSubjects.length === 1 && run.mission.session.plannedSubjects[0] === 'words' ? 'Word mission' : 'Mission'} profile={profile} voices={voices} onToggle={onToggleSpeech} mission={run.mission} />

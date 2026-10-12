@@ -4,7 +4,7 @@ import { shuffle } from './words';
 
 export type AnswerOption = Pick<Word, 'id' | 'displayText' | 'normalizedText'> & { pronunciationOverride?: string | null };
 export type MathFact = { id: string; operation: 'addition' | 'subtraction'; a: number; b: number; answer: number; familyId: string };
-export type PhonicsItem = { id: string; soundId: string; parentLabel: string; allowedGraphemes: string[];
+export type PhonicsItem = { id: string; profileId?: string; soundId: string; parentLabel: string; allowedGraphemes: string[];
   enabled: boolean; audioRef: string | null; approved: boolean };
 export type MathTarget = AnswerOption & { subject: 'math'; fact: MathFact };
 export type SoundTarget = AnswerOption & { subject: 'phonics'; sound: PhonicsItem };

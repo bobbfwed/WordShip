@@ -10,14 +10,19 @@ export type PracticeEvent = {
 };
 export type Session = {
   id: string; profileId: string; seed: number; plannedSubjects: import('./subjects').Subject[]; activeDurationMs: number;
+  playSessionId?: string;
   plannedDurationMs?: number;
   plannedQuestionCount?: number;
   plannedComposition?: import('./subjects').MissionBlock[];
   startedAt: string; endedAt: string | null; endReason: string | null; completedPromptCount: number;
 };
-export type Inventory = { profileId: string; lifetimeStars: number; loadout?: import('./progression').Loadout; progressionVersion?: number; ownedParts?: string[] };
+export type PlayLog = { id: string; profileId: string; startedAt: string; updatedAt: string; endedAt: string | null;
+  menuDurationMs: number; missionDurationMs: number; missionCount: number };
+export type Inventory = { profileId: string; lifetimeStars: number; salvage?: number; loadout?: import('./progression').Loadout;
+  progressionVersion?: number; ownedParts?: string[]; ownedCosmetics?: string[] };
 export type AudioAsset = { id: string; wordId: string; blob: Blob; mimeType: string; hash: string; transcript: string; approved: boolean };
 export type RewardGrant = { grantKey: string; profileId: string; sessionId: string; promptId: string; stars: 1; createdAt: string };
+export type SalvageAward = { id: string; profileId: string; createdAt: string; amount: 1 };
 
 export interface ProgressRepository {
   savePractice(event: PracticeEvent, completed: boolean): Promise<Inventory>;

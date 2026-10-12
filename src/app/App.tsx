@@ -4,25 +4,24 @@ import { AudioPreview } from '../audio/preview';
 import { IndexedDBProfileRepository, newProfile, localDate, type Profile, type Word } from '../storage/repository';
 import { WordAudio, audioEligible, recordingFor, soundEligible } from '../audio/words';
 import { WordMission, type MissionSnapshot } from '../learning/mission';
-import type { AudioAsset, PracticeEvent } from '../learning/records';
+import type { AudioAsset, PlayLog, PracticeEvent, Session } from '../learning/records';
 import { MissionView, type MissionRun } from '../game/MissionView';
 import { WordEditor } from '../parent/WordEditor';
 import { HoldButton } from './HoldButton';
 import { PageSpeech, type SpeechPage } from '../audio/PageSpeech';
-import { earnedRewards, mapName, resolveLoadout, shipArt, shipName, type Loadout } from '../learning/progression';
+import { earnedRewards, mapName, resolveLoadout, shipArt, shipName, nextCosmetic, type Loadout } from '../learning/progression';
 import { ProgressRail, ShipBuilder } from './ShipBuilder';
 import { missionComposition, missionEstimate, questionSequence, selectedSubjects, subjectNames, subjectSettings, type Subject, type SubjectMode } from '../learning/subjects';
 import type { PhonicsItem } from '../learning/challenges';
 
-type PlaySession = { id: string; missions: number; arcadePoints: number; completed: string[] };
+type PlaySession = { id: string; missions: number; completed: string[] };
 function readPlaySession(): PlaySession {
   try {
     const saved = JSON.parse(sessionStorage.getItem('wordship-play-session') ?? 'null');
     if (saved && typeof saved.id === 'string' && Number.isSafeInteger(saved.missions) && saved.missions >= 0 && saved.missions <= 500
-      && Number.isSafeInteger(saved.arcadePoints) && saved.arcadePoints >= 0 && saved.arcadePoints <= 999
       && Array.isArray(saved.completed) && saved.completed.length <= 500 && saved.completed.every((id: unknown) => typeof id === 'string')) return saved;
   } catch { /* A malformed temporary session starts fresh; permanent stars remain in IndexedDB. */ }
-  const fresh = { id: crypto.randomUUID(), missions: 0, arcadePoints: 0, completed: [] };
+  const fresh = { id: crypto.randomUUID(), missions: 0, completed: [] };
   try { sessionStorage.setItem('wordship-play-session', JSON.stringify(fresh)); } catch { /* Continue with in-memory session progress. */ }
   return fresh;
 }
@@ -32,12 +31,16 @@ export function App() {
   const audio = useMemo(() => new AudioPreview(), []);
   const audioGeneration = useRef(0);
   const preferenceWrites = useRef<Promise<void>>(Promise.resolve());
+  const timeTracking = useRef<{ id: string; profileId: string; log: PlayLog; last: number } | null>(null);
+  const latestTimeState = useRef({ profileId: 'local-player', playSessionId: '', mission: false, missionCount: 0 });
   const [profile, setProfile] = useState<Profile>(() => newProfile());
+  const [profiles, setProfiles] = useState<Profile[]>([]);
   const [wordCount, setWordCount] = useState(0);
   const [saveState, setSaveState] = useState('Loading local save…');
   const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [flying, setFlying] = useState(false);
+  const [salvageRun, setSalvageRun] = useState(false);
   const [paused, setPaused] = useState(false);
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [audioState, setAudioState] = useState('Choose a preview to check your sound.');
@@ -45,10 +48,14 @@ export function App() {
   const [words, setWords] = useState<Word[]>([]);
   const [assets, setAssets] = useState<AudioAsset[]>([]);
   const [events, setEvents] = useState<PracticeEvent[]>([]);
+  const [sessions, setSessions] = useState<Session[]>([]);
+  const [playLogs, setPlayLogs] = useState<PlayLog[]>([]);
   const [sounds, setSounds] = useState<PhonicsItem[]>([]);
   const [availableOverride, setAvailableOverride] = useState<Subject[] | null>(null);
   const [stars, setStars] = useState(0);
+  const [salvage, setSalvage] = useState(0);
   const [ownedParts, setOwnedParts] = useState<string[]>([]);
+  const [ownedCosmetics, setOwnedCosmetics] = useState<string[]>([]);
   const [loadout, setLoadout] = useState<Loadout>(() => resolveLoadout(undefined, 0));
   const [progressReady, setProgressReady] = useState(false);
   const [screen, setScreen] = useState<'hangar' | 'parent' | 'preflight' | 'results'>('hangar');
@@ -57,6 +64,7 @@ export function App() {
   const [launchError, setLaunchError] = useState('');
   const [launching, setLaunching] = useState(false);
   const [playSession, setPlaySession] = useState<PlaySession>(readPlaySession);
+  latestTimeState.current = { profileId: profile.id, playSessionId: playSession.id, mission: Boolean(run), missionCount: playSession.missions };
 
   function updatePlaySession(update: (current: PlaySession) => PlaySession) {
     setPlaySession(current => {
@@ -67,7 +75,7 @@ export function App() {
   }
 
   function newPlaySession() {
-    const fresh = { id: crypto.randomUUID(), missions: 0, arcadePoints: 0, completed: [] };
+    const fresh = { id: crypto.randomUUID(), missions: 0, completed: [] };
     try { sessionStorage.setItem('wordship-play-session', JSON.stringify(fresh)); } catch { /* In-memory session still works. */ }
     setPlaySession(fresh);
   }
@@ -75,16 +83,31 @@ export function App() {
   async function refresh() {
     await preferenceWrites.current;
     const saved = await repository.load();
-    const [progress, clips, sounds] = await Promise.all([repository.progress(), repository.audioAssets(), repository.phonicsItems()]);
+    const [progress, clips, sounds, profileList] = await Promise.all([repository.progress(saved.profile.id), repository.audioAssets(), repository.phonicsItems(), repository.listProfiles()]);
     setProfile(saved.profile); setWords(saved.words); setWordCount(saved.words.length);
-    setEvents(progress.events); setStars(progress.inventory.lifetimeStars); setOwnedParts(progress.inventory.ownedParts ?? []); setAssets(clips);
+    setProfiles(profileList); setEvents(progress.events); setSessions(progress.sessions); setPlayLogs(progress.playLogs);
+    setStars(progress.inventory.lifetimeStars); setSalvage(progress.inventory.salvage ?? 0); setOwnedParts(progress.inventory.ownedParts ?? []);
+    setOwnedCosmetics(progress.inventory.ownedCosmetics ?? []); setAssets(clips);
     setSounds(sounds);
-    setLoadout(resolveLoadout(progress.inventory.loadout, progress.inventory.lifetimeStars, progress.inventory.ownedParts)); setProgressReady(true);
+    setLoadout(resolveLoadout(progress.inventory.loadout, progress.inventory.lifetimeStars, progress.inventory.ownedParts,
+      progress.inventory.salvage ?? 0, progress.inventory.ownedCosmetics)); setProgressReady(true);
+  }
+
+  async function selectProfile(profileId: string) {
+    if (!(await repository.listProfiles()).some(entry => entry.id === profileId)) return;
+    repository.activateProfile(profileId); setProgressReady(false); stopFlight(); newPlaySession();
+    await refresh(); setScreen('hangar');
+  }
+
+  async function createProfile(nickname: string) {
+    const created = await repository.createProfile(nickname);
+    await refresh(); await selectProfile(created.id);
   }
 
   async function equip(loadout: Loadout) {
     const inventory = await repository.equipLoadout(loadout);
-    setStars(inventory.lifetimeStars); setOwnedParts(inventory.ownedParts ?? []); setLoadout(resolveLoadout(inventory.loadout, inventory.lifetimeStars, inventory.ownedParts));
+    setStars(inventory.lifetimeStars); setSalvage(inventory.salvage ?? 0); setOwnedParts(inventory.ownedParts ?? []); setOwnedCosmetics(inventory.ownedCosmetics ?? []);
+    setLoadout(resolveLoadout(inventory.loadout, inventory.lifetimeStars, inventory.ownedParts, inventory.salvage ?? 0, inventory.ownedCosmetics));
   }
 
   const enabled = words.filter(word => word.active && word.priority !== 'paused');
@@ -105,7 +128,7 @@ export function App() {
   const wordOnly = selected.length === 1 && selected[0] === 'words';
   function chooseMode(mode: SubjectMode) { setAvailableOverride(null); updatePreferences({ subjectMode: mode }); }
 
-  function openParent() { stopFlight(); setAvailableOverride(null); setScreen('parent'); }
+  function openParent() { stopFlight(); setAvailableOverride(null); setScreen('parent'); void refresh().catch(() => setSaveState('Could not refresh the parent area. Reload to read saved progress.')); }
 
   function updatePreferences(patch: Partial<Pick<Profile, 'voiceURI' | 'remoteVoiceConsent' | 'pageSpeech' | 'subjectMode'>>) {
     const merge = (value: Profile): Profile => ({ ...value, ...patch,
@@ -139,14 +162,13 @@ export function App() {
       const savedProfile = { ...profile, deviceId: profile.deviceId ?? crypto.randomUUID() };
       await repository.saveProfile(savedProfile); setProfile(savedProfile);
       const progress = await repository.progress();
-      const outfit = resolveLoadout(progress.inventory.loadout, progress.inventory.lifetimeStars, progress.inventory.ownedParts);
+      const outfit = resolveLoadout(progress.inventory.loadout, progress.inventory.lifetimeStars, progress.inventory.ownedParts, progress.inventory.salvage ?? 0, progress.inventory.ownedCosmetics);
       const mission = new WordMission(enabled, savedProfile, repository, wordAudio, progress.events,
         progress.inventory.lifetimeStars, localDate(new Date(), profile.timezone), crypto.getRandomValues(new Uint32Array(1))[0],
         undefined, undefined, { subjects: selected, settings, phonics: enabledSounds, ability: outfit.power, composition,
-          combatBurstMs: Math.min(8000, 3000 + Math.min(5, playSession.missions + Math.floor(playSession.arcadePoints / 8)) * 1000) });
+          combatBurstMs: Math.min(8000, 3000 + Math.min(5, playSession.missions) * 1000), playSessionId: playSession.id });
       setRun({ mission, audio: wordAudio, release, profile: savedProfile,
-        loadout: outfit, arcadePoints: playSession.arcadePoints,
-        onArcadePoint: () => updatePlaySession(current => ({ ...current, arcadePoints: Math.min(999, current.arcadePoints + 1) })) });
+        loadout: outfit });
     } catch (error) {
       wordAudio?.dispose(); release?.();
       setLaunchError(error instanceof Error ? error.message : 'Could not prepare the mission. Try again.');
@@ -165,15 +187,7 @@ export function App() {
 
   useEffect(() => {
     let active = true;
-    void repository.load().then(result => {
-      if (!active) return;
-      setProfile(result.profile); setWords(result.words); setWordCount(result.words.length);
-      void Promise.all([repository.progress(), repository.audioAssets(), repository.phonicsItems()]).then(([progress, clips, sounds]) => {
-        if (active) { setEvents(progress.events); setStars(progress.inventory.lifetimeStars); setAssets(clips);
-          setOwnedParts(progress.inventory.ownedParts ?? []); setLoadout(resolveLoadout(progress.inventory.loadout, progress.inventory.lifetimeStars, progress.inventory.ownedParts)); setSounds(sounds); setProgressReady(true); }
-      }).catch(() => { if (active) setSaveState('Could not read practice history. Reload before playing.'); });
-      setSaveState('Local save loaded'); setLoaded(true);
-    }).catch(() => {
+    void refresh().then(() => { if (active) { setSaveState('Local save loaded'); setLoaded(true); } }).catch(() => {
       if (active) { setSaveState('Storage unavailable. Your edits are kept here; retry Save settings.'); setLoaded(true); }
     });
     const refreshVoices = () => { if (active) setVoices(audio.voices()); };
@@ -193,6 +207,40 @@ export function App() {
       // Keep the shared StrictMode repository connection reusable; no active writes are abandoned.
     };
   }, [repository, audio]);
+
+  useEffect(() => {
+    let pending = Promise.resolve();
+    const flush = () => {
+      pending = pending.then(async () => {
+        if (!loaded) return;
+        const latest = latestTimeState.current, id = JSON.stringify([latest.profileId, latest.playSessionId]);
+        const now = performance.now(), nowIso = new Date().toISOString();
+        let current = timeTracking.current;
+        if (current && current.id !== id) {
+          await repository.savePlayLog({ ...current.log, endedAt: nowIso, updatedAt: nowIso });
+          current = null;
+        }
+        if (!current) {
+          const saved = await repository.getPlayLog(id);
+          current = { id, profileId: latest.profileId, last: now, log: saved ?? {
+            id, profileId: latest.profileId, startedAt: nowIso, updatedAt: nowIso, endedAt: null,
+            menuDurationMs: 0, missionDurationMs: 0, missionCount: 0,
+          } };
+          current.log = { ...current.log, endedAt: null };
+          timeTracking.current = current;
+        }
+        const elapsed = document.hidden ? 0 : Math.max(0, now - current.last);
+        current.last = now;
+        current.log = { ...current.log, updatedAt: nowIso, endedAt: null, missionCount: Math.max(current.log.missionCount, latest.missionCount),
+          menuDurationMs: current.log.menuDurationMs + (latest.mission ? 0 : elapsed),
+          missionDurationMs: current.log.missionDurationMs + (latest.mission ? elapsed : 0) };
+        await repository.savePlayLog(current.log);
+      }).catch(() => setSaveState('Session time could not be saved. Other progress is still available.'));
+    };
+    const timer = window.setInterval(flush, 1000), visibility = () => { if (!document.hidden && timeTracking.current) timeTracking.current.last = performance.now(); flush(); };
+    window.addEventListener('pagehide', flush); document.addEventListener('visibilitychange', visibility);
+    return () => { window.clearInterval(timer); window.removeEventListener('pagehide', flush); document.removeEventListener('visibilitychange', visibility); flush(); };
+  }, [repository, loaded]);
 
   const voice = voices.find(entry => entry.voiceURI === profile.voiceURI);
 
@@ -230,8 +278,19 @@ export function App() {
     setFlying(false); setPaused(false);
   }
 
+  async function awardSalvage(id: string) {
+    try {
+      const inventory = await repository.awardSalvage(id);
+      setSalvage(inventory.salvage ?? 0); setOwnedCosmetics(inventory.ownedCosmetics ?? []);
+      setLoadout(current => resolveLoadout(current, inventory.lifetimeStars, inventory.ownedParts, inventory.salvage ?? 0, inventory.ownedCosmetics));
+    } catch { setSaveState('Salvage could not be saved. Your other progress is still available.'); }
+  }
+
   if (run) return <MissionView run={run} profile={profile} voices={voices} onToggleSpeech={toggleSpeech} onFinished={finish} />;
-  if (screen === 'parent') return <div className="app-shell"><WordEditor repository={repository} profile={profile} words={words} assets={assets} sounds={sounds} events={events} voices={voices} onRefresh={refresh} onBack={() => setScreen('hangar')} /></div>;
+  if (screen === 'parent') return <div className="app-shell"><WordEditor key={profile.id} repository={repository} profile={profile} words={words} assets={assets} sounds={sounds}
+    events={events} sessions={sessions} playLogs={playLogs} profiles={profiles} stars={stars} salvage={salvage} voices={voices} onRefresh={refresh}
+    onBack={() => setScreen('hangar')} onSelectProfile={selectProfile} onCreateProfile={createProfile}
+    onSetStars={async value => { await repository.setAdventureStars(value); }} onSetSalvage={async value => { await repository.setSalvage(value); }} /></div>;
   if (screen === 'preflight') return <main className="launch-page">
     {reader('preflight', 'Ready to collect?')}
     <p className="eyebrow">{selected.map(subject => subjectNames[subject]).join(' + ')} / {shipName(loadout)} / {mapName(loadout)}</p><h1>Ready to collect?</h1>
@@ -259,10 +318,10 @@ export function App() {
   if (screen === 'results' && result) return <main className="launch-page results-page">
     {reader('results', `Nice collecting${profile.nickname ? `, ${profile.nickname}` : ''}!`)}
     <p className="eyebrow">HOME SAFE / {shipName(loadout)}</p><img className="result-ship" src={shipArt(loadout)} alt={`Your ${shipName(loadout)} ship`} /><h1>Nice collecting{profile.nickname ? `, ${profile.nickname}` : ''}!</h1>
-    <p className="earned-stars">✦ {result.stars} Build Stars</p><p>Your parts are safe. You have {result.lifetimeStars} lifetime Build Stars.</p>
+    <p className="earned-stars">✦ {result.stars} Adventure Stars</p><p>Your upgrades are safe. You have {result.lifetimeStars} lifetime Adventure Stars.</p>
     {earnedRewards(result.lifetimeStars - result.stars, result.lifetimeStars, ownedParts).map(reward =>
       <p className="unlock-reveal" key={reward.stars}><span aria-hidden="true">{reward.icon}</span> Unlocked: {reward.name}! Try it in your hangar.</p>)}
-    <ProgressRail stars={result.lifetimeStars} ownedParts={ownedParts} />
+    <ProgressRail stars={result.lifetimeStars} ownedParts={ownedParts} salvage={salvage} ownedCosmetics={ownedCosmetics} />
     <div className="button-row"><button className="button primary" onClick={() => setScreen('hangar')}>Done · Back to hangar</button><button className="button secondary" onClick={() => setScreen('preflight')}>Play again</button></div>
   </main>;
 
@@ -277,14 +336,14 @@ export function App() {
         <p className="eyebrow"><span className="status-dot" /> ALL PILOTS WELCOME</p>
         <h1>A little practice.<br /><em>A big adventure.</em></h1>
         <p className="intro">Listen. Collect. Light up the stars. Your next word adventure starts here.</p>
-        <div className="launch-card mission-launch"><span className="eyebrow">{mode === 'mixed' ? 'MIXED' : subjectNames[mode].toUpperCase()} / {questionCount} QUESTIONS</span><h2>Let’s go, pilot.</h2><p>Collect answer pods. Power your ship. Bring every part home.</p><button className="button primary" disabled={!loaded || !progressReady} onClick={() => { stopFlight(); setScreen('preflight'); }}>Play mission <span aria-hidden="true">↗</span></button><ProgressRail stars={stars} ownedParts={ownedParts} /><HoldButton onOpen={openParent} /></div>
+        <div className="launch-card mission-launch"><span className="eyebrow">{mode === 'mixed' ? 'MIXED' : subjectNames[mode].toUpperCase()} / {questionCount} QUESTIONS</span><h2>Let’s go, pilot.</h2><p>Collect answer pods. Power your ship. Bring every part home.</p><button className="button primary" disabled={!loaded || !progressReady} onClick={() => { stopFlight(); setScreen('preflight'); }}>Play mission <span aria-hidden="true">↗</span></button><ProgressRail stars={stars} ownedParts={ownedParts} salvage={salvage} ownedCosmetics={ownedCosmetics} /><HoldButton onOpen={openParent} /></div>
         <div className="launch-card">
           <span className="eyebrow">01 / FLIGHT CHECK</span>
           <h2>Meet your {shipName(loadout)}</h2>
           <p>Fly with WASD or arrow keys. On a phone, touch and drag anywhere in the flight area.</p>
           <div className="controls-legend"><kbd>W A S D</kbd><span>or</span><kbd>↑ ← ↓ →</kbd><span>or drag</span></div>
-          {!flying ? <button className="button primary" disabled={!loaded} onClick={() => { setFlying(true); setPaused(false); }}>Launch flight check <span aria-hidden="true">↗</span></button>
-            : <p className="flight-notice">Flight check is running. Use the controls beneath the flight area to pause or finish.</p>}
+          {!flying && !salvageRun ? <button className="button primary" disabled={!loaded} onClick={() => { setFlying(true); setPaused(false); }}>Launch flight check <span aria-hidden="true">↗</span></button>
+            : <p className="flight-notice">{salvageRun ? 'Shoot the alien ships to collect Salvage.' : 'Flight check is running. Use the controls beneath the flight area to pause or finish.'}</p>}
           <p className="fine-print">An untimed flight check for trying the controls.</p>
         </div>
         <section className="setup-card" aria-labelledby="sound-heading">
@@ -316,17 +375,19 @@ export function App() {
       </section>
       <aside className="visual-deck" aria-label="Ship flight preview">
         <div className="deck-heading"><span><span className="status-dot" /> {mapName(loadout).toUpperCase()}</span><span>{shipName(loadout).toUpperCase()}</span></div>
-        {flying ? <FlightDeck loadout={loadout} paused={paused || playing} onPause={() => setPaused(true)} /> : <div className={`hangar-preview ${loadout.map === 'ice' ? 'ice-preview' : loadout.map === 'magma' ? 'magma-preview' : ''}`}>
+        {flying || salvageRun ? <FlightDeck loadout={loadout} paused={paused || playing} onPause={() => setPaused(true)} salvageMode={salvageRun} onSalvage={awardSalvage} /> : <div className={`hangar-preview ${loadout.map === 'ice' ? 'ice-preview' : loadout.map === 'magma' ? 'magma-preview' : ''}`}>
           <div className="planet" /><div className="orbit" />
           <div className={`scout-illustration ${loadout.trail === 'gold' ? 'gold-engine' : loadout.trail === 'flare' ? 'flare-engine' : ''}`} aria-hidden="true"><img src={shipArt(loadout)} alt="" /><div className="scout-engine" /></div>
           <div className="hangar-title"><span className="eyebrow">YOUR EQUIPPED SHIP</span><strong>The {shipName(loadout)}</strong><span>Every part you earn stays yours.</span></div>
         </div>}
-        <div className="deck-footer">{flying
-          ? <div className="button-row"><button className="button primary" onClick={() => setPaused(value => !value)}>{paused ? 'Resume flight' : 'Pause flight'}</button><button className="button secondary" onClick={stopFlight}>Finish check</button></div>
+        <div className="deck-footer">{flying || salvageRun
+          ? <div className="button-row"><button className="button primary" onClick={() => setPaused(value => !value)}>{paused ? 'Resume flight' : 'Pause flight'}</button><button className="button secondary" onClick={() => { stopFlight(); setSalvageRun(false); }}>Finish {salvageRun ? 'salvage run' : 'check'}</button></div>
           : <><span>MOVE · LISTEN · EXPLORE</span><span>✦</span></>}
         </div>
-        {!flying && <><section className="session-progress" aria-label="This play session's arcade progress"><div><strong>THIS PLAY SESSION</strong><span>{playSession.missions} missions · {playSession.arcadePoints} arcade points</span><span>Next battle: {Math.min(8, 3 + Math.min(5, playSession.missions + Math.floor(playSession.arcadePoints / 8)))} seconds</span></div><progress aria-label="Progress toward longer post-answer battles" value={playSession.missions + Math.floor(playSession.arcadePoints / 8)} max={5} /><button className="button secondary" onClick={newPlaySession}>New play session</button></section><ShipBuilder loadout={loadout} stars={stars} ownedParts={ownedParts} ready={progressReady}
-          reduced={profile.reducedEffects ?? matchMedia('(prefers-reduced-motion: reduce)').matches} onEquip={equip} /></>}
+        {!flying && !salvageRun && <><section className="session-progress" aria-label="This play session's mission progress"><div><strong>THIS PLAY SESSION</strong><span>{playSession.missions} learning missions played</span><span>Battle length grows with missions played.</span></div><progress aria-label="Progress toward longer post-answer battles" value={playSession.missions} max={5} /><button className="button secondary" onClick={newPlaySession}>New play session</button>
+          <p>{salvage} Salvage collected. Shoot alien ships between missions to unlock ship cosmetics. Next: {nextCosmetic(salvage, ownedCosmetics)?.name ?? 'all cosmetics collected'}.</p>
+          <button className="button secondary" onClick={() => { setSalvageRun(true); setFlying(false); setPaused(false); }}>Play Salvage Run</button></section><ShipBuilder loadout={loadout} stars={stars} ownedParts={ownedParts} ready={progressReady}
+          salvage={salvage} ownedCosmetics={ownedCosmetics} reduced={profile.reducedEffects ?? matchMedia('(prefers-reduced-motion: reduce)').matches} onEquip={equip} /></>}
       </aside>
     </main>
     <footer className="site-footer"><span>WORDSHIP / A FAMILY ARCADE ADVENTURE</span><span>Built for practice. Made for play.</span></footer>

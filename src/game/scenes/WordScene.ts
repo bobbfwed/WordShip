@@ -52,7 +52,7 @@ export class WordScene extends Phaser.Scene {
   constructor(private readonly surface: HTMLElement, private readonly mission: WordMission,
     private readonly audio: WordAudio, private readonly precision: boolean, private readonly reduced: boolean,
     private readonly onReady: () => void, private readonly onError: () => void, private readonly onLayout: (message: string) => void,
-    private readonly loadout: Loadout, private readonly onArcadePoint: () => void = () => {}) {
+    private readonly loadout: Loadout) {
     super('word-mission'); this.state = mission.snapshot(); this.random = seededRandom(mission.session.seed ^ 0xA521);
     this.measurement.font = '600 24px "Segoe UI", sans-serif';
   }
@@ -248,7 +248,7 @@ export class WordScene extends Phaser.Scene {
       // Weapon collision is confined to the enemy pool. Answer pods are never weapon targets.
       if (state.phase === 'burst') for (const enemy of this.enemies) {
         if (enemy.active && Math.abs(enemy.image.x - shot.x) < (this.loadout.weapon === 'prism' ? 48 : 34) && enemy.image.y >= shot.y - 35 && enemy.image.y <= shot.y + (this.loadout.weapon === 'prism' ? 160 : 35)) {
-          enemy.active = false; enemy.image.setVisible(false); shot.active = false; this.onArcadePoint();
+          enemy.active = false; enemy.image.setVisible(false); shot.active = false;
           const pickup = this.scrap.find(item => !item.active); if (pickup) Object.assign(pickup, { x: enemy.image.x, y: enemy.image.y, active: true });
           this.explode(enemy.image.x, enemy.image.y, 0xf4ad77); this.audio.effect('burst'); break;
         }

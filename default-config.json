@@ -114,16 +114,23 @@
     "starsForPassiveTimeOrCombat": 0,
     "spendableCurrency": false,
     "unlockThresholds": [
-      0,
       5,
       15,
       25,
       40,
       60,
-      90,
-      120,
-      160
-    ]
+      80,
+      110
+    ],
+    "salvageThresholds": {
+      "sunrise": 4,
+      "gold": 6,
+      "comet": 8,
+      "swept": 12,
+      "star": 15,
+      "flare": 24,
+      "titan": 30
+    }
   },
   "audio": {
     "normalSpeechRate": 1.0,

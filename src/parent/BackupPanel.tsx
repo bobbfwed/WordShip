@@ -68,7 +68,7 @@ export function BackupPanel({ repository, words, profile, onRefresh, onBusy, onR
     <label className="field-label" htmlFor="full-backup-import">Preview full ZIP backup (under 100 MB)</label>
     <input id="full-backup-import" type="file" accept=".zip,application/zip" disabled={busy} onChange={event => { const file = event.target.files?.[0]; if (file) preview(file, true); event.target.value = ''; }} />
     {backup && <div className="import-preview" aria-label="Full restore preview">
-      <p>Restore {backup.profile.nickname || 'local pilot'}: {backup.words.length} words · {backup.events.length} practice events · {backup.inventory.lifetimeStars} Build Stars · {backup.audio.length} uploaded recordings.</p>
+      <p>Restore {backup.profile.nickname || 'local pilot'}: {backup.words.length} words · {backup.events.length} practice events · {backup.inventory.lifetimeStars} Adventure Stars · {backup.inventory.salvage ?? 0} Salvage · {backup.audio.length} uploaded recordings.</p>
       <p>This replaces this browser’s entire local save. Export your current full backup above first if you want to keep it. Device voices may need to be selected again on a different device.</p>
       <label className="check-label"><input type="checkbox" checked={confirmed} disabled={busy} onChange={event => setConfirmed(event.target.checked)} />Replace this browser’s entire save with this backup.</label>
       <button className="button primary" disabled={busy || !confirmed} onClick={() => void operation(async () => {

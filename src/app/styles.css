@@ -66,6 +66,7 @@ input[type=checkbox] { accent-color: #7ae5d1; width: 20px; height: 20px; flex-sh
 .flight-overlay { position: absolute; left: 5%; right: 5%; top: 30%; display: grid; justify-items: center; gap: 15px; padding: 24px; border-radius: 18px; background: #080f24dd; text-align: center; pointer-events: none; }
 .flight-overlay strong { font-size: 23px; }
 .flight-overlay span:last-child { color: #a8b8d0; font-size: 14px; }
+.salvage-fire { position: absolute; z-index: 5; right: 5%; bottom: 5%; min-width: 104px; min-height: 64px; border: 2px solid #ffcb83; border-radius: 18px; color: #fff3d6; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; background: #7b3564dd; touch-action: none; }
 .orbit-symbol { font-size: 36px; color: #facb70; }
 .flight-caption { position: absolute; bottom: 14px; width: 100%; text-align: center; color: #6f869f; font-size: 10px; letter-spacing: 3px; pointer-events: none; }
 .site-footer { display: flex; justify-content: space-between; gap: 16px; color: #7487a3; padding: 24px 0; border-top: 1px solid #28324b; font-size: 9px; }

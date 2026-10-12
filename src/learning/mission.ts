@@ -12,7 +12,7 @@ import type { Loadout } from './progression';
 export type Phase = 'loading' | 'announce' | 'choice' | 'assist' | 'saving' | 'feedback' | 'burst' | 'rescue' | 'landing' | 'ended';
 export type SpeechMode = 'prompt' | 'model' | 'correction' | 'confirmation';
 export interface MissionAudio { play(word: MissionTarget, mode: SpeechMode, rate?: number): Promise<void>; cancel(): void }
-export type MissionPlan = { subjects: Subject[]; settings: SubjectSettings; phonics: PhonicsItem[]; ability?: Loadout['power']; composition?: MissionBlock[]; combatBurstMs?: number };
+export type MissionPlan = { subjects: Subject[]; settings: SubjectSettings; phonics: PhonicsItem[]; ability?: Loadout['power']; composition?: MissionBlock[]; combatBurstMs?: number; playSessionId?: string };
 export type MissionSnapshot = {
   phase: Phase; promptId: string; target: MissionTarget | null; options: AnswerOption[]; modeled: boolean; revealed: boolean;
   subject: Subject; instruction: string;
@@ -87,7 +87,7 @@ export class WordMission {
     }
     this.taughtSounds = new Set(history.filter(event => event.profileId === profile.id && event.subject === 'phonics'
       && ['modeled_completion', 'independent_correct', 'assisted_correct'].includes(event.outcome)).map(event => event.contentId));
-    this.session = { id: crypto.randomUUID(), profileId: profile.id, seed, plannedSubjects: plan?.subjects ?? ['words'], activeDurationMs: 0,
+    this.session = { id: crypto.randomUUID(), profileId: profile.id, playSessionId: plan?.playSessionId, seed, plannedSubjects: plan?.subjects ?? ['words'], activeDurationMs: 0,
       plannedQuestionCount: this.questions.length, plannedComposition: composition.filter(block => (plan?.subjects ?? ['words']).includes(block.subject)),
       startedAt: calendar().toISOString(), endedAt: null, endReason: null, completedPromptCount: 0 };
     this.state = { phase: 'loading', promptId: '', target: null, options: [], modeled: false, revealed: false, subject: 'words', instruction: 'Listen and collect',
