@@ -37,7 +37,10 @@ export function SpellingPanel({ mission, state, blocked }: { mission: WordMissio
       {spelling.lastMistake ? `“${spelling.lastMistake}” isn’t the next letter. Try another letter.`
         : spelling.timedOut ? 'Time for a breather. Try this word again when you’re ready.'
         : state.phase === 'feedback' ? 'Word complete! Adventure Star earned.' : 'Correct letters stay. Keep going!'}</p>
-    {spelling.timedOut && <button className="button primary" disabled={blocked || Boolean(state.saveError)} onClick={() => mission.retrySpelling()}>Try this word again</button>}
+    {spelling.timedOut && <button className="button primary" disabled={blocked || Boolean(state.saveError)} onClick={() => {
+      // Keep focus inside the mission before this button disappears during the prompt.
+      field.current?.focus({ preventScroll: true }); mission.retrySpelling();
+    }}>Try this word again</button>}
     <p id="spelling-keyboard-help" className="fine-print">Backspace undoes a letter. Use Replay to hear the word again; Help shows its spelling.</p>
   </section>;
 }

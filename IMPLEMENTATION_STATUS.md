@@ -2,7 +2,33 @@
 
 Date: October 11, 2026 (America/Los_Angeles). Authority: `Wordship_Game_Design.md`.
 
-## Current round: keyboard spelling reinforcement
+## Current round: spelling verification and retry fixes
+
+Added automated checks after the parent's explicit request. The unit baseline passed 129 tests. Added 20 spelling/input-clock tests, three audio tests and three IndexedDB/backup tests, for **155 unit tests across 19 files**. Nine routine spelling browser cases and three opt-in spelling audio cases run on desktop Chromium and Pixel 7 touch emulation, bringing routine selection to 74 and opt-in audio selection to 30.
+
+Coverage includes exact 6-second-per-character budgets, prompt/Replay/Help/background/focus/save exclusions, timeout retention and fresh retries, copy-practice deadlines, wrong-letter feedback, case normalization, Backspace/punctuation, bulk/repeat rejection, R/WASD/Shift isolation, interrupted prompts, partial early exit, ordered mixed missions, one reward per completed word, storage failures, parent reports, ZIP v4, v3 compatibility, invalid spelling metadata, cross-profile restore and history reset balances. Audio checks exercise chosen-voice text/rates, approved recorded-word playback without recognition cues, pitch-preserving Replay, recovery and the native error oscillator. Tone/voice fixtures do not assess audible pronunciation or sound quality.
+
+Browser checks found a focus bug that unit tests could not see: removing a focused retry button could trigger the mission's focus-loss pause, cancel its prompt and leave typing disabled. **Try this word again** now focuses the persistent spelling input before restarting. **Replay audio** and **Retry saving** focus the flight surface before their notices disappear. Regression cases verify typing resumes after timeout/audio recovery and flight resumes after a failed reward is saved. Test helpers also sort persisted decisions by timestamp/attempt; IndexedDB's UUID order cannot be treated as chronological. Storage checks locate the completed event by its outcome for the same reason.
+
+### Commands and evidence
+
+| Command | Result |
+| --- | --- |
+| `npm.cmd test` | Baseline 129 passed; final **155 passed across 19 files** after adding coverage and fixing retry focus. |
+| `npm.cmd test -- src/learning/spelling.test.ts` | Initial focused run: 19 passed; one further interruption case is included in the final unit suite. |
+| `npm.cmd test -- src/audio/words.test.ts src/storage/spelling.test.ts` | 10 passed. |
+| `npm.cmd run typecheck` | Passed after adding the browser fixtures. |
+| `npm.cmd run build` | Passed strict TypeScript checking and production compilation after production fixes. Existing large Phaser chunk warning remains. |
+| `npm.cmd run test:e2e -- spelling.spec.ts` | Initial: 14 passed, four failed on the desktop/touch timeout focus bug. |
+| `npm.cmd run test:e2e -- spelling.spec.ts -g 'spelling timeout\|Help reveals'` | Retry focus worked after correction; one passed and three exposed the fixture's incorrect assumption about UUID event order, since corrected. |
+| `npm.cmd run test:e2e:audio -- spelling-audio.spec.ts` | Initial four passed/two failed on audio-retry focus; final **six passed in 32.3 seconds** after correction. |
+| `npm.cmd run test:e2e` | Final clean routine regression: **74 passed in 9.5 minutes** across desktop/touch, including all 18 spelling gameplay cases. |
+| `npm.cmd run test:e2e:audio` | Final clean opt-in audio regression: **30 passed in 3.5 minutes**, separately from routine checks. |
+| `git diff --check` | Passed. |
+
+Desktop/touch long-word screenshots were inspected: text is readable, letter slots wrap and input stays within the panel. Browser suites ran with the established setup outside the sandbox. Tests use injected clocks and device/voice fixtures; physical keyboards/phones, virtual keyboards, Safari, actual audible pronunciation/pacing and parent/child usability still need manual checks. No combined `test:e2e:full` run or push was requested or performed.
+
+## Previous round: keyboard spelling reinforcement
 
 Implemented the newly requested spelling slice in the existing missions. Spelling uses the selected child's active word list and existing pronunciation approvals, with separate scheduling/evidence from word recognition. Parents enable **Spelling**, add a **Spelling** question block under **Mission subjects**, choose its count/order and save; Mixed includes those blocks, while Spelling mode plays only them. Spelling starts disabled and existing compositions are retained. No additional pronunciation assets, dependencies, database stores or falling-letter placeholders were introduced.
 

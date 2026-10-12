@@ -100,7 +100,7 @@ npm run build
 npm run test:e2e
 ```
 
-`test:e2e` is the routine browser suite: it excludes voice/audio-focused tests tagged `@audio`. It currently selects 56 desktop/touch cases covering subject setup and math, profiles/images/resets, parent content/persistence, backups, review/Help evidence, answer integrity, concurrent missions, layout, controls, timing, separate reward tracks, Salvage retries, customization and queued powers. Some workflows still play short audio; routine verification is not completely silent and is not a full audio check.
+`test:e2e` is the routine browser suite: it excludes voice/audio-focused tests tagged `@audio`. It currently selects 74 desktop/touch cases covering subject setup and math, keyboard spelling/timers/retries, profiles/images/resets, parent content/persistence, backups, review/Help evidence, answer integrity, concurrent missions, layout, controls, timing, separate reward tracks, Salvage retries, customization and queued powers. Some workflows still play short audio; routine verification is not completely silent and is not a full audio check.
 
 Run voice/audio checks when changing narration, speech speed, playback, pronunciation assets, voice consent, or audio interruption/ownership:
 
@@ -114,7 +114,7 @@ When a full regression is explicitly requested, such as before a key release:
 npm run test:e2e:full
 ```
 
-The audio suite currently selects 24 cases; the full suite selects all 80. `npm test` retains all inexpensive unit tests, including audio safety. Use `-- --list` after any browser command to inspect selection without launching browsers. New tests dedicated to voice or audio should carry `@audio`; gameplay/persistence checks stay in the routine suite.
+The audio suite currently selects 30 cases; the full suite selects all 104. Spelling audio checks cover selected-voice prompts, Replay rates, real recorded-word playback, pitch preservation, recovery and error-tone generation. `npm test` retains all inexpensive unit tests, including audio safety. Use `-- --list` after any browser command to inspect selection without launching browsers. New tests dedicated to voice or audio should carry `@audio`; gameplay/persistence checks stay in the routine suite.
 
 On a fresh computer, install the test browser before `test:e2e`:
 

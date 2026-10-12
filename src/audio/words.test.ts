@@ -10,6 +10,58 @@ const word = { ...starter.words[0], priority: 'normal', createdAt: '', introduce
 afterEach(() => vi.unstubAllGlobals());
 
 describe('global game voice', () => {
+  it('speaks spelling through the reviewed selected voice, with prompt and supported playback rates', async () => {
+    vi.stubGlobal('AudioContext', class { resume = async () => {}; close = async () => {}; });
+    vi.stubGlobal('SpeechSynthesisUtterance', class { constructor(public text: string) {} });
+    const utterances: SpeechSynthesisUtterance[] = [];
+    const synth = { cancel() {}, speak(utterance: SpeechSynthesisUtterance) { utterances.push(utterance); queueMicrotask(() => utterance.onend?.({} as SpeechSynthesisEvent)); } };
+    vi.stubGlobal('window', { speechSynthesis: synth }); vi.stubGlobal('speechSynthesis', synth);
+    const fetchClip = vi.fn(); vi.stubGlobal('fetch', fetchClip);
+    const audio = new WordAudio({ ...newProfile(), voiceURI: local.voiceURI }, [local], []);
+    try {
+      await audio.prepare([word], false);
+      await audio.play({ ...word, subject: 'spelling' }, 'prompt', 1);
+      await audio.play({ ...word, subject: 'spelling' }, 'prompt', .75);
+      await audio.play({ ...word, subject: 'spelling' }, 'model', .75);
+      expect(utterances.map(utterance => [utterance.text, utterance.rate])).toEqual([['Spell class.', 1], ['Spell class.', .75], ["Let's learn. class.", .75]]);
+      expect(utterances.every(utterance => utterance.voice === local)).toBe(true); expect(fetchClip).not.toHaveBeenCalled();
+    } finally { audio.dispose(); }
+  });
+
+  it('prepares recorded spelling without recognition cues and reuses the word bytes for pitch-preserving Replay', async () => {
+    const blob = new Blob([new Uint8Array(20)], { type: 'audio/wav' }), sources: unknown[] = [], clips: HTMLAudioElement[] = [];
+    vi.stubGlobal('AudioContext', class {
+      state = 'running'; resume = async () => {}; close = async () => {}; decodeAudioData = async () => ({} as AudioBuffer);
+      createGain = () => ({ gain: { value: 1 }, connect() {}, disconnect() {} });
+      createBufferSource() { const source = { buffer: undefined as AudioBuffer | undefined, onended: undefined as (() => void) | undefined,
+        connect() {}, disconnect() {}, stop() {}, start() { queueMicrotask(() => source.onended?.()); } }; sources.push(source); return source; }
+    });
+    vi.stubGlobal('Audio', class { constructor(public src: string) { clips.push(this as unknown as HTMLAudioElement); } onended?: () => void; pause() {}; play = async () => { queueMicrotask(() => this.onended?.()); }; });
+    const fetchClip = vi.fn(async () => ({ ok: true, blob: async () => blob })); vi.stubGlobal('fetch', fetchClip);
+    const audio = new WordAudio({ ...newProfile(), cuesReviewed: false }, [], []);
+    try {
+      await audio.prepare([word], false); expect(fetchClip).toHaveBeenCalledTimes(1);
+      await audio.play({ ...word, subject: 'spelling' }, 'prompt', 1); expect(sources).toHaveLength(1);
+      await audio.play({ ...word, subject: 'spelling' }, 'prompt', .75);
+      expect(clips).toHaveLength(1); expect(clips[0]).toMatchObject({ playbackRate: .75, preservesPitch: true }); expect(fetchClip).toHaveBeenCalledTimes(1);
+    } finally { audio.dispose(); }
+  });
+
+  it('plays an audible spelling-error tone while arcade audio is quiet and honors effects mute', () => {
+    const tones: { frequency: { value: number }; start: ReturnType<typeof vi.fn>; stop: ReturnType<typeof vi.fn> }[] = [], volumes: number[] = [];
+    vi.stubGlobal('AudioContext', class {
+      state = 'running'; currentTime = 10; close = async () => {};
+      createOscillator() { const oscillator = { frequency: { value: 0 }, type: '', connect() {}, disconnect() {}, start: vi.fn(), stop: vi.fn() }; tones.push(oscillator); return oscillator; }
+      createGain = () => ({ gain: { setValueAtTime(value: number) { volumes.push(value); }, exponentialRampToValueAtTime() {} }, connect() {}, disconnect() {} });
+    });
+    const audio = new WordAudio({ ...newProfile(), effectsVolume: .4 }, [], []), muted = new WordAudio({ ...newProfile(), effectsVolume: 0 }, [], []);
+    try {
+      audio.setQuiet(true); audio.spellingError(); expect(tones).toHaveLength(1); expect(tones[0].frequency.value).toBe(180);
+      expect(volumes).toEqual([.1]); expect(tones[0].stop).toHaveBeenCalledWith(10.14);
+      muted.spellingError(); expect(tones).toHaveLength(1);
+    } finally { audio.dispose(); muted.dispose(); }
+  });
+
   it('uses a selected voice for already-reviewed words regardless of clip or previous voice', () => {
     const profile = { ...newProfile(), voiceURI: local.voiceURI };
     expect(audioEligible(word, [], profile, [local])).toBe(true);
