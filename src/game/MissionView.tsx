@@ -138,7 +138,7 @@ export function MissionView({ run, profile, voices, onToggleSpeech, onFinished }
       <div className="mission-canvas" ref={surface} tabIndex={0} role="group" aria-label="Fly your ship with WASD, arrow keys, or relative drag." data-testid="mission-flight" />
       {choices && !layoutError && state.options.map(word => <button key={`${state.promptId}:${state.attempt}:${word.id}`} type="button"
         className={`answer-pod ${state.revealed && word.id === state.target?.id ? 'modeled-pod' : ''}`}
-        data-pod-id={word.id} data-testid="answer-pod" data-speech-ignore tabIndex={run.profile.precision ? 0 : -1}
+        data-pod-id={word.id} data-choice-count={state.options.length} data-testid="answer-pod" data-speech-ignore tabIndex={run.profile.precision ? 0 : -1}
         style={{ ...scene.current?.podStyle(word.id), pointerEvents: run.profile.precision ? 'auto' : 'none' }}
         onClick={() => { scene.current?.commandCapture(word.id); surface.current?.focus(); }}><span>{word.displayText}</span></button>)}
       {blocked && <div className="mission-notice"><strong>{layoutError ? 'More room for your words' : 'Taking a break'}</strong><span>{layoutError || 'Resume when you’re ready.'}</span><button className="button secondary" onClick={() => void run.mission.end()}>Finish now</button></div>}

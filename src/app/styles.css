@@ -140,7 +140,8 @@ summary { cursor: pointer; min-height: 44px; line-height: 1.8; }
 .mission-canvas { width: 100%; height: 100%; touch-action: none; outline-offset: -4px; }
 .mission-canvas:focus-visible { outline: 2px solid #7ce8dc; }
 .mission-canvas canvas { display: block; touch-action: none; }
-.answer-pod { --dwell: 0; position: absolute; z-index: 2; transform: translate(-50%, -50%); min-height: 56px; border: 3px solid #99cfe4; border-radius: 14px; background: #162e48; box-shadow: inset 0 -5px #0b1c32, 0 5px 0 #040e20; color: #f1f6fd; font-size: 24px; font-weight: 600; font-family: 'Segoe UI', sans-serif; padding: 10px 8px; white-space: nowrap; touch-action: manipulation; }
+.answer-pod { --dwell: 0; position: absolute; z-index: 2; transform: translate(-50%, -50%); width: max-content; min-height: 0; border: 3px solid #99cfe4; border-radius: 14px; background: #162e48; box-shadow: inset 0 -5px #0b1c32, 0 5px 0 #040e20; color: #f1f6fd; font-size: 24px; font-weight: 600; font-family: 'Segoe UI', sans-serif; line-height: 1.15; padding: 9px 10px; white-space: normal; overflow-wrap: anywhere; text-align: center; touch-action: manipulation; }
+.answer-pod[data-choice-count="4"] { font-size: clamp(14px, 3.4vw, 24px); }
 .answer-pod[data-capturing=true] { background: linear-gradient(90deg, #27647a var(--dwell), #162e48 0); }
 .answer-pod[data-capturing=true]::after { content: ''; position: absolute; inset: -7px; border-radius: 18px; padding: 3px; background: conic-gradient(#7ce8dc var(--dwell), transparent 0); mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; pointer-events: none; }
 .answer-pod.modeled-pod { border-color: #facb70; }

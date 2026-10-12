@@ -161,9 +161,9 @@ Typical initial cycle: about 1-2 seconds of speech, a variable choice period, an
 
 ### 5.2 Prompt and choice state
 
-For a word-recognition challenge, speak `Find black.` The screen shows a speaker icon and `Listen and collect`, **not** the printed word `black`. Two choices are the initial learning default; three are available after successful unassisted choices or by parent setting. Use no more than three in v1.
+For a word-recognition challenge, speak `Find black.` The screen shows a speaker icon and `Listen and collect`, **not** the printed word `black`. A new word starts with modeled single-choice teaching. Later prompts grow from two choices to three and then up to four after eligible independent successes.
 
-The answer pods use the same visual treatment and approach speed, with readable horizontal text. They can pulse gently but must not rotate their labels, cross lanes, overlap, or reverse unexpectedly. Color variety is allowed only when sampled independently of correctness and reshuffled across presentations.
+Each answer pod sizes to its own label plus modest padding, rather than stretching every pod to a fixed lane width. Four-choice prompts use four horizontal columns across the playfield with alternating high and low settled positions, not a two-by-two grid. Keep the four labels readable within their columns; wrap or reduce label font size as needed on narrow screens. Pods use the same visual treatment and approach speed. They can pulse gently but must not rotate their labels, cross lanes, overlap, or reverse unexpectedly. Color variety is allowed only when sampled independently of correctness and reshuffled across presentations.
 
 During a choice, ordinary weapon shots and all abilities ignore **every** answer pod. There are no answer-colored shields, special correct-word glows, pre-choice targeting reticles, magnetic selection, differentiated hit sparks, or collision sounds that leak the answer.
 

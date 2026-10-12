@@ -10,6 +10,12 @@ Combat now uses 7, 8 or 10 enemies for pulse, twin or prism weapons. Three enemy
 
 The new unlock curve places the first customization at five Build Stars and subsequent rewards farther apart; Ice Ring and Magma Station are larger goals at 90 and 160 stars. Inventory version 2 records parts earned under the former thresholds and validates migrated outfits and older backups against that ownership, while new pilots use the updated curve. Lifetime stars are unchanged. Still open in Milestone 4: desktop/touch tuning of the hangar and reward pacing, and the remaining acceptance checks. No tests, build, browser checks, or device/audio checks were run for this implementation round. The prior round's results below belong to that earlier code state.
 
+## Current round: answer pod sizing and four-choice layout
+
+Answer pods now use content-sized containers with a maximum width set by their lane, so short labels get compact pods and long labels wrap within their available space. Four-choice prompts use four horizontal columns with alternating high/low positions rather than a two-by-two grid. On narrow screens the four-choice text scales down and can wrap while keeping each pod in its column. The design authority and README now describe this layout.
+
+Changed `src/game/podLayout.ts`, `src/game/scenes/WordScene.ts`, `src/game/MissionView.tsx`, `src/app/styles.css`, `Wordship_Game_Design.md`, and `README.md`. `git diff --check` passed. No tests, build, browser, physical-device, or audio checks were run for this round.
+
 ## New parent playtest scope
 
 The October 11 feedback is recorded in the authoritative design. **Milestone 4: Interactive ship building and progression** covers visual customization, automatic saving and previews, separate customization/map progress, a slower compatible unlock curve, expanded combat patterns, temporary arcade points and session-reset combat-duration upgrades. Its first implementation slice is recorded above; the compatible unlock curve and full acceptance gate remain open. PWA/offline/release verification moves to Milestone 5.

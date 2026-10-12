@@ -107,17 +107,20 @@ export class WordScene extends Phaser.Scene {
     }
   }
 
-  podStyle(id: string): { left: number; top: number; width: number } | undefined {
+  podStyle(id: string): { left: number; top: number; maxWidth: number } | undefined {
     const index = this.state.options.findIndex(option => option.id === id);
     if (index < 0 || !this.game.canvas) return;
     const rect = this.game.canvas.getBoundingClientRect(), frame = this.surface.parentElement!.getBoundingClientRect();
-    const column = this.state.options.length === 1 || this.state.options.some(option => this.measurement.measureText(option.displayText).width > rect.width * .42 - 28);
+    const column = this.state.options.length === 1 || (this.state.options.length !== 4
+      && this.state.options.some(option => this.measurement.measureText(option.displayText).width > rect.width * .42 - 28));
     const currentQuestion = `${this.state.promptId}:${this.state.attempt}:${this.state.options.length}` === this.questionKey;
     const placed = currentQuestion ? this.pods.find(pod => pod.id === id) : undefined;
-    const position = placed ?? podLayout(this.state.options.length, column)[index];
-    const y = placed ? position.y : position.y + (this.state.subject === 'math' && this.state.mathVisuals ? 400 : 0);
+    const mathVisuals = this.state.subject === 'math' && this.state.mathVisuals;
+    const position = placed ?? podLayout(this.state.options.length, column, mathVisuals)[index];
+    const y = position.y;
     return { left: rect.left - frame.left + position.x / 720 * rect.width,
-      top: rect.top - frame.top + y / 1280 * rect.height, width: rect.width * (column ? .85 : .42) };
+      top: rect.top - frame.top + y / 1280 * rect.height,
+      maxWidth: rect.width * (this.state.options.length === 4 ? .25 : column ? .85 : .42) - 8 };
   }
 
   private explode(x: number, y: number, color = 0x7ce8dc, count = 22): void {
@@ -157,10 +160,11 @@ export class WordScene extends Phaser.Scene {
     const key = `${state.promptId}:${state.attempt}:${state.options.length}`;
     const rect = this.game.canvas.getBoundingClientRect();
     const frame = this.surface.parentElement!.getBoundingClientRect();
-    const column = state.options.length === 1 || state.options.some(word => this.measurement.measureText(word.displayText).width > rect.width * .42 - 28);
-    const tooWide = state.options.some(word => this.measurement.measureText(word.displayText).width > rect.width * .85 - 28);
-    const positions = podLayout(state.options.length, column).map(position => ({ ...position,
-      y: position.y + (state.subject === 'math' && state.mathVisuals ? 400 : 0) }));
+    const column = state.options.length === 1 || (state.options.length !== 4
+      && state.options.some(word => this.measurement.measureText(word.displayText).width > rect.width * .42 - 28));
+    const tooWide = state.options.length !== 4
+      && state.options.some(word => this.measurement.measureText(word.displayText).width > rect.width * .85 - 28);
+    const positions = podLayout(state.options.length, column, state.subject === 'math' && state.mathVisuals);
     const layoutMessage = rect.height < 430 || tooWide ? 'Turn your device upright or make this window taller. Your mission will wait.' : '';
     if (layoutMessage !== this.layoutMessage) {
       this.layoutMessage = layoutMessage; this.mission.pause('layout', Boolean(layoutMessage)); this.onLayout(layoutMessage);
