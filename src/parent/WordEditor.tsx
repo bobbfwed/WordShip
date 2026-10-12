@@ -66,7 +66,7 @@ export function WordEditor(props: Props) {
       onCreate={props.onCreateProfile} onRefresh={props.onRefresh} onSetCounts={props.onSetCounts} onResetProgress={props.onResetProgress} />
     <p>Changes apply to the next mission. Re-pasting a word keeps its age and practice history. Archive words instead of deleting their evidence.</p>
     <div className="parent-summary"><span>First picks: <strong>{firstChoices.filter(event => event.outcome === 'independent_correct').length} of {firstChoices.length}</strong></span><span>Completed with help: <strong>{profileEvents.filter(event => event.outcome === 'assisted_correct').length}</strong></span><span>Teaching completions: <strong>{profileEvents.filter(event => event.outcome === 'modeled_completion').length}</strong></span></div>
-    <SubjectEvidence events={profileEvents} sounds={props.sounds} />
+    <SubjectEvidence events={profileEvents} sounds={props.sounds} words={props.words} />
     <SubjectSettingsPanel profile={settings} onChange={setSettings} />
     <PhonicsPanel key={restoreGeneration} sounds={props.sounds} assets={props.assets} repository={props.repository} preview={previewAudio} onRefresh={props.onRefresh} />
     <section className="parent-panel" aria-labelledby="paste-heading">

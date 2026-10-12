@@ -2,7 +2,26 @@
 
 Date: October 11, 2026 (America/Los_Angeles). Authority: `Wordship_Game_Design.md`.
 
-## Current round: specification review and corrections
+## Current round: keyboard spelling reinforcement
+
+Implemented the newly requested spelling slice in the existing missions. Spelling uses the selected child's active word list and existing pronunciation approvals, with separate scheduling/evidence from word recognition. Parents enable **Spelling**, add a **Spelling** question block under **Mission subjects**, choose its count/order and save; Mixed includes those blocks, while Spelling mode plays only them. Spelling starts disabled and existing compositions are retained. No additional pronunciation assets, dependencies, database stores or falling-letter placeholders were introduced.
+
+After the word is spoken, the keyboard accepts one correct next character at a time and echoes its prefix/letter slots. Wrong letters leave that prefix intact and play a soft error tone respecting Effects volume; a visible message accompanies the tone. Uppercase, Backspace and the supported apostrophe/hyphen characters work. Repeat keydown, paste/drop and bulk input cannot fill an answer; R/WASD/Shift do not trigger replay, steering or power while typing. Replay remains available through its button or Alt+R; Escape pauses. The ship waits during typing and ordinary flight controls return for combat.
+
+The input limit is word length × **6,000 ms**, beginning after prompt playback. A separate injected active clock excludes Replay, Help/model audio, pauses, background/focus interruption, audio recovery and saving; spelling input still receives a timer during copy practice even though modeled practice is excluded from active mission time. A timeout stops input, records a separate unanswered timed attempt, retains correct letters and offers another timed attempt on the same prompt. Wrong letters/timeouts cost no shields and do not consume a question slot. Only a fully typed word saves one idempotent Adventure Star, restores a shield/adds a power charge and starts the normal post-answer battle. Early exit, a partial word and elapsed time cannot earn a reward. Saving failures retain the same event for retry.
+
+The full target is hidden until completion or explicit Help. Replay alone retains independent status; a wrong letter or timed retry makes completion supported, and Help produces modeled/copy evidence. Parent subject/session reports show spelling completions, wrong letters and timeouts without advancing recognition review readiness or counting spelling as another word introduction. ZIP **v4** validates spelling metadata and complete-word grants, supports four selected subjects and restores ZIP v1–v3; IndexedDB remains schema 5. Existing cross-profile reference remapping covers spelling's shared word IDs. Preflight duration estimates include selected spelling budgets.
+
+Main code changes: `src/learning/mission.ts`, `spelling.ts`, `subjects.ts`, `records.ts`, `challenges.ts` and `sessionReports.ts`; `src/game/SpellingPanel.tsx`, `MissionView.tsx` and `scenes/WordScene.ts`; `src/audio/words.ts`; App/styles, parent subject/profile panels and word editor, backup validation, defaults and project documentation. Updated the existing all-subjects-disabled browser fixture for the explicit disabled spelling field.
+
+| Command | Result |
+| --- | --- |
+| `npm.cmd run build` | Passed strict TypeScript checking and production compilation after implementation and subsequent refinements. Existing large Phaser chunk warning remains. |
+| `git diff --check` | Passed. |
+
+No unit/browser/audio suites were run and no spelling test cases were added in this round. The previous review's test results below apply to that earlier commit. Keyboard gameplay, timing/reward behavior, recording/voice playback, audible error feedback and desktop/touch layout have not yet been verified in a browser. Physical keyboards/phones, Safari, virtual keyboards, pronunciation, audible pacing, file pickers, offline readiness and parent/child pacing acceptance also remain unverified. Falling-letter spelling and sentence missions remain deferred. Changes are committed locally; the user manages pushes.
+
+## Previous round: specification review and corrections
 
 Reviewed the answer-pod, multi-profile, reward-track, builder and avatar rounds against the design, then corrected the implementation and outdated regression fixtures.
 

@@ -47,14 +47,14 @@ export class WordAudio implements MissionAudio {
     void action.catch(() => {});
   }
 
-  async prepare(words: Word[]): Promise<void> {
+  async prepare(words: Word[], recognitionCues = true): Promise<void> {
     // A chosen device voice is the narrator for the entire game, including words with saved clips.
     if (this.profile.voiceURI) {
       if (words.some(word => !audioEligible(word, this.assets, this.profile, this.voices)))
         throw new Error('Choose an available voice and review each word before playing.');
       return;
     }
-    if (words.some(word => recordingFor(word, this.assets))) {
+    if (recognitionCues && words.some(word => recordingFor(word, this.assets))) {
       if (!this.profile.cuesReviewed) throw new Error('Review the mission cues before playing with recordings.');
       for (const cue of cues) this.buffers.set(`cue-${cue.id}`, await this.decode(cue.path));
     }
@@ -105,7 +105,7 @@ export class WordAudio implements MissionAudio {
     const generation = this.generation;
     const buffer = this.buffers.get(word.id);
     this.quiet = true;
-    if ('subject' in word) {
+    if ('subject' in word && word.subject !== 'spelling') {
       const voice = this.profile.voiceURI ? this.voices.find(entry => entry.voiceURI === this.profile.voiceURI)
         : this.voices.find(entry => entry.localService);
       const usable = voice && (voice.localService || this.profile.remoteVoiceConsent) && (this.profile.narrationVolume ?? 1) > 0;
@@ -131,7 +131,9 @@ export class WordAudio implements MissionAudio {
     if (buffer) {
       if (this.context.state !== 'running') await this.context.resume();
       if (generation !== this.generation) throw new Error('Interrupted audio.');
-      const cue = mode === 'prompt' ? 'find' : mode === 'correction' ? 'retry' : mode === 'model' ? 'teach' : null;
+      // Spelling uses the approved whole word without the recognition-only "Find" cue.
+      const cue = 'subject' in word && word.subject === 'spelling' ? null
+        : mode === 'prompt' ? 'find' : mode === 'correction' ? 'retry' : mode === 'model' ? 'teach' : null;
       if (cue) await this.playBuffer(this.buffers.get(`cue-${cue}`)!, generation);
       if (generation !== this.generation) throw new Error('Interrupted audio.');
       if (rate === defaults.audio.normalSpeechRate) await this.playBuffer(buffer, generation);
@@ -146,7 +148,8 @@ export class WordAudio implements MissionAudio {
     const voice = this.voices.find(entry => entry.voiceURI === this.profile.voiceURI);
     if (!voice || !audioEligible(word, this.assets, this.profile, this.voices)) throw new Error('Review the selected voice for this word first.');
     const wordText = word.pronunciationOverride?.trim() || word.displayText;
-    const text = mode === 'prompt' ? `Find ${wordText}.` : mode === 'correction' ? `Let's try that one again. Find ${wordText}.`
+    const spelling = 'subject' in word && word.subject === 'spelling';
+    const text = mode === 'prompt' ? `${spelling ? 'Spell' : 'Find'} ${wordText}.` : mode === 'correction' ? `Let's try that one again. ${spelling ? 'Spell' : 'Find'} ${wordText}.`
       : mode === 'model' ? `Let's learn. ${wordText}.` : wordText;
     return this.preview.speak(voice, this.profile.remoteVoiceConsent, text, this.profile.narrationVolume ?? 1, rate);
   }
@@ -161,10 +164,13 @@ export class WordAudio implements MissionAudio {
 
   setQuiet(quiet: boolean): void { this.quiet = quiet; }
 
-  effect(kind: 'shot' | 'burst' | 'hit' | 'star'): void {
-    const volume = (this.profile.effectsVolume ?? .35) * (this.quiet ? .12 : 1);
-    const frequencies = { shot: 520, burst: 110, hit: 160, star: 880 };
-    this.tone(frequencies[kind], kind === 'burst' ? .2 : .07, volume * .13, kind === 'star' ? 'sine' : 'triangle');
+  spellingError(): void { this.effect('error'); }
+
+  effect(kind: 'shot' | 'burst' | 'hit' | 'star' | 'error'): void {
+    const volume = (this.profile.effectsVolume ?? .35) * (this.quiet && kind !== 'error' ? .12 : 1);
+    const frequencies = { shot: 520, burst: 110, hit: 160, star: 880, error: 180 };
+    this.tone(frequencies[kind], kind === 'burst' ? .2 : kind === 'error' ? .14 : .07,
+      volume * (kind === 'error' ? .25 : .13), kind === 'star' ? 'sine' : 'triangle');
   }
 
   music(): void {

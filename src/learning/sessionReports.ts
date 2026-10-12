@@ -20,7 +20,9 @@ export function summarizeSessionEvents(selected: PracticeEvent[], history: Pract
     newRight: newEvents.filter(right).length, newWrong: newEvents.filter(wrong).length, newModeled: newEvents.filter(event => event.outcome === 'modeled_completion').length,
     oldRight: familiar.filter(right).length, oldWrong: familiar.filter(wrong).length, oldModeled: familiar.filter(event => event.outcome === 'modeled_completion').length,
     independentRight: count('independent_correct'), independentWrong: count('independent_incorrect'), assistedRight: count('assisted_correct'), assistedWrong: count('assisted_incorrect'),
-    modeled: count('modeled_completion'), skipped: count('user_skipped'), unanswered: count('mission_end_unanswered') + count('interrupted'), replays: totalReplays(events) };
+    modeled: count('modeled_completion'), skipped: count('user_skipped'), unanswered: count('mission_end_unanswered') + count('interrupted'), replays: totalReplays(events),
+    spelledWords: events.filter(event => event.subject === 'spelling' && complete(event)).length,
+    spellingMistakes: events.filter(event => event.subject === 'spelling' && wrong(event)).length, spellingTimeouts: count('timed_out') };
 }
 
 export function playSessionKey(log: PlayLog): string | undefined {

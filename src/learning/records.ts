@@ -1,5 +1,5 @@
 export type Outcome = 'independent_correct' | 'independent_incorrect' | 'assisted_correct'
-  | 'assisted_incorrect' | 'modeled_completion' | 'user_skipped' | 'mission_end_unanswered' | 'interrupted';
+  | 'assisted_incorrect' | 'modeled_completion' | 'user_skipped' | 'mission_end_unanswered' | 'interrupted' | 'timed_out';
 export type InputMode = 'keyboard' | 'touch' | 'precision' | 'system';
 
 export type PracticeEvent = {
@@ -7,6 +7,7 @@ export type PracticeEvent = {
   contentId: string; subject: import('./subjects').Subject; phase: string; attemptIndex: number; choice: string | null;
   firstChoice: boolean; priorHelp: boolean; replayCount: number; inputMode: InputMode;
   outcome: Outcome; timestamp: string; activeMs: number;
+  spelling?: { correctPrefix: string; mistakes: number; timeouts: number; timeLimitMs: number };
 };
 export type Session = {
   id: string; profileId: string; seed: number; plannedSubjects: import('./subjects').Subject[]; activeDurationMs: number;

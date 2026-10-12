@@ -97,5 +97,6 @@ export function ProfilePanel(props: ProfilePanelProps) {
 
 function Evidence({ report }: { report: ReturnType<typeof summarizeSessionEvents> }) {
   return <div className="session-evidence"><p>{report.newWords} new words introduced ({report.newRight} right, {report.newWrong} wrong attempts, {report.newModeled} modeled) · {report.reinforced} familiar words reinforced ({report.oldRight} right, {report.oldWrong} wrong attempts, {report.oldModeled} modeled)</p>
+    <p>Spelling: {report.spelledWords} words completed · {report.spellingMistakes} wrong letters · {report.spellingTimeouts} timeouts</p>
     <p>Independent: {report.independentRight} right, {report.independentWrong} wrong · Guided: {report.assistedRight} right, {report.assistedWrong} wrong · {report.modeled} modeled completions · {report.skipped} skipped · {report.unanswered} unanswered/interrupted · {report.replays} replays</p></div>;
 }

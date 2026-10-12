@@ -5,13 +5,14 @@ import type { InputMode, PracticeEvent, ProgressRepository, Session } from './re
 import type { Profile, Word } from '../storage/repository';
 import { localDate } from './dates';
 import { mathChallenge, soundChallenge, type AnswerOption, type MissionTarget, type PhonicsItem } from './challenges';
-import { missionComposition, questionSequence, type MissionBlock, type Subject, type SubjectSettings } from './subjects';
+import { missionComposition, questionSequence, subjectSettings, type MissionBlock, type Subject, type SubjectSettings } from './subjects';
 import { eligibleFirstChoice } from './review';
 import type { Loadout } from './progression';
+import { newSpelling, spellingCharacter, type SpellingState } from './spelling';
 
-export type Phase = 'loading' | 'announce' | 'choice' | 'assist' | 'saving' | 'feedback' | 'burst' | 'rescue' | 'landing' | 'ended';
+export type Phase = 'loading' | 'announce' | 'choice' | 'assist' | 'spelling-timeout' | 'saving' | 'feedback' | 'burst' | 'rescue' | 'landing' | 'ended';
 export type SpeechMode = 'prompt' | 'model' | 'correction' | 'confirmation';
-export interface MissionAudio { play(word: MissionTarget, mode: SpeechMode, rate?: number): Promise<void>; cancel(): void }
+export interface MissionAudio { play(word: MissionTarget, mode: SpeechMode, rate?: number): Promise<void>; cancel(): void; spellingError?(): void }
 export type MissionPlan = { subjects: Subject[]; settings: SubjectSettings; phonics: PhonicsItem[]; ability?: Loadout['power']; composition?: MissionBlock[]; combatBurstMs?: number; playSessionId?: string };
 export type MissionSnapshot = {
   phase: Phase; promptId: string; target: MissionTarget | null; options: AnswerOption[]; modeled: boolean; revealed: boolean;
@@ -19,6 +20,7 @@ export type MissionSnapshot = {
   assisted: boolean; paused: boolean; speaking: boolean; shields: number; power: number; queuedPower: boolean;
   nova: number; ability: NonNullable<Loadout['power']>; effect: Loadout['power'] | null; stars: number; lifetimeStars: number; completedQuestions: number; totalQuestions: number; mathVisuals: boolean; activeMs: number;
   supportOffered: boolean; audioError: string; saveError: string; attempt: number; endReason: string | null;
+  spelling?: SpellingState;
 };
 
 export class CaptureDwell {
@@ -42,6 +44,9 @@ export class WordMission {
   private readonly correctWords = new Map<string, number>();
   private readonly clock: ActiveClock;
   private readonly scheduler: WordScheduler;
+  private readonly spellingScheduler: WordScheduler;
+  private readonly spellingClock: ActiveClock;
+  private spellingRoundAt = 0;
   private readonly random: () => number;
   private readonly listeners = new Set<(snapshot: MissionSnapshot) => void>();
   private readonly pauses = new Set<string>();
@@ -70,15 +75,20 @@ export class WordMission {
     history: PracticeEvent[], lifetimeStars: number, today: string, seed: number,
     private readonly now: () => number = () => performance.now(), private readonly calendar: () => Date = () => new Date(),
     private readonly plan?: MissionPlan) {
-    if (plan && (!plan.subjects.length || new Set(plan.subjects).size !== plan.subjects.length || plan.subjects.some(subject => !plan.settings.enabled[subject] || plan.settings.weights[subject] <= 0))) throw new Error('Choose enabled subjects with positive practice weights.');
+    const settings = subjectSettings(plan?.settings ?? profile.subjects);
+    if (plan && (!plan.subjects.length || new Set(plan.subjects).size !== plan.subjects.length || plan.subjects.some(subject => !settings.enabled[subject] || settings.weights[subject] <= 0))) throw new Error('Choose enabled subjects with positive practice weights.');
     const composition = missionComposition(plan?.composition ?? profile.missionComposition);
     this.questions = questionSequence(composition, plan?.subjects ?? ['words']);
     if (!this.questions.length) throw new Error('Choose at least one question for this mission.');
     this.random = seededRandom(seed);
     this.clock = new ActiveClock(now);
     this.clock.setPaused('loading', true);
+    this.spellingClock = new ActiveClock(now);
+    this.spellingClock.setPaused('inactive', true);
     this.scheduler = new WordScheduler(pool, this.taughtWords, this.random, today,
       history.filter(event => event.profileId === profile.id && event.subject === 'words'), profile.timezone);
+    this.spellingScheduler = new WordScheduler(pool, new Set<string>(), seededRandom(seed ^ 0x5350454c), today,
+      history.filter(event => event.profileId === profile.id && event.subject === 'spelling'), profile.timezone);
     const decisions = new Set<string>();
     for (const event of history) {
       const key = JSON.stringify([event.sessionId, event.promptId, event.attemptIndex]);
@@ -97,11 +107,16 @@ export class WordMission {
       audioError: '', saveError: '', attempt: 0, endReason: null };
   }
 
-  snapshot(): MissionSnapshot { return { ...this.state, options: [...this.state.options] }; }
+  snapshot(): MissionSnapshot { return { ...this.state, options: [...this.state.options], spelling: this.state.spelling ? { ...this.state.spelling } : undefined }; }
   subscribe(callback: (snapshot: MissionSnapshot) => void): () => void {
     this.listeners.add(callback); callback(this.snapshot()); return () => { this.listeners.delete(callback); };
   }
-  private emit(): void { this.state.paused = this.pauses.size > 0; for (const listener of this.listeners) listener(this.snapshot()); }
+  private emit(): void {
+    this.state.paused = this.pauses.size > 0;
+    this.spellingClock.setPaused('inactive', this.state.subject !== 'spelling' || !this.inputEnabled
+      || !['choice', 'assist'].includes(this.state.phase) || Boolean(this.state.spelling?.timedOut));
+    for (const listener of this.listeners) listener(this.snapshot());
+  }
 
   async start(): Promise<void> {
     if (this.state.phase !== 'loading') return;
@@ -131,6 +146,9 @@ export class WordMission {
       const challenge = soundChallenge(item, pool, this.random, !this.taughtSounds.has(item.id));
       ({ target, options, instruction } = challenge); teach = challenge.modeled;
       this.lastSounds = [...this.lastSounds.filter(id => id !== item.id), item.id].slice(-2);
+    } else if (subject === 'spelling') {
+      const challenge = this.spellingScheduler.next(localDate(this.calendar(), this.profile.timezone));
+      target = { ...challenge.target, subject: 'spelling' }; options = []; instruction = 'Listen and spell';
     } else {
       const challenge = this.scheduler.next(localDate(this.calendar(), this.profile.timezone)); target = challenge.target;
       const successes = this.correctWords.get(target.id) ?? 0;
@@ -140,7 +158,10 @@ export class WordMission {
     }
     this.state = { ...this.state, phase: 'announce', promptId: crypto.randomUUID(), target,
       options, subject, instruction,
-      modeled: teach, revealed: teach, assisted: teach || subject === 'math' && this.state.mathVisuals, attempt: 0, supportOffered: false, audioError: '' };
+      modeled: teach, revealed: teach, assisted: teach || subject === 'math' && this.state.mathVisuals, attempt: 0, supportOffered: false, audioError: '',
+      spelling: subject === 'spelling' ? newSpelling(target.normalizedText) : undefined };
+    this.spellingRoundAt = this.spellingClock.tick();
+    this.clock.setPaused('spelling-timeout', false);
     this.clock.setPaused('assist', teach);
     this.choiceAt = this.clock.tick();
     this.speak(teach ? 'model' : 'prompt');
@@ -212,20 +233,54 @@ export class WordMission {
     return { eventId: crypto.randomUUID(), profileId: this.profile.id, deviceId: this.profile.deviceId ?? 'legacy-device',
       sessionId: this.session.id, promptId: this.state.promptId, contentId: this.state.target!.id,
       subject: this.state.subject, phase: this.state.phase, attemptIndex: this.state.attempt, choice: choice?.normalizedText ?? null,
-      firstChoice: this.state.attempt === 0 && !this.state.assisted && this.state.options.length > 1,
+      firstChoice: this.state.attempt === 0 && !this.state.assisted && (this.state.subject === 'spelling' || this.state.options.length > 1),
       priorHelp: this.state.assisted, replayCount: this.replays, inputMode, outcome,
-      timestamp: this.calendar().toISOString(), activeMs: this.clock.tick() };
+      timestamp: this.calendar().toISOString(), activeMs: this.clock.tick(),
+      ...(this.state.spelling ? { spelling: { correctPrefix: this.state.spelling.correctPrefix, mistakes: this.state.spelling.mistakes,
+        timeouts: this.state.spelling.timeouts, timeLimitMs: this.state.spelling.timeLimitMs } } : {}) };
+  }
+
+  async typeSpelling(key: string): Promise<void> {
+    this.tick();
+    const spelling = this.state.spelling;
+    if (this.state.subject !== 'spelling' || !spelling || !this.state.target || !this.inputEnabled
+      || !['choice', 'assist'].includes(this.state.phase) || spelling.timedOut) return;
+    if (key === 'Backspace') { spelling.correctPrefix = spelling.correctPrefix.slice(0, -1); spelling.lastMistake = ''; this.emit(); return; }
+    const character = spellingCharacter(key);
+    if (!character) return;
+    if (character === this.state.target.normalizedText[spelling.correctPrefix.length]) {
+      spelling.correctPrefix += character; spelling.lastMistake = '';
+      if (spelling.correctPrefix.length < spelling.totalLetters) { this.emit(); return; }
+      await this.recordResponse(this.event(this.state.target, 'keyboard', this.state.revealed ? 'modeled_completion'
+        : this.state.assisted ? 'assisted_correct' : 'independent_correct'), true);
+    } else {
+      spelling.mistakes++; spelling.lastMistake = character; this.audio.spellingError?.();
+      const choice = { id: 'typed-letter', normalizedText: spelling.correctPrefix + character, displayText: character };
+      await this.recordResponse(this.event(choice, 'keyboard', this.state.assisted ? 'assisted_incorrect' : 'independent_incorrect'), false);
+    }
+  }
+
+  retrySpelling(): void {
+    if (this.state.phase !== 'spelling-timeout' || this.pauses.size || !this.state.spelling || this.state.saveError) return;
+    this.state.spelling.timedOut = false; this.state.spelling.lastMistake = '';
+    this.state.spelling.remainingMs = this.state.spelling.timeLimitMs;
+    this.spellingRoundAt = this.spellingClock.tick();
+    this.clock.setPaused('spelling-timeout', false);
+    this.state.phase = 'announce'; this.speak(this.state.revealed ? 'model' : 'prompt');
   }
 
   async capture(choiceId: string, inputMode: InputMode): Promise<void> {
     this.tick();
-    if (!this.inputEnabled || !['choice', 'assist'].includes(this.state.phase)) return;
+    if (this.state.subject === 'spelling' || !this.inputEnabled || !['choice', 'assist'].includes(this.state.phase)) return;
     const choice = this.state.options.find(word => word.id === choiceId);
     if (!choice || !this.state.target) return;
     const correct = choice.id === this.state.target.id;
     const outcome = correct ? this.state.modeled ? 'modeled_completion' : this.state.assisted ? 'assisted_correct' : 'independent_correct'
       : this.state.assisted ? 'assisted_incorrect' : 'independent_incorrect';
-    const event = this.event(choice, inputMode, outcome);
+    await this.recordResponse(this.event(choice, inputMode, outcome), correct);
+  }
+
+  private async recordResponse(event: PracticeEvent, correct: boolean): Promise<void> {
     this.state.phase = 'saving'; this.clock.setPaused('storage', true); this.emit();
     this.pending = async () => {
       const inventory = await this.repository.savePractice(event, correct);
@@ -234,6 +289,7 @@ export class WordMission {
         if (event.outcome === 'independent_correct' && eligibleFirstChoice(event)) this.correctWords.set(event.contentId, (this.correctWords.get(event.contentId) ?? 0) + 1);
       }
       else if (event.subject === 'phonics' && correct) this.taughtSounds.add(event.contentId);
+      else if (event.subject === 'spelling') this.spellingScheduler.observe(event);
       this.state.lifetimeStars = inventory.lifetimeStars;
       this.clock.setPaused('storage', false);
       if (correct) {
@@ -245,6 +301,10 @@ export class WordMission {
         this.clock.setPaused('assist', false);
         this.state.phase = 'feedback'; this.phaseAt = this.clock.tick();
         if (!this.finishRequested) this.speak('confirmation');
+      } else if (event.subject === 'spelling') {
+        this.state.attempt++; this.state.assisted = true;
+        this.state.phase = event.outcome === 'timed_out' ? 'spelling-timeout' : this.state.revealed ? 'assist' : 'choice';
+        this.clock.setPaused('spelling-timeout', event.outcome === 'timed_out');
       } else {
         if (this.state.attempt === 0) this.state.shields = Math.max(0, this.state.shields - 1);
         this.state.attempt++; this.state.assisted = true;
@@ -300,6 +360,17 @@ export class WordMission {
   tick(): void {
     const elapsed = this.clock.tick();
     this.state.activeMs = elapsed;
+    const spelling = this.state.spelling;
+    if (spelling && this.state.subject === 'spelling' && ['choice', 'assist'].includes(this.state.phase)) {
+      const remaining = Math.max(0, spelling.timeLimitMs - (this.spellingClock.tick() - this.spellingRoundAt));
+      const changed = Math.ceil(remaining / 1000) !== Math.ceil(spelling.remainingMs / 1000);
+      spelling.remainingMs = remaining;
+      if (remaining === 0 && this.inputEnabled && !spelling.timedOut) {
+        spelling.timedOut = true; spelling.timeouts++;
+        const event = this.event(null, 'system', 'timed_out'); event.firstChoice = false;
+        void this.recordResponse(event, false);
+      } else if (changed) this.emit();
+    }
     if (this.state.effect && elapsed >= this.effectUntil) { this.state.effect = null; this.emit(); }
     if (!this.pauses.size && !this.state.audioError) {
       if (this.state.phase === 'feedback' && !this.state.speaking && elapsed - this.phaseAt >= 600) {

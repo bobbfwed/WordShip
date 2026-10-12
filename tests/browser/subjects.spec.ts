@@ -90,7 +90,7 @@ test('missing sounds require an explicit available-subject choice; all disabled 
   await page.getByRole('button', { name: 'Save parent settings' }).click(); await expect(page.getByText('Parent settings saved.', { exact: true })).toBeVisible();
   await page.reload(); await page.getByRole('button', { name: 'Play mission' }).click(); await expect(page.getByText('Add questions for an enabled subject', { exact: false })).toBeVisible();
   for (const name of ['Words', 'Sounds', 'Math']) await expect(page.getByRole('button', { name, exact: true })).toBeDisabled();
-  expect((await save(page)).profile.subjects.enabled).toEqual({ words: false, phonics: false, math: false });
+  expect((await save(page)).profile.subjects.enabled).toEqual({ words: false, phonics: false, math: false, spelling: false });
 });
 test('parent math range and operations persist and missing operations prevent launch', async ({ page }) => {
   await seed(page); await openParent(page); await page.getByLabel('Math range', { exact: true }).selectOption('5'); await page.getByRole('checkbox', { name: 'Enable addition', exact: true }).uncheck();

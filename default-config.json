@@ -132,6 +132,10 @@
       "titan": 30
     }
   },
+  "spelling": {
+    "millisecondsPerLetter": 6000,
+    "timeoutAction": "keep_correct_letters_and_offer_same_word_retry"
+  },
   "audio": {
     "normalSpeechRate": 1.0,
     "supportedSpeechRate": 0.75,

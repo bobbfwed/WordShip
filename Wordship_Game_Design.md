@@ -23,6 +23,8 @@ Answer completions award **Adventure Stars**. Adventure Star unlocks alternate b
 
 **Implementation tuning after review:** Adventure rewards are Twin cannon at 5, Ice Ring at 15, Shield bubble at 25, Prism beam at 40, Slow field at 60, Magma Station at 80 and Pickup magnet at 110. Inventory version 4 preserves every reward already earned under versions 1–3, including the former 60-star Magma unlock. Parent count adjustments retain ownership; an explicit reset of that collection clears it. A history reset retains collected rewards and balances; resetting the word collection retains sound content. Foreground session timing accounts separately for menus, mission wall time and Salvage; active mission time excludes pauses. Count first word introductions from historical events without presenting repeated teaching as another newly learned word.
 
+**Keyboard spelling request (October 11, 2026):** Implement spelling reinforcement now, overriding the older deferral below. Add it as an optional subject block in the same missions using the selected profile's active, approved word list. Speak the word and hide its spelling until the player types it or requests Help. Keyboard entry checks each next letter: retain/display correct letters, play an error sound on an incorrect letter and leave the correct prefix intact. Allow **6 seconds per character**, starting after the spoken prompt; pauses, Replay, Help, audio recovery and saving do not consume that input budget. Award one Adventure Star only after the whole word is typed. At timeout, stop input, retain letters and offer another timed attempt on the same prompt; no passive reward or shield loss. Record spelling completions, letter errors and timeouts separately from recognition, with mistakes, timeout retries and revealed models excluded from independent success. Preserve existing mission compositions; parents enable Spelling and add/reorder/count its blocks. Keyboard entry is the current slice; falling letters remain future work.
+
 The Milestone 4 ship builder is a standalone page. Keep the assembled ship centered, with labeled part sections arranged around it. Every part option, locked or unlocked, uses a visual preview of the change it makes (hull silhouette, wing shape, weapon pattern, and equivalent visuals for other sections). Selecting an owned option applies and saves it immediately, with continuous ship/effect previews. Produce or adapt original, consistent part-icon assets for choices that existing art cannot represent clearly; existing assembled ship SVGs may be used to derive hull/wing thumbnails.
 
 **Parent playtest update (October 10, 2026):** Missions now default to **three minutes** of active play, with a saved parent choice of 1–5 minutes. This overrides the original four-minute tuning below. Lasers fire only in post-answer drone combat; word choices use ship collection. Drone destruction currently supplies arcade effects, with no extra points, Build Stars, or power. Word completion supplies the star, shield restoration, and power charge.
@@ -64,7 +66,7 @@ Default subject allocation is approximately **60% words / 20% phonics / 20% math
 
 Sentence missions, spelling bosses, cloud accounts/sync, native app-store packages, multiplayer, leaderboards, voice grading, generative AI during play, subscriptions, ads, loot boxes, purchase currency, daily streaks, a substantial story, a general-purpose level editor, and a second game genre.
 
-Preserve extension points for these learning modes, but do not build speculative screens or backend services. Sentence reading and spelling are described in Section 17 as future extensions, not unfinished v1 requirements.
+Preserve extension points for later learning modes, but do not build speculative screens or backend services. Sentence reading remains deferred. The later keyboard spelling request above authorizes the concrete spelling slice in Section 17.2.
 
 ## 2. Technology decision
 
@@ -773,7 +775,7 @@ Complete caching, home-screen guidance, interruption recovery, local-save resili
 
 **Gate:** The final test matrix below passes where claimed. Record missing physical device tests or audio gaps honestly. Do not label the release offline-ready while selected sounds depend on an unavailable service.
 
-## 17. Future sentence and spelling modules
+## 17. Sentence and spelling modules
 
 ### 17.1 Sentence missions
 
@@ -783,11 +785,13 @@ A future docking screen can show `The kids see a black rug.` only after `the`, `
 
 Do not use device speech recognition to claim the child read a sentence correctly. Reading aloud can be practiced with an adult; automated oral grading is a separate future project.
 
-### 17.2 Spelling missions
+### 17.2 Spelling missions: current keyboard slice
 
-Speak the target while hiding its spelling. First offer supported segment/chunk selection, then letter-by-letter collection. For `ship`, letter spelling has four letters, whereas a reviewed phoneme activity treats `sh` as a sound-spelling unit; do not label four letter tiles as four phonemes.
+Speak the target while hiding its spelling. The current slice uses keyboard entry, with a correct prefix echoed as letters are typed. Start with the existing active word list and approved whole-word audio; no separate spelling list, synthesized letter names or phoneme assets are required. A one-word list can support independent spelling even though recognition with that list is teaching-only. For `ship`, spelling has four letters; do not label four letter slots as four phonemes.
 
-Each correct segment charges a beam against a robot/obstacle. Undo and replay stay available. Showing the whole target changes the activity into modeled/copy practice and must set assistance. Keep spelling history separate from recognition history. A printed `SPELL: SHIP` is a teaching scaffold, not independent spelling assessment.
+Use a whole-word budget of word length × 6 seconds; punctuation gets the same generous allowance and must be typed when present. Wrong letters play a soft error tone respecting Effects volume, do not advance the prefix and cost no shields. Backspace removes the last accepted character. Replay alone never reveals the word or changes assistance; Help shows the full word and records modeled/copy completion when the player types it. Timed-out attempts offer a fresh timed retry with retained letters and supported evidence. Saving and prompt audio must finish before input resumes. One complete word grants one idempotent Adventure Star, shield restoration and a power charge, followed by the normal post-answer battle. Partial letters and expired time cannot award stars or consume another question slot.
+
+Keep spelling history separate from recognition history, even though both reference the same word ID. Save correct prefixes, wrong-letter and timeout counts with spelling decisions and expose them in parent subject/session reports. Never advance recognition readiness from spelling. While typing, R and WASD are letters and Shift can make capitals; Replay uses its button or Alt+R, Escape pauses, and combat restores ordinary flight controls. Reject bulk paste/drop and held-key repeats. First introduce later falling-letter or segment/chunk mechanics only after this keyboard slice is playable; those mechanics are not part of the current request.
 
 ### 17.3 Other later extensions
 

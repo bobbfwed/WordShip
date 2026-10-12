@@ -98,8 +98,9 @@ function validateRecords(raw: Obj): Omit<SaveSnapshot, 'audio'> & { audio: Obj[]
   if (profile.subjects !== undefined) {
     const settings = object(profile.subjects); shape(settings, 'enabled weights mathMax addition subtraction mathVisuals');
     if (settings.mathVisuals !== undefined) bool(settings.mathVisuals);
-    shape(object(settings.enabled), 'words phonics math'); shape(object(settings.weights), 'words phonics math');
+    shape(object(settings.enabled), 'words phonics math spelling'); shape(object(settings.weights), 'words phonics math spelling');
     for (const subject of subjects) {
+      if (subject === 'spelling' && settings.enabled[subject] === undefined && settings.weights[subject] === undefined) continue;
       bool(settings.enabled[subject]); const weight = settings.weights[subject];
       if (typeof weight !== 'number' || !Number.isFinite(weight) || weight < 0 || weight > 100) fail();
     }
@@ -121,7 +122,7 @@ function validateRecords(raw: Obj): Omit<SaveSnapshot, 'audio'> & { audio: Obj[]
   for (const session of sessions) {
     shape(session, 'id profileId playSessionId seed plannedSubjects activeDurationMs plannedDurationMs plannedQuestionCount plannedComposition startedAt endedAt endReason completedPromptCount');
     if (session.playSessionId !== undefined) id(session.playSessionId);
-    if (session.profileId !== profile.id || !list(session.plannedSubjects, 3).length
+    if (session.profileId !== profile.id || !list(session.plannedSubjects, subjects.length).length
       || session.plannedSubjects.some((subject: string) => !subjects.includes(subject as any))
       || new Set(session.plannedSubjects).size !== session.plannedSubjects.length) fail();
     number(session.seed, 0xffffffff); duration(session.activeDurationMs); number(session.completedPromptCount);
@@ -139,15 +140,25 @@ function validateRecords(raw: Obj): Omit<SaveSnapshot, 'audio'> & { audio: Obj[]
   const sessionIds = new Set(sessions.map(session => session.id));
   const events = list(raw.events).map(object); unique(events, 'eventId'); const decisions = new Set();
   for (const event of events) {
-    shape(event, 'eventId profileId deviceId sessionId promptId contentId subject phase attemptIndex choice firstChoice priorHelp replayCount inputMode outcome timestamp activeMs');
+    shape(event, 'eventId profileId deviceId sessionId promptId contentId subject phase attemptIndex choice firstChoice priorHelp replayCount inputMode outcome timestamp activeMs spelling');
     id(event.deviceId); id(event.promptId); text(event.phase, 30); stamp(event.timestamp); duration(event.activeMs);
     number(event.attemptIndex); number(event.replayCount); bool(event.firstChoice); bool(event.priorHelp);
-    const contentValid = event.subject === 'words' ? wordIds.has(event.contentId) : event.subject === 'phonics' ? soundIds.has(event.contentId) : event.subject === 'math' && factIds.has(event.contentId);
+    const contentValid = event.subject === 'words' || event.subject === 'spelling' ? wordIds.has(event.contentId) : event.subject === 'phonics' ? soundIds.has(event.contentId) : event.subject === 'math' && factIds.has(event.contentId);
     if (!contentValid || event.profileId !== profile.id || !sessionIds.has(event.sessionId)) fail('Broken practice reference in backup.');
     if (event.choice !== null) text(event.choice, 12);
     if (!['keyboard', 'touch', 'precision', 'system'].includes(event.inputMode)
-      || !['independent_correct', 'independent_incorrect', 'assisted_correct', 'assisted_incorrect', 'modeled_completion', 'user_skipped', 'mission_end_unanswered', 'interrupted'].includes(event.outcome)) fail();
+      || !['independent_correct', 'independent_incorrect', 'assisted_correct', 'assisted_incorrect', 'modeled_completion', 'user_skipped', 'mission_end_unanswered', 'interrupted', 'timed_out'].includes(event.outcome)) fail();
     if (event.outcome.startsWith('independent_') && (!event.firstChoice || event.priorHelp || event.attemptIndex !== 0)) fail('Independent evidence cannot contain assistance or retries.');
+    if (event.subject === 'spelling') {
+      const spelling = object(event.spelling), word = words.find(word => word.id === event.contentId)!;
+      shape(spelling, 'correctPrefix mistakes timeouts timeLimitMs'); text(spelling.correctPrefix, 12);
+      number(spelling.mistakes); number(spelling.timeouts); number(spelling.timeLimitMs, 360000);
+      if (!spelling.timeLimitMs || !word.normalizedText.startsWith(spelling.correctPrefix)) fail('Invalid spelling progress.');
+      if (['independent_correct', 'assisted_correct', 'modeled_completion'].includes(event.outcome)
+        && (spelling.correctPrefix !== word.normalizedText || event.choice !== word.normalizedText)) fail('An incomplete spelling cannot earn a star.');
+      if (event.outcome === 'independent_correct' && (spelling.mistakes || spelling.timeouts)) fail('Spelling retries cannot become independent evidence.');
+      if (event.outcome === 'timed_out' && (event.choice !== null || event.firstChoice || !spelling.timeouts)) fail('Invalid spelling timeout.');
+    } else if (event.spelling !== undefined || event.outcome === 'timed_out') fail('Spelling history must stay separate from recognition.');
     const key = JSON.stringify([event.sessionId, event.promptId, event.attemptIndex]);
     if (decisions.has(key)) fail('Duplicate practice decision in backup.'); decisions.add(key);
   }
@@ -219,7 +230,7 @@ export async function encodeBackup(snapshot: SaveSnapshot): Promise<Blob> {
   }
   const data = { ...snapshot, audio }; validateRecords(data);
   files['save.json'] = strToU8(JSON.stringify(data));
-  files['manifest.json'] = strToU8(JSON.stringify({ format: 'wordship-backup', version: 3, databaseVersion: 5,
+  files['manifest.json'] = strToU8(JSON.stringify({ format: 'wordship-backup', version: 4, databaseVersion: 5,
     exportedAt: new Date().toISOString(), saveHash: await sha256(files['save.json']), bundledAudio: recordings.map(clip => ({ id: clip.id, hash: clip.sha256 })) }));
   if (Object.values(files).reduce((sum, bytes) => sum + bytes.length, 0) > BACKUP_LIMIT) fail('Full backups must be under 100 MB.');
   // Store entries without compression: predictable memory use and no decompression bombs.
@@ -240,7 +251,7 @@ export async function decodeBackup(file: Blob): Promise<SaveSnapshot> {
   } }); } catch (error) { throw new Error(error instanceof Error ? error.message : 'Could not read the ZIP backup.'); }
   if (!files['manifest.json'] || !files['save.json'] || files['manifest.json'].length > JSON_LIMIT) fail('Backup manifest is missing or too large.');
   const manifest = object(json(files['manifest.json'])); shape(manifest, 'format version databaseVersion exportedAt saveHash bundledAudio');
-  if (manifest.format !== 'wordship-backup' || !(manifest.version === 1 && manifest.databaseVersion === 3 || manifest.version === 2 && manifest.databaseVersion === 4 || manifest.version === 3 && manifest.databaseVersion === 5)) fail('Unsupported full backup version.');
+  if (manifest.format !== 'wordship-backup' || !(manifest.version === 1 && manifest.databaseVersion === 3 || manifest.version === 2 && manifest.databaseVersion === 4 || [3, 4].includes(manifest.version) && manifest.databaseVersion === 5)) fail('Unsupported full backup version.');
   stamp(manifest.exportedAt);
   if (await sha256(files['save.json']) !== manifest.saveHash) fail('Backup data checksum failed.');
   for (const clip of list(manifest.bundledAudio, 100)) if (!recordings.some(known => known.id === clip.id && known.sha256 === clip.hash)) fail('This backup needs a different bundled audio pack.');

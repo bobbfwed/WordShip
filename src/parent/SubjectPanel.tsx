@@ -5,7 +5,7 @@ import { missionComposition, missionEstimate, questionSequence, selectedSubjects
 import { eligibleFirstChoice } from '../learning/review';
 import { recentConfusions } from '../learning/confusions';
 import type { AudioAsset, PracticeEvent } from '../learning/records';
-import type { IndexedDBProfileRepository, Profile } from '../storage/repository';
+import type { IndexedDBProfileRepository, Profile, Word } from '../storage/repository';
 
 export function SubjectSettingsPanel({ profile, onChange }: { profile: Profile; onChange: (profile: Profile) => void }) {
   const settings = subjectSettings(profile.subjects);
@@ -14,7 +14,7 @@ export function SubjectSettingsPanel({ profile, onChange }: { profile: Profile; 
   const move = (index: number, direction: number) => {
     const blocks = [...composition]; [blocks[index], blocks[index + direction]] = [blocks[index + direction], blocks[index]]; update(blocks);
   };
-  const count = questionSequence(composition, selectedSubjects('mixed', settings)).length;
+  const sequence = questionSequence(composition, selectedSubjects('mixed', settings)), count = sequence.length;
   return <section className="parent-panel"><h2>Mission subjects</h2>
     <p>Choose how many questions to play and their order. Retries stay on the same question. Save parent settings below.</p>
     {subjects.map(subject => <div className="subject-setting" key={subject}>
@@ -32,7 +32,8 @@ export function SubjectSettingsPanel({ profile, onChange }: { profile: Profile; 
     </li>)}</ol>
     <button className="button secondary" disabled={composition.length >= 20 || composition.reduce((sum, block) => sum + block.questions, 0) >= 100}
       onClick={() => update([...composition, { subject: 'words', questions: 1 }])}>Add question block</button>
-    <p>{count} enabled questions · {missionEstimate(count)}. Up to 100 questions in 20 blocks; disabled subjects are skipped.</p>
+    <p>{count} enabled questions · {missionEstimate(count, sequence.filter(subject => subject === 'spelling').length)}. Up to 100 questions in 20 blocks; disabled subjects are skipped.</p>
+    <p>Spelling uses the same active, approved words. Add a Spelling block anywhere in the mission order. Players type on the keyboard, with 6 seconds per letter after the prompt; Replay, Help and pauses stop that timer. A timeout keeps correct letters for another attempt.</p>
     <label className="field-label" htmlFor="math-range">Math range</label><select id="math-range" value={settings.mathMax}
       onChange={event => onChange({ ...profile, subjects: { ...settings, mathMax: Number(event.target.value) as 5 | 10 } })}><option value="10">0–10</option><option value="5">0–5</option></select>
     {(['addition', 'subtraction'] as const).map(operation => <label className="check-label" key={operation}><input type="checkbox" aria-label={`Enable ${operation}`} checked={settings[operation]}
@@ -42,16 +43,18 @@ export function SubjectSettingsPanel({ profile, onChange }: { profile: Profile; 
   </section>;
 }
 
-export function SubjectEvidence({ events, sounds }: { events: PracticeEvent[]; sounds: PhonicsItem[] }) {
-  return <section className="parent-panel"><h2>Practice by subject</h2><div className="evidence-table"><table><thead><tr><th>Subject</th><th>Independent first picks</th><th>With help</th><th>Teaching</th></tr></thead>
+export function SubjectEvidence({ events, sounds, words }: { events: PracticeEvent[]; sounds: PhonicsItem[]; words: Word[] }) {
+  return <section className="parent-panel"><h2>Practice by subject</h2><div className="evidence-table"><table><thead><tr><th>Subject</th><th>Independent first attempts</th><th>Guided completions</th><th>Teaching / copy</th></tr></thead>
     <tbody>{subjects.map(subject => { const rows = events.filter(event => event.subject === subject), first = rows.filter(eligibleFirstChoice);
       return <tr key={subject}><th>{subjectNames[subject]}</th><td>{first.filter(event => event.outcome === 'independent_correct').length} / {first.length}</td><td>{rows.filter(event => event.outcome === 'assisted_correct').length}</td><td>{rows.filter(event => event.outcome === 'modeled_completion').length}</td></tr>; })}</tbody></table></div>
-    <details><summary>Sound and math fact evidence</summary>{[...new Set(events.filter(event => event.subject !== 'words').map(event => event.contentId))].map(id => {
-      const rows = events.filter(event => event.contentId === id), first = rows.filter(eligibleFirstChoice), confusions = recentConfusions(rows);
+    <details><summary>Sound, math and spelling evidence</summary>{[...new Set(events.filter(event => event.subject !== 'words').map(event => JSON.stringify([event.subject, event.contentId])))].map(key => {
+      const [subject, id] = JSON.parse(key) as [string, string];
+      const rows = events.filter(event => event.subject === subject && event.contentId === id), first = rows.filter(eligibleFirstChoice), confusions = recentConfusions(rows);
       const parts = id.split(':');
-      const label = sounds.find(sound => sound.id === id)?.parentLabel ?? `${parts[2]} ${parts[1] === 'addition' ? '+' : '−'} ${parts[3]}`;
-      return <p key={id}><strong>{label}</strong>: first picks {first.filter(event => event.outcome === 'independent_correct').length} / {first.length}; helped {rows.filter(event => event.outcome === 'assisted_correct').length}; teaching {rows.filter(event => event.outcome === 'modeled_completion').length}. Recent first-pick confusions: {confusions.map(item => `${item.choice} (${item.count})`).join(', ') || 'none'}.</p>;
-    })}</details><p className="fine-print">Recognition, sound matching and individual ordered math facts keep separate histories. Help, teaching and retries never become independent evidence.</p>
+      const label = subject === 'spelling' ? `Spelling: ${words.find(word => word.id === id)?.displayText ?? 'archived word'}`
+        : sounds.find(sound => sound.id === id)?.parentLabel ?? `${parts[2]} ${parts[1] === 'addition' ? '+' : '−'} ${parts[3]}`;
+      return <p key={key}><strong>{label}</strong>: first attempts {first.filter(event => event.outcome === 'independent_correct').length} / {first.length}; helped {rows.filter(event => event.outcome === 'assisted_correct').length}; teaching {rows.filter(event => event.outcome === 'modeled_completion').length}.{subject === 'spelling' ? ` Wrong letters: ${rows.filter(event => event.outcome.endsWith('incorrect')).length}; timeouts: ${rows.filter(event => event.outcome === 'timed_out').length}.` : ` Recent first-pick confusions: ${confusions.map(item => `${item.choice} (${item.count})`).join(', ') || 'none'}.`}</p>;
+    })}</details><p className="fine-print">Recognition, sound matching, spelling and individual ordered math facts keep separate histories. Help, teaching and retries never become independent evidence.</p>
   </section>;
 }
 

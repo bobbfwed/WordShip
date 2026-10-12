@@ -179,6 +179,20 @@ summary { cursor: pointer; min-height: 44px; line-height: 1.8; }
 .mission-controls { width: min(100%, 620px); margin: auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 10px; }
 .mission-controls .button { padding: 10px 6px; min-height: 48px; font-size: 14px; }
 .support-note { position: absolute; pointer-events: none; bottom: 76px; left: 0; width: 100%; text-align: center; color: #d4e3f5; font-size: 14px; }
+.spelling-panel { position: absolute; z-index: 3; top: 12px; left: 50%; transform: translateX(-50%); width: min(calc(100% - 28px), 510px); max-height: calc(100% - 24px); overflow-y: auto; padding: 22px; border: 1px solid #76dce2; border-radius: 18px; background: #101e35f5; box-shadow: 0 12px 38px #0007; }
+.spelling-status { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
+.spelling-status strong { font-size: 22px; }
+.spelling-status > span { color: #facb70; font-size: 24px; font-variant-numeric: tabular-nums; }
+.spelling-budget { color: #aec4dc; font-size: 13px; margin: 8px 0 16px; }
+.spelling-letters { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 18px; }
+.spelling-letters span { display: grid; place-items: center; width: 30px; height: 42px; border: 1px solid #657d9e; border-bottom-width: 3px; border-radius: 6px; font-size: 26px; color: #7990ac; }
+.spelling-letters span.filled { border-color: #7ce8dc; color: #c4fff5; background: #173b44; }
+.spelling-panel input { font-size: 28px; font-weight: 600; letter-spacing: 2px; min-height: 52px; }
+.spelling-panel input[readonly] { opacity: .75; }
+.spelling-feedback, .spelling-error { font-size: 15px; min-height: 38px; line-height: 1.5; margin: 12px 0; }
+.spelling-feedback { color: #c4fff5; }
+.spelling-error { color: #ffcfb5; }
+.spelling-panel .fine-print { margin-bottom: 0; }
 .rescue-label { position: absolute; top: 55%; width: 100%; color: #facb70; text-align: center; font-size: 14px; pointer-events: none; }
 @media (max-width: 600px) { .word-fields { grid-template-columns: 1fr; } .parent-heading { flex-wrap: wrap; } .mission-hud { gap: 8px; } }
 

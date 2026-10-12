@@ -7,6 +7,8 @@ import { PageSpeech, type PageSpeechHandle, type SpeechPage } from '../audio/Pag
 import type { Loadout } from '../learning/progression';
 import { subjectNames } from '../learning/subjects';
 import { MathCounters } from './MathCounters';
+import { SpellingPanel } from './SpellingPanel';
+import { spellingCharacter } from '../learning/spelling';
 
 export type MissionRun = { mission: WordMission; audio: WordAudio; release: () => void; profile: Profile; loadout: Loadout };
 
@@ -65,6 +67,15 @@ export function MissionView({ run, profile, voices, onToggleSpeech, onFinished }
     const key = (event: KeyboardEvent) => {
       if (!rootElement.contains(document.activeElement)) return;
       if (event.key === 'Escape') { event.preventDefault(); userPause.current = !userPause.current; run.mission.pause('user', userPause.current); }
+      const current = run.mission.snapshot();
+      if (current.subject === 'spelling' && current.phase !== 'burst') {
+        if (event.altKey && event.key.toLowerCase() === 'r' && !event.repeat) { event.preventDefault(); run.mission.replay(); }
+        else if (document.activeElement === element && !event.altKey && !event.ctrlKey && !event.metaKey && !event.isComposing
+          && (event.key === 'Backspace' || spellingCharacter(event.key))) {
+          event.preventDefault(); if (!event.repeat) void run.mission.typeSpelling(event.key);
+        }
+        return; // R, Shift and WASD are typing keys during spelling, not flight shortcuts.
+      }
       if (event.key.toLowerCase() === 'r' && !event.repeat) { event.preventDefault(); element.focus(); run.mission.replay(); }
       if (event.key === 'Shift' && !event.repeat) { element.focus(); run.mission.power(); }
       if (document.activeElement === element && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'w', 'a', 's', 'd'].includes(event.key)) event.preventDefault();
@@ -116,25 +127,35 @@ export function MissionView({ run, profile, voices, onToggleSpeech, onFinished }
     };
   }, [run]);
 
+  useEffect(() => {
+    if (state.subject === 'spelling' && state.phase === 'burst') surface.current?.focus({ preventScroll: true });
+  }, [state.subject, state.phase]);
+
   const choices = ['choice', 'assist'].includes(state.phase);
   const blocked = state.paused && !run.mission.pageSpeechOnlyPause;
+  const onlySubject = run.mission.session.plannedSubjects.length === 1 ? run.mission.session.plannedSubjects[0] : undefined;
+  const title = onlySubject === 'words' ? 'Word mission' : onlySubject === 'spelling' ? 'Spelling mission' : 'Mission';
   const banner = state.phase === 'loading' ? 'Preparing your ship…'
-    : state.phase === 'feedback' ? `Collected ${state.target?.displayText}!`
+    : state.phase === 'feedback' ? `${state.subject === 'spelling' ? 'Spelled' : 'Collected'} ${state.target?.displayText}!`
     : state.phase === 'burst' ? 'Boost ready. Clear the drones!'
     : state.phase === 'rescue' ? 'Rescue drone on the way. You’re safe.'
     : ['landing', 'ended'].includes(state.phase) ? 'Heading home…'
     : state.subject === 'math' ? state.instruction
     : state.revealed ? `Let’s learn: ${state.target?.displayText ?? ''}`
+    : state.subject === 'spelling' ? state.instruction
     : state.attempt > 0 ? 'Let’s try that one again.' : state.instruction;
 
   return <div className="mission-shell" ref={root} data-testid="word-mission" data-phase={state.phase} data-subject={state.subject}>
     <header className="mission-hud"><span aria-label={`${state.shields} shields`} className="shields">{'◆'.repeat(state.shields)}{'◇'.repeat(3 - state.shields)}</span><span className="mission-time" aria-label={`${state.completedQuestions} of ${state.totalQuestions} questions completed`}>{state.completedQuestions}/{state.totalQuestions}</span><span ref={starCounter} className="mission-stars" aria-live="polite" aria-label={`${displayStars} Adventure Stars this mission`}>✦ {displayStars}</span><button className="button secondary" onClick={() => { userPause.current = !blocked; run.mission.pause('user', userPause.current); if (!userPause.current) surface.current?.focus(); }}>{blocked ? 'Resume' : 'Pause'}</button></header>
     {starFlight && <span key={starFlight.count} className={`collected-star ${starFlight.reduced ? 'calm-star' : ''}`} aria-hidden="true" data-speech-ignore data-testid="collected-star"
       style={{ left: starFlight.startX, top: starFlight.startY, '--star-dx': `${starFlight.endX - starFlight.startX}px`, '--star-dy': `${starFlight.endY - starFlight.startY}px` } as CSSProperties}>✦</span>}
-    <PageSpeech ref={reader} page="mission" title={run.mission.session.plannedSubjects.length === 1 && run.mission.session.plannedSubjects[0] === 'words' ? 'Word mission' : 'Mission'} profile={profile} voices={voices} onToggle={onToggleSpeech} mission={run.mission} />
+    <PageSpeech ref={reader} page="mission" title={title} profile={profile} voices={voices} onToggle={onToggleSpeech} mission={run.mission} />
     <div className="mission-banner" aria-live="polite"><span aria-hidden="true">{state.speaking ? '♫' : '✦'}</span><strong>{banner}</strong><small className="subject-badge">{subjectNames[state.subject]}{state.modeled ? ' · Teaching practice' : ''}{state.effect ? ` · ${state.effect === 'shield' ? 'Shield bubble' : state.effect === 'slow' ? 'Slow field' : 'Pickup magnet'} active` : ''}</small></div>
     <main className="mission-field">
-      <div className="mission-canvas" ref={surface} tabIndex={0} role="group" aria-label="Fly your ship with WASD, arrow keys, or relative drag." data-testid="mission-flight" />
+      <div className="mission-canvas" ref={surface} tabIndex={0} role="group" aria-label={state.subject === 'spelling' && state.phase !== 'burst'
+        ? 'Your ship waits while you type the word. Use the spelling input.' : 'Fly your ship with WASD, arrow keys, or relative drag.'} data-testid="mission-flight" />
+      {state.subject === 'spelling' && state.spelling && !['burst', 'rescue', 'landing', 'ended'].includes(state.phase)
+        && <SpellingPanel mission={run.mission} state={state} blocked={blocked} />}
       {choices && !layoutError && state.options.map(word => <button key={`${state.promptId}:${state.attempt}:${word.id}`} type="button"
         className={`answer-pod ${state.revealed && word.id === state.target?.id ? 'modeled-pod' : ''}`}
         data-pod-id={word.id} data-choice-count={state.options.length} data-testid="answer-pod" data-speech-ignore tabIndex={run.profile.precision ? 0 : -1}
@@ -152,6 +173,6 @@ export function MissionView({ run, profile, voices, onToggleSpeech, onFinished }
       </div>}
     </main>
     <footer className="mission-controls"><button className="button secondary" disabled={!['announce', 'choice', 'assist', 'feedback'].includes(state.phase) || blocked} onClick={() => { surface.current?.focus(); run.mission.replay(); }}>Replay</button><button className="button secondary" disabled={!choices || blocked} onClick={() => { surface.current?.focus(); run.mission.help(); }}>Help</button><button className="button primary" disabled={state.power < 3 || blocked} onClick={() => { surface.current?.focus(); run.mission.power(); }}>{state.queuedPower ? 'Power queued' : `Power ${state.power}/3`}</button><button className="button secondary" onClick={() => void run.mission.end()}>Finish now</button></footer>
-    {state.supportOffered && choices && !state.revealed && <p className="support-note">Take your time. Replay or Help is here.</p>}
+    {state.supportOffered && choices && !state.revealed && state.subject !== 'spelling' && <p className="support-note">Take your time. Replay or Help is here.</p>}
   </div>;
 }

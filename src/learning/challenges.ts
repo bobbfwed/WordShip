@@ -8,7 +8,8 @@ export type PhonicsItem = { id: string; profileId?: string; soundId: string; par
   enabled: boolean; audioRef: string | null; approved: boolean };
 export type MathTarget = AnswerOption & { subject: 'math'; fact: MathFact };
 export type SoundTarget = AnswerOption & { subject: 'phonics'; sound: PhonicsItem };
-export type MissionTarget = Word | MathTarget | SoundTarget;
+export type SpellingTarget = Word & { subject: 'spelling' };
+export type MissionTarget = Word | MathTarget | SoundTarget | SpellingTarget;
 export function mathFacts(max: 5 | 10, operation: MathFact['operation']): MathFact[] {
   const facts: MathFact[] = [];
   for (let a = 0; a <= max; a++) for (let b = 0; b <= max; b++) {

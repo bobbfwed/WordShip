@@ -77,7 +77,7 @@ export class WordScene extends Phaser.Scene {
     this.surface.addEventListener('blur', releaseInput);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.surface.removeEventListener('blur', releaseInput));
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-      if (this.mission.inputEnabled) { this.captureArmed = true; this.drag = { x: pointer.x, y: pointer.y }; this.inputMode = pointer.wasTouch ? 'touch' : 'keyboard'; }
+      if (this.mission.inputEnabled && (this.state.subject !== 'spelling' || this.state.phase === 'burst')) { this.captureArmed = true; this.drag = { x: pointer.x, y: pointer.y }; this.inputMode = pointer.wasTouch ? 'touch' : 'keyboard'; }
     });
     this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
       if (!this.drag || !pointer.isDown || !this.mission.inputEnabled) return;
@@ -90,7 +90,7 @@ export class WordScene extends Phaser.Scene {
       if (state.shields < this.state.shields) { this.explode(this.ship.x, this.ship.y, 0xf2c16d, 8); this.audio.effect('hit'); this.ship.y = Math.min(1170, this.ship.y + 30); }
       if (state.phase === 'rescue' && this.state.phase !== 'rescue') { this.ship.setPosition(360, 1100); this.enemies.forEach(enemy => { enemy.active = false; enemy.image.setVisible(false); }); }
       this.state = state;
-      if (!this.mission.inputEnabled) { this.drag = undefined; this.dwell.reset(); Object.values(this.keys ?? {}).forEach(key => key.reset()); }
+      if (!this.mission.inputEnabled || state.subject === 'spelling' && state.phase !== 'burst') { this.drag = undefined; this.dwell.reset(); Object.values(this.keys ?? {}).forEach(key => key.reset()); }
     });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, unsubscribe);
     this.surface.dataset.ready = 'true';
@@ -165,7 +165,7 @@ export class WordScene extends Phaser.Scene {
     const tooWide = state.options.length !== 4
       && state.options.some(word => this.measurement.measureText(word.displayText).width > rect.width * .85 - 28);
     const positions = podLayout(state.options.length, column, state.subject === 'math' && state.mathVisuals);
-    const layoutMessage = rect.height < 430 || tooWide ? 'Turn your device upright or make this window taller. Your mission will wait.' : '';
+    const layoutMessage = rect.height < (state.subject === 'spelling' && state.phase !== 'burst' ? 180 : 430) || tooWide ? 'Turn your device upright or make this window taller. Your mission will wait.' : '';
     if (layoutMessage !== this.layoutMessage) {
       this.layoutMessage = layoutMessage; this.mission.pause('layout', Boolean(layoutMessage)); this.onLayout(layoutMessage);
     }
@@ -188,7 +188,7 @@ export class WordScene extends Phaser.Scene {
       this.audio.effect('burst');
     }
 
-    if (input) {
+    if (input && (state.subject !== 'spelling' || state.phase === 'burst')) {
       const destination = this.pods.find(pod => pod.id === this.command);
       if (destination) {
         const dx = destination.x - this.ship.x, dy = destination.y - this.ship.y;
