@@ -1,6 +1,6 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
-import type { AudioAsset, Inventory, PlayLog, PracticeEvent, RewardGrant, Session } from '../learning/records';
-import { equipment, legacyCosmetics, legacyOwnedParts, progressionVersion, validateLoadout, type LoadoutSlot } from '../learning/progression';
+import type { AudioAsset, Inventory, PlayLog, PracticeEvent, RewardGrant, SalvageAward, Session } from '../learning/records';
+import { equipment, isCosmeticSlot, normalizeInventory, progressionVersion, validateLoadout, type LoadoutSlot } from '../learning/progression';
 import { parseWords } from '../learning/words';
 import { localDate } from '../learning/dates';
 import type { Profile, Word } from './repository';
@@ -13,7 +13,7 @@ import { validateAvatar } from '../profiles/avatars';
 export const JSON_LIMIT = 5 * 1024 * 1024, BACKUP_LIMIT = 100 * 1024 * 1024, AUDIO_LIMIT = 5 * 1024 * 1024;
 export const audioTypes = ['audio/wav', 'audio/x-wav', 'audio/mpeg', 'audio/mp4', 'audio/ogg', 'audio/webm'];
 export type SaveSnapshot = { profile: Profile; words: Word[]; events: PracticeEvent[]; grants: RewardGrant[];
-  sessions: Session[]; playLogs?: PlayLog[]; inventory: Inventory; audio: AudioAsset[]; phonics: PhonicsItem[] };
+  sessions: Session[]; playLogs?: PlayLog[]; salvageAwards?: SalvageAward[]; inventory: Inventory; audio: AudioAsset[]; phonics: PhonicsItem[] };
 export type WordPack = { format: 'wordship-words'; version: 1; exportedAt: string; words: Word[] };
 type Obj = Record<string, any>;
 const fail = (message = 'The backup contains invalid or unsupported data.'): never => { throw new Error(message); };
@@ -80,7 +80,7 @@ export async function decodeWords(file: Blob, timezone: string): Promise<WordPac
 }
 
 function validateRecords(raw: Obj): Omit<SaveSnapshot, 'audio'> & { audio: Obj[] } {
-  shape(raw, 'profile words events grants sessions playLogs inventory audio phonics');
+  shape(raw, 'profile words events grants sessions playLogs salvageAwards inventory audio phonics');
   const profile = object(raw.profile);
   shape(profile, 'id nickname avatar createdAt timezone voiceURI remoteVoiceConsent sampleReviewed voiceReviewed cuesReviewed deviceId precision reducedEffects narrationVolume effectsVolume musicVolume missionMinutes missionComposition pageSpeech subjects subjectMode');
   if (profile.avatar !== undefined) profile.avatar = validateAvatar(profile.avatar);
@@ -120,6 +120,7 @@ function validateRecords(raw: Obj): Omit<SaveSnapshot, 'audio'> & { audio: Obj[]
   unique(sessions, 'id');
   for (const session of sessions) {
     shape(session, 'id profileId playSessionId seed plannedSubjects activeDurationMs plannedDurationMs plannedQuestionCount plannedComposition startedAt endedAt endReason completedPromptCount');
+    if (session.playSessionId !== undefined) id(session.playSessionId);
     if (session.profileId !== profile.id || !list(session.plannedSubjects, 3).length
       || session.plannedSubjects.some((subject: string) => !subjects.includes(subject as any))
       || new Set(session.plannedSubjects).size !== session.plannedSubjects.length) fail();
@@ -157,7 +158,8 @@ function validateRecords(raw: Obj): Omit<SaveSnapshot, 'audio'> & { audio: Obj[]
     shape(grant, 'grantKey profileId sessionId promptId stars createdAt'); stamp(grant.createdAt);
     if (grant.profileId !== profile.id || grant.stars !== 1 || grant.grantKey !== JSON.stringify([profile.id, grant.sessionId, grant.promptId]) || !completed.has(grant.grantKey)) fail('Invalid reward ledger in backup.');
   }
-  const inventory = object(raw.inventory); shape(inventory, 'profileId lifetimeStars salvage loadout progressionVersion ownedParts ownedCosmetics'); number(inventory.lifetimeStars);
+  const inventory = object(raw.inventory); shape(inventory, 'profileId lifetimeStars starAdjustment salvage loadout progressionVersion ownedParts ownedCosmetics'); number(inventory.lifetimeStars);
+  if (inventory.starAdjustment !== undefined && (!Number.isSafeInteger(inventory.starAdjustment) || inventory.lifetimeStars !== grants.length + inventory.starAdjustment)) fail('Invalid reward ledger balance in backup.');
   if (inventory.salvage !== undefined) number(inventory.salvage);
   if (inventory.progressionVersion !== undefined) { number(inventory.progressionVersion); if (inventory.progressionVersion > progressionVersion) fail('Unsupported ship progression version.'); }
   if (inventory.ownedParts !== undefined) {
@@ -166,19 +168,26 @@ function validateRecords(raw: Obj): Omit<SaveSnapshot, 'audio'> & { audio: Obj[]
   }
   if (inventory.ownedCosmetics !== undefined) {
     const parts = list(inventory.ownedCosmetics, 64), seen = new Set<string>();
-    for (const part of parts) { text(part, 40); if (seen.has(part) || !['hull:comet', 'hull:titan', 'wings:swept', 'trail:gold', 'trail:flare', 'paint:sunrise', 'decal:star'].includes(part)) fail('Invalid cosmetic ownership in backup.'); seen.add(part); }
+    const known = new Set((Object.keys(equipment) as LoadoutSlot[]).filter(isCosmeticSlot).flatMap(slot => equipment[slot].map(item => `${slot}:${item.id}`)));
+    for (const part of parts) { text(part, 40); if (seen.has(part) || !known.has(part)) fail('Invalid cosmetic ownership in backup.'); seen.add(part); }
   }
   if (inventory.progressionVersion === progressionVersion && (inventory.ownedParts === undefined || inventory.ownedCosmetics === undefined)) fail('Missing ship ownership in backup.');
   if (inventory.profileId !== profile.id) fail('Inventory does not match the backed-up profile.');
+  const migratedInventory = normalizeInventory(inventory as Inventory);
   if (inventory.loadout !== undefined) { const outfit = object(inventory.loadout); shape(outfit, 'hull wings trail paint weapon decal map power');
-    validateLoadout(outfit as any, inventory.lifetimeStars, [...(inventory.ownedParts as string[] | undefined ?? []), ...(inventory.progressionVersion === progressionVersion ? [] : legacyOwnedParts(inventory.lifetimeStars))],
-      inventory.salvage ?? 0, inventory.ownedCosmetics as string[] | undefined ?? legacyCosmetics(inventory.lifetimeStars)); }
+    validateLoadout(outfit as any, migratedInventory.lifetimeStars, migratedInventory.ownedParts, migratedInventory.salvage, migratedInventory.ownedCosmetics); }
   const playLogs = list(raw.playLogs ?? [], 10000).map(object); unique(playLogs, 'id');
   for (const log of playLogs) {
-    shape(log, 'id profileId startedAt updatedAt endedAt menuDurationMs missionDurationMs salvageDurationMs missionCount');
+    shape(log, 'id profileId playSessionId startedAt updatedAt endedAt menuDurationMs missionDurationMs salvageDurationMs missionCount');
+    if (log.playSessionId !== undefined) id(log.playSessionId);
     if (log.profileId !== profile.id) fail(); stamp(log.startedAt); stamp(log.updatedAt); if (log.endedAt !== null) stamp(log.endedAt);
     duration(log.menuDurationMs); duration(log.missionDurationMs); if (log.salvageDurationMs === undefined) log.salvageDurationMs = 0;
     duration(log.salvageDurationMs); number(log.missionCount, 10000);
+  }
+  const salvageAwards = list(raw.salvageAwards ?? []).map(object); unique(salvageAwards, 'id');
+  for (const award of salvageAwards) {
+    shape(award, 'id profileId createdAt amount');
+    if (award.profileId !== profile.id || award.amount !== 1) fail('Invalid Salvage ledger.'); stamp(award.createdAt);
   }
   const audio = list(raw.audio, 2000).map(object); unique(audio, 'id');
   for (const asset of audio) {
@@ -197,7 +206,7 @@ function validateRecords(raw: Obj): Omit<SaveSnapshot, 'audio'> & { audio: Obj[]
     const asset = audio.find(asset => asset.id === sound.audioRef && asset.wordId === sound.id);
     if (!asset || sound.approved && !asset.approved) fail('Missing or unapproved phonics recording.');
   }
-  return { profile, words, events, grants, sessions, playLogs, inventory, audio, phonics } as any;
+  return { profile, words, events, grants, sessions, playLogs, salvageAwards, inventory: migratedInventory, audio, phonics } as any;
 }
 
 export async function encodeBackup(snapshot: SaveSnapshot): Promise<Blob> {

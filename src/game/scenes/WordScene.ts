@@ -203,6 +203,7 @@ export class WordScene extends Phaser.Scene {
     }
 
     let overlap: string | null = null;
+    const labels = [...this.surface.parentElement!.querySelectorAll<HTMLElement>('[data-pod-id]')];
     const accepting = input && this.captureArmed && ['choice', 'assist'].includes(state.phase);
     for (let i = 0; i < this.pods.length; i++) {
       const pod = this.pods[i];
@@ -210,14 +211,17 @@ export class WordScene extends Phaser.Scene {
       pod.targetY = positions[i].targetY;
       if (state.phase === 'assist') pod.y = pod.targetY;
       else if (state.phase === 'choice') pod.y = Math.min(pod.targetY, pod.y + worldDt * (state.supportOffered ? 65 : 110));
-      // A precision command collects its chosen pod, including when leaving a previous choice.
-      if (accepting && (!this.command || this.command === pod.id)
-        && Math.abs(this.ship.x - pod.x) < 90 && Math.abs(this.ship.y - pod.y) < 55) overlap = pod.id;
-      const label = this.surface.parentElement!.querySelector<HTMLElement>(`[data-pod-id="${pod.id}"]`);
+      const label = labels.find(label => label.dataset.podId === pod.id);
       if (label) {
         label.style.left = `${rect.left - frame.left + pod.x / 720 * rect.width}px`;
         label.style.top = `${rect.top - frame.top + pod.y / 1280 * rect.height}px`;
-        label.style.width = `${rect.width * (column ? .85 : .42)}px`;
+        label.style.width = 'max-content';
+        label.style.maxWidth = `${rect.width * (state.options.length === 4 ? .25 : column ? .85 : .42) - 8}px`;
+        const box = label.getBoundingClientRect();
+        // Capture follows the visible container, including wrapped labels. Adjacent lanes stay separate.
+        if (accepting && (!this.command || this.command === pod.id)
+          && Math.abs(this.ship.x - pod.x) < box.width / rect.width * 360
+          && Math.abs(this.ship.y - pod.y) < box.height / rect.height * 640) overlap = pod.id;
         label.style.setProperty('--dwell', `${overlap === pod.id ? this.dwell.progress * 100 : 0}%`);
         label.dataset.capturing = String(overlap === pod.id);
       }

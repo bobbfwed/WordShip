@@ -9,7 +9,8 @@ export function ProfileImagePicker({ profile, repository, disabled, onRefresh, o
 }) {
   const [draft, setDraft] = useState<ProfileAvatar>(() => profile.avatar ?? defaultAvatar(profile.id));
   const [busy, setBusy] = useState(false), [status, setStatus] = useState(''), [error, setError] = useState('');
-  useEffect(() => { setDraft(profile.avatar ?? defaultAvatar(profile.id)); setError(''); }, [profile.id, profile.avatar]);
+  const savedImage = JSON.stringify(profile.avatar ?? defaultAvatar(profile.id));
+  useEffect(() => { setDraft(profile.avatar ?? defaultAvatar(profile.id)); setError(''); }, [profile.id, savedImage]);
   const badge = draft.kind === 'badge' ? draft : defaultAvatar(profile.id);
 
   function choose(patch: Partial<BadgeAvatar>) { setDraft({ ...badge, ...patch }); setError(''); setStatus('Preview ready. Save to use this image.'); }

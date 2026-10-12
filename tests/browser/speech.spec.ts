@@ -129,7 +129,7 @@ test('Replay slows speech without revealing the answer; Help and correction slow
   await expect(page.locator('.mission-banner')).not.toContainText(target);
   await expect(page.getByTestId('mission-flight')).toHaveAttribute('data-phase', 'choice');
   await page.getByTestId('answer-pod').filter({ hasText: new RegExp(`^${target}$`) }).click({ force: true });
-  await expect(page.getByLabel('1 Build Stars this mission')).toBeVisible({ timeout: 15000 });
+  await expect(page.getByLabel('1 Adventure Stars this mission')).toBeVisible({ timeout: 15000 });
   expect((await spoken(page)).find(entry => entry.text === target)?.rate).toBe(1);
   await expect(mission).toHaveAttribute('data-phase', 'choice', { timeout: 7000 });
   const second = (await spoken(page)).filter(entry => entry.text.startsWith('Find ')).at(-1)!;
@@ -144,7 +144,7 @@ test('Replay slows speech without revealing the answer; Help and correction slow
   await expect(page.locator('.modeled-pod')).toHaveText(nextTarget);
   await expect(page.getByTestId('mission-flight')).toHaveAttribute('data-phase', 'assist');
   await page.getByTestId('answer-pod').filter({ hasText: new RegExp(`^${nextTarget}$`) }).click({ force: true });
-  await expect(page.getByLabel('2 Build Stars this mission')).toBeVisible({ timeout: 15000 });
+  await expect(page.getByLabel('2 Adventure Stars this mission')).toBeVisible({ timeout: 15000 });
   await page.getByRole('button', { name: 'Finish now', exact: true }).click();
   const events = await page.evaluate(async () => {
     const db = await new Promise<IDBDatabase>(resolve => { const request = indexedDB.open('wordship'); request.onsuccess = () => resolve(request.result); });
@@ -181,7 +181,7 @@ test('global voice overrides reviewed recordings and page speech off leaves game
   await expect(mission).toHaveAttribute('data-phase', 'assist');
   await expect(page.getByTestId('mission-flight')).toHaveAttribute('data-phase', 'assist');
   await page.getByTestId('answer-pod').filter({ hasText: new RegExp(`^${target}$`) }).click({ force: true });
-  await expect(page.getByLabel('1 Build Stars this mission')).toBeVisible({ timeout: 15000 });
+  await expect(page.getByLabel('1 Adventure Stars this mission')).toBeVisible({ timeout: 15000 });
   await page.getByRole('button', { name: 'Finish now', exact: true }).click();
   await expect.poll(async () => (await spoken(page)).some(entry => entry.text === 'Nice collecting!')).toBe(true);
   expect((await spoken(page)).every(entry => entry.voice === 'local-b')).toBe(true);
@@ -204,7 +204,7 @@ test('hovered and focused precision pods stay silent and preserve independent ev
   await expect(page.locator('.mission-banner')).not.toContainText(target);
   await page.getByRole('button', { name: 'Page speech: On', exact: true }).click();
   await pod.click({ force: true });
-  await expect(page.getByLabel('1 Build Stars this mission')).toBeVisible({ timeout: 15000 });
+  await expect(page.getByLabel('1 Adventure Stars this mission')).toBeVisible({ timeout: 15000 });
   const events = await page.evaluate(async () => {
     const db = await new Promise<IDBDatabase>(resolve => { const request = indexedDB.open('wordship'); request.onsuccess = () => resolve(request.result); });
     const events = await new Promise<any[]>(resolve => { const request = db.transaction('events').objectStore('events').getAll(); request.onsuccess = () => resolve(request.result); });

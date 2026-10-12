@@ -27,7 +27,7 @@ async function seedProgress(page: Page) {
     const db = await new Promise<IDBDatabase>(resolve => { const r = indexedDB.open('wordship'); r.onsuccess = () => resolve(r.result); });
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction(['words', 'events', 'grants', 'sessions', 'inventory', 'audio'], 'readwrite');
-      const get = tx.objectStore('words').index('normalizedText').get('class');
+      const get = tx.objectStore('words').index('byProfileWord').get(['local-player', 'class']);
       get.onsuccess = () => {
         const word = get.result, now = new Date().toISOString();
         tx.objectStore('words').put({ ...word, audioRef: 'custom-class', audioStatus: 'approved_recording' });
@@ -65,7 +65,7 @@ test('word-list download previews conflicts and merges without replacing progres
   await expect(page.getByLabel('black introduced date')).toHaveValue('2026-01-01');
   await expect(page.getByLabel('black priority')).toHaveValue('focus');
   await page.getByRole('button', { name: 'Back to hangar', exact: true }).click();
-  await expect(page.getByRole('progressbar')).toHaveAttribute('value', '0');
+  await expect(page.getByRole('progressbar', { name: 'Progress toward Twin cannon' })).toHaveAttribute('value', '0');
 });
 
 test('full ZIP restores only after confirmation and retains uploaded bytes, rewards and loadout', async ({ page }, testInfo) => {
@@ -74,7 +74,7 @@ test('full ZIP restores only after confirmation and retains uploaded bytes, rewa
   await page.getByLabel('Block 1 questions').fill('1'); await page.getByRole('button', { name: 'Save parent settings' }).click();
   await expect(page.getByText('Parent settings saved.')).toBeVisible();
   await page.getByLabel('Preview full ZIP backup (under 100 MB)').setInputFiles({ name: 'save.zip', mimeType: 'application/zip', buffer: file.bytes });
-  await expect(page.getByText('Restore Backup pilot: 7 words · 5 practice events · 5 Build Stars · 1 uploaded recordings.')).toBeVisible();
+  await expect(page.getByText('Restore Backup pilot: 7 words · 5 practice events · 5 Adventure Stars · 0 Salvage · 1 uploaded recordings.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Replace save with previewed backup' })).toBeDisabled();
   await expect(page.getByLabel('Block 1 questions')).toHaveValue('1');
   await page.getByLabel('Replace the selected profile with this backup.').check();
@@ -93,8 +93,8 @@ test('full ZIP restores only after confirmation and retains uploaded bytes, rewa
   expect(Buffer.from(saved.bytes)).toEqual(readFileSync('public/assets/audio/words/class.wav'));
   await page.screenshot({ path: testInfo.outputPath('backup-controls.png'), fullPage: true });
   await page.getByRole('button', { name: 'Back to hangar', exact: true }).click(); await page.reload();
-  await page.locator('.ship-builder summary').click();
-  await expect(page.getByLabel('Paint', { exact: true })).toHaveValue('sunrise');
+  await page.getByRole('button', { name: 'Build your ship', exact: true }).click();
+  await expect(page.getByRole('button', { name: /^Sunrise paint,/ })).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('invalid archive fails before confirmation and does not change the current settings', async ({ page }) => {

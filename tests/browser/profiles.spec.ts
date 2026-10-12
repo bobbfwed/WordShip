@@ -2,6 +2,13 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { strFromU8, unzipSync } from 'fflate';
 
+async function readInventory(page: Page, profileId = 'local-player') {
+  return page.evaluate(async profileId => {
+    const db = await new Promise<IDBDatabase>(resolve => { const request = indexedDB.open('wordship'); request.onsuccess = () => resolve(request.result); });
+    const saved = await new Promise<any>(resolve => { const request = db.transaction('inventory').objectStore('inventory').get(profileId); request.onsuccess = () => resolve(request.result); }); db.close(); return saved;
+  }, profileId);
+}
+
 async function openParent(page: Page) {
   const button = page.getByRole('button', { name: /Parent area/ });
   await button.focus(); await page.keyboard.down('Space');
@@ -17,6 +24,8 @@ test('badge choices survive reload and each child keeps their own image', async 
   await page.getByRole('button', { name: 'Rocket badge', exact: true }).click();
   await page.getByRole('button', { name: 'Violet badge color', exact: true }).click();
   await page.getByLabel('Badge letter').selectOption('F');
+  await page.getByRole('button', { name: 'Save parent settings', exact: true }).click();
+  await expect(page.getByLabel('Badge letter')).toHaveValue('F');
   await page.getByRole('button', { name: 'Save profile image', exact: true }).click();
   await expect(page.getByText('Profile image saved on this device.', { exact: true })).toBeVisible();
   await page.locator('.profile-image-picker').screenshot({ path: testInfo.outputPath('badge-picker.png') });
@@ -71,4 +80,66 @@ test('PNG uploads validate, survive settings saves and restore from the full pro
   await page.locator('.profile-image-picker').screenshot({ path: testInfo.outputPath('uploaded-profile.png') });
   await page.getByRole('button', { name: 'Back to hangar', exact: true }).click(); await page.reload();
   await expect(page.locator('.pilot-identity img')).toHaveAttribute('src', dataUrl!);
+});
+
+test('parent counts, names and category resets remain scoped and history resets still export a valid backup', async ({ page }) => {
+  test.setTimeout(60000); await page.goto('/'); await expect(page.getByText('Local save loaded', { exact: true })).toBeVisible(); await openParent(page);
+  await page.getByLabel('Pilot name', { exact: true }).fill('First pilot'); await page.getByRole('button', { name: 'Save pilot name', exact: true }).click();
+  await expect(page.getByText('Pilot name saved.', { exact: true })).toBeVisible();
+  await page.getByLabel('Set Adventure Stars').fill('90'); await page.getByLabel('Set Salvage', { exact: true }).fill('30');
+  await page.getByRole('button', { name: 'Save collection counts', exact: true }).click(); await expect(page.getByText('Collection counts saved.', { exact: true })).toBeVisible();
+  await page.getByLabel('Set Adventure Stars').fill('0'); await page.getByLabel('Set Salvage', { exact: true }).fill('-1');
+  await page.getByRole('button', { name: 'Save collection counts', exact: true }).click(); await expect(page.getByText(/Collection counts must be whole/)).toBeVisible();
+  expect(await readInventory(page)).toMatchObject({ lifetimeStars: 90, salvage: 30 });
+  await page.getByLabel('Add a child profile').fill('Second pilot'); await page.getByRole('button', { name: 'Create profile', exact: true }).click();
+  await expect(page.getByLabel('Selected child')).not.toHaveValue('local-player');
+  await page.getByLabel('Set Adventure Stars').fill('40'); await page.getByLabel('Set Salvage', { exact: true }).fill('8');
+  await page.getByRole('button', { name: 'Save collection counts', exact: true }).click(); await expect(page.getByText('Collection counts saved.', { exact: true })).toBeVisible();
+  page.once('dialog', dialog => dialog.accept()); await page.getByRole('button', { name: 'Reset Adventure Stars', exact: true }).click();
+  await expect(page.getByLabel('Set Adventure Stars')).toHaveValue('0'); await expect(page.getByLabel('Set Salvage', { exact: true })).toHaveValue('8');
+  await page.getByLabel('Selected child').selectOption('local-player'); await expect(page.getByLabel('Set Adventure Stars')).toHaveValue('90');
+  await expect(page.getByLabel('Set Salvage', { exact: true })).toHaveValue('30');
+  page.once('dialog', dialog => dialog.accept()); await page.getByRole('button', { name: 'Reset learning history', exact: true }).click();
+  await expect(page.getByText('Practice history and session reports reset.', { exact: true })).toBeVisible();
+  const downloading = page.waitForEvent('download'); await page.getByRole('button', { name: 'Export full backup ZIP', exact: true }).click();
+  const downloaded = await downloading, save = JSON.parse(strFromU8(unzipSync(new Uint8Array(readFileSync((await downloaded.path())!)))['save.json']));
+  expect(save.grants).toEqual([]); expect(save.inventory).toMatchObject({ lifetimeStars: 90, salvage: 30 });
+  expect(save.profile.nickname).toBe('First pilot');
+});
+
+test('a mission lock in another tab blocks resets and count edits', async ({ page }) => {
+  await page.goto('/'); await expect(page.getByText('Local save loaded', { exact: true })).toBeVisible(); await openParent(page);
+  const other = await page.context().newPage(); await other.goto('/');
+  await other.evaluate(() => new Promise<void>(acquired => {
+    void navigator.locks.request('wordship-play', async () => {
+      acquired(); await new Promise<void>(release => { (window as any).releaseReviewLock = release; });
+    });
+  }));
+  await page.getByLabel('Set Adventure Stars').fill('90'); await page.getByRole('button', { name: 'Save collection counts', exact: true }).click();
+  await expect(page.getByText(/A mission is running in another tab/)).toBeVisible(); expect((await readInventory(page)).lifetimeStars).toBe(0);
+  page.once('dialog', dialog => dialog.accept()); await page.getByRole('button', { name: 'Reset learning history', exact: true }).click();
+  await expect(page.getByText(/A mission is running in another tab/)).toBeVisible();
+  await other.evaluate(() => (window as any).releaseReviewLock()); await other.close();
+});
+
+test('restoring into a second child keeps subsequent settings edits on that child', async ({ page }) => {
+  test.setTimeout(60000); await page.goto('/'); await expect(page.getByText('Local save loaded', { exact: true })).toBeVisible(); await openParent(page);
+  await page.getByLabel('Pilot name', { exact: true }).fill('Source child'); await page.getByRole('button', { name: 'Save pilot name', exact: true }).click();
+  await expect(page.getByText('Pilot name saved.', { exact: true })).toBeVisible();
+  const downloading = page.waitForEvent('download'); await page.getByRole('button', { name: 'Export full backup ZIP', exact: true }).click();
+  const file = readFileSync((await (await downloading).path())!);
+  await page.getByLabel('Add a child profile').fill('Target child'); await page.getByRole('button', { name: 'Create profile', exact: true }).click();
+  await expect(page.getByLabel('Selected child')).not.toHaveValue('local-player'); const targetId = await page.getByLabel('Selected child').inputValue();
+  await page.getByLabel('Preview full ZIP backup (under 100 MB)').setInputFiles({ name: 'source.zip', mimeType: 'application/zip', buffer: file });
+  await page.getByRole('checkbox', { name: 'Replace the selected profile with this backup.' }).check();
+  await page.getByRole('button', { name: 'Replace save with previewed backup', exact: true }).click();
+  await expect(page.getByText('Full backup restored. Your saved history, ship, and recordings are ready.')).toBeVisible();
+  await expect(page.getByLabel('Selected child')).toHaveValue(targetId);
+  await page.getByLabel('Precision controls: tap/click a pod to command capture.').check(); await page.getByRole('button', { name: 'Save parent settings', exact: true }).click();
+  await expect(page.getByText('Parent settings saved.', { exact: true })).toBeVisible();
+  const profiles = await page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>(resolve => { const request = indexedDB.open('wordship'); request.onsuccess = () => resolve(request.result); });
+    const saved = await new Promise<any[]>(resolve => { const request = db.transaction('profiles').objectStore('profiles').getAll(); request.onsuccess = () => resolve(request.result); }); db.close(); return saved;
+  });
+  expect(profiles.find(profile => profile.id === targetId)?.precision).toBe(true); expect(profiles.find(profile => profile.id === 'local-player')?.precision ?? false).toBe(false);
 });

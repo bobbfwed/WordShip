@@ -2,7 +2,33 @@
 
 Date: October 11, 2026 (America/Los_Angeles). Authority: `Wordship_Game_Design.md`.
 
-## Current round: profile badges and custom images
+## Current round: specification review and corrections
+
+Reviewed the answer-pod, multi-profile, reward-track, builder and avatar rounds against the design, then corrected the implementation and outdated regression fixtures.
+
+- **Pods:** Phaser had been overwriting content-sized widths each frame. Width and capture regions now follow the visible container; four choices keep separate, vertically staggered columns, with a 24 CSS-pixel font and wrapping on narrow screens. Imported pod IDs no longer enter a CSS selector unchecked.
+- **Profile integrity:** Imports, queued voice/page preferences, recording writes and asset reads capture their owning profile before awaiting work. Restoring a backup into another child remaps colliding content, session, event and audio references, preserves siblings, and keeps subsequent parent settings edits on the selected child. Unsaved badge choices survive unrelated settings refreshes; renaming preserves the avatar.
+- **Resets and balances:** Count updates validate both currencies before one atomic write. Lowering counts retains earned ownership; explicit Adventure/Salvage resets clear only that track. History/word resets clear linked grants and maintain a signed balance adjustment so the remaining collection still exports/restores. Word resets preserve sound content and recordings. Backups carry the Salvage deduplication ledger. Destructive edits are blocked while another tab holds the learning/Salvage play lock.
+- **Reports and timing:** A dedicated tracker captures foreground time at actual activity/profile/session transitions, includes the first interval and fractional tails, flushes before resets/restores, and retries failed deltas. Reports join missions to their play session, count early exits, distinguish independent/assisted/model outcomes and right/wrong attempts, and count a word's first introduction only once using historical events. Active mission time excludes pauses; menu, mission wall time and Salvage time are shown separately.
+- **Progression:** Inventory version 4 migrates the actual version 1/2/3 catalogs, preserves legacy rewards and records permanent ownership as earned. Rewards now alternate categories at 5 Twin, 15 Ice, 25 Shield, 40 Prism, 60 Slow, 80 Magma and 110 Magnet. Legacy 60-star Magma ownership remains. Mission results still reveal newly crossed thresholds after inventory refresh.
+- **Salvage:** Awards require actual equipped-weapon projectile collisions. Saving no longer remounts the scene after each kill. Failed writes abort the whole award transaction, pause the run and retry the same IDs; navigation waits for pending awards. Pauses stop motion/fire and the shared play lock prevents concurrent learning/Salvage mutation.
+- **Builder:** Original SVG thumbnails now show distinct terrain and abilities, accurate weapon beams and the actual next cosmetic change. Equipped weapon/trail/ability effects preview continuously and honor reduced effects. No raster asset generation was necessary.
+
+### Verification in this review
+
+| Command | Result |
+| --- | --- |
+| `npm.cmd test` | Initial baseline: 19 failed, 96 passed. Final: **129 passed across 17 files**, including migration, independent reset tracks, atomic rollback, backup cloning, asynchronous profile ownership, reports, timing and projectile collisions. |
+| `npm.cmd run build` | Passed TypeScript checking and production compilation after the corrections. Existing large Phaser chunk warning remains. |
+| `npm.cmd run test:e2e` | Final: **56 passed in 7.6 minutes** across desktop Chromium and Pixel 7 touch emulation. Covers profile images, foreign-profile restore, counts/resets, standalone previews, reward separation, real Salvage collisions/retry/locking, readable pod layout and mission behavior. |
+| `npm.cmd run test:e2e -- profiles.spec.ts progression.spec.ts mission.spec.ts -g 'badge choices\|PNG uploads\|parent counts\|mission lock in another\|restoring into a second\|standalone builder\|four long words'` | **14 passed in 1.4 minutes** after the final queued-preference ownership fix. |
+| `npm.cmd run test:e2e:audio` | **24 passed in 3.0 minutes**, separately from routine checks. Covers speech rates/ownership, silent parent/pods, recording playback/approval and voice consent. |
+| `npm.cmd run test:e2e:audio -- speech.spec.ts -g 'titles, hover and focus reading'` | **2 passed in 20.0 seconds** after the final queued-preference ownership fix. |
+| `git diff --check` | Passed after removing an extra trailing blank line. |
+
+The initial browser startup exposed a Node JSON-import incompatibility in a new fixture; the fixture now reads the initialized inventory version. The next run passed 50 cases and failed four because two fixtures used a removed index and two expected a stationary ship to hit randomly respawning aliens more than once. Updated those fixtures/assertions; the final routine run above exited cleanly. Reviewed desktop and touch builder and long-word screenshots for clipping and overlap. Long words wrap within their individual columns on narrow portrait screens. Browser runs used the established setup outside the sandbox to avoid the prior local-server shutdown stall. Automated audio fixtures do not validate pronunciation or audible pacing. Physical phones, Safari, real file pickers, touch feel, actual speech/phoneme quality, offline readiness and parent/child reward-pacing acceptance remain manual checks. No combined `test:e2e:full` run or push was requested or performed.
+
+## Previous round: profile badges and custom images
 
 Added a parent profile-image picker with six original SVG badge shapes (Starburst, Shield, Comet, Pixel planet, Diamond and Rocket), eight named colors and letters A–Z. A preview is saved explicitly to the selected profile and shown in the parent selector, hangar and full-backup preview. Profile creation and switching now keep the parent area open so the image can be configured immediately.
 

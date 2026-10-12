@@ -9,10 +9,11 @@ export function downloadBlob(blob: Blob, filename: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function BackupPanel({ repository, words, profile, onRefresh, onBusy, onRestored, onMerged }: {
+export function BackupPanel({ repository, words, profile, onRefresh, onBusy, onRestored, onMerged, onBeforeRestore, onAfterRestore }: {
   repository: IndexedDBProfileRepository; words: Word[]; profile: Profile;
   onRefresh: () => Promise<void>; onBusy: (busy: boolean) => void; onRestored: (profile: Profile) => void;
   onMerged: () => void;
+  onBeforeRestore: () => Promise<void>; onAfterRestore: () => void;
 }) {
   const [busy, setBusy] = useState(false), [status, setStatus] = useState('');
   const [pack, setPack] = useState<WordPack | null>(null), [backup, setBackup] = useState<SaveSnapshot | null>(null);
@@ -74,8 +75,11 @@ export function BackupPanel({ repository, words, profile, onRefresh, onBusy, onR
       <p>This replaces the selected profile, including its image and progress. Other child profiles stay saved. Export this profile’s current full backup above first if you want to keep it. Device voices may need to be selected again on a different device.</p>
       <label className="check-label"><input type="checkbox" checked={confirmed} disabled={busy} onChange={event => setConfirmed(event.target.checked)} />Replace the selected profile with this backup.</label>
       <button className="button primary" disabled={busy || !confirmed} onClick={() => void operation(async () => {
-        await repository.replaceSnapshot(backup); setBackup(null); setConfirmed(false);
-        await onRefresh(); onRestored(backup.profile); setStatus('Full backup restored. Your saved history, ship, and recordings are ready.');
+        await onBeforeRestore();
+        try { await repository.replaceSnapshot(backup); setBackup(null); setConfirmed(false); }
+        finally { onAfterRestore(); }
+        const restoredProfile = (await repository.load()).profile;
+        await onRefresh(); onRestored(restoredProfile); setStatus('Full backup restored. Your saved history, ship, and recordings are ready.');
       }, true)}>Replace save with previewed backup</button>
     </div>}
     <p className="feedback" role="status">{status}</p>

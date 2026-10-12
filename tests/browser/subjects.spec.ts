@@ -39,7 +39,7 @@ for (const operation of ['addition', 'subtraction'] as const) test(`${operation}
   const counter = await page.locator('.math-counters').boundingBox(); expect(boxes.every(box => box.top > counter!.y + counter!.height)).toBe(true);
   await page.screenshot({ path: testInfo.outputPath(`${operation}-counting.png`) });
   await page.getByTestId('answer-pod').filter({ hasText: new RegExp(`^${correct}$`) }).click({ force: true });
-  await expect(page.getByTestId('collected-star')).toBeVisible(); await expect(page.getByLabel('1 Build Stars this mission')).toBeVisible();
+  await expect(page.getByTestId('collected-star')).toBeVisible(); await expect(page.getByLabel('1 Adventure Stars this mission')).toBeVisible();
   await expect(mission).toHaveAttribute('data-phase', 'burst'); await expect(page.getByTestId('mission-flight')).toHaveAttribute('data-enemy-spawn-max-y', '-100');
   await page.getByRole('button', { name: 'Finish now', exact: true }).click();
   expect((await save(page)).events[0]).toMatchObject({ outcome: 'assisted_correct', firstChoice: false, priorHelp: true });
@@ -111,7 +111,7 @@ test('sound upload requires preview approval and plays a recording without a dev
   await sound.getByRole('button', { name: 'Preview m sound', exact: true }).click(); await expect(approve).toBeEnabled({ timeout: 7000 }); await approve.click(); await expect(sound.getByText('Sound and mapping approved and enabled.', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Back to hangar', exact: true }).click(); await page.getByRole('button', { name: 'Play mission' }).click(); await page.getByRole('button', { name: 'Start sound mission' }).click();
   await expect(page.getByTestId('word-mission')).toHaveAttribute('data-subject', 'phonics'); await expect(page.getByTestId('word-mission')).toHaveAttribute('data-phase', 'assist', { timeout: 10000 });
-  await expect(page.locator('.modeled-pod')).toHaveText('m'); await page.locator('.modeled-pod').click({ force: true }); await expect(page.getByLabel('1 Build Stars this mission')).toBeVisible();
+  await expect(page.locator('.modeled-pod')).toHaveText('m'); await page.locator('.modeled-pod').click({ force: true }); await expect(page.getByLabel('1 Adventure Stars this mission')).toBeVisible();
   await page.getByRole('button', { name: 'Finish now', exact: true }).click(); await expect(page.getByRole('heading', { name: 'Nice collecting!' })).toBeVisible();
   expect((await save(page)).events[0]).toMatchObject({ subject: 'phonics', outcome: 'modeled_completion', firstChoice: false, priorHelp: true });
 });

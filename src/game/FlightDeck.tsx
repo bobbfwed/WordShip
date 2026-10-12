@@ -3,19 +3,31 @@ import defaults from '../../default-config.json';
 import type { FlightScene } from './scenes/FlightScene';
 import { mapName, shipName, type Loadout } from '../learning/progression';
 
-type Props = { paused: boolean; onPause: () => void; loadout: Loadout; salvageMode?: boolean; onSalvage?: (id: string) => void };
+type Props = { paused: boolean; onPause: () => void; loadout: Loadout; salvageMode?: boolean; salvageCount?: number; onSalvage?: (id: string) => Promise<void>; onSavingChange?: (pending: boolean) => void };
 
-export function FlightDeck({ paused, onPause, loadout, salvageMode = false, onSalvage = () => {} }: Props) {
+export function FlightDeck({ paused, onPause, loadout, salvageMode = false, salvageCount = 0, onSalvage = async () => {}, onSavingChange = () => {} }: Props) {
   const surface = useRef<HTMLDivElement>(null);
   const scene = useRef<FlightScene | undefined>(undefined);
   const pauseCallback = useRef(onPause);
   const salvageCallback = useRef(onSalvage);
+  const savingCallback = useRef(onSavingChange);
+  const pendingAwards = useRef(new Set<string>()), writingAwards = useRef(new Set<string>());
+  const [salvageError, setSalvageError] = useState('');
   const pausedRef = useRef(paused);
   const [error, setError] = useState('');
   const [focused, setFocused] = useState(false);
   pauseCallback.current = onPause;
   salvageCallback.current = onSalvage;
+  savingCallback.current = onSavingChange;
   pausedRef.current = paused;
+
+  function saveAward(id: string) {
+    if (writingAwards.current.has(id)) return;
+    pendingAwards.current.add(id); writingAwards.current.add(id); savingCallback.current(true);
+    void salvageCallback.current(id).then(() => { pendingAwards.current.delete(id); if (!pendingAwards.current.size) setSalvageError(''); })
+      .catch(() => { setSalvageError('Could not save your Salvage. Retry before leaving this run.'); scene.current?.setPaused('salvage-write', true); })
+      .finally(() => { writingAwards.current.delete(id); savingCallback.current(pendingAwards.current.size > 0); if (!pendingAwards.current.size) scene.current?.setPaused('salvage-write', false); });
+  }
 
   useEffect(() => {
     let disposed = false;
@@ -23,14 +35,14 @@ export function FlightDeck({ paused, onPause, loadout, salvageMode = false, onSa
     const element = surface.current!;
     void Promise.all([import('phaser'), import('./scenes/FlightScene')]).then(([{ default: Phaser }, module]) => {
       if (disposed) return;
-      const flight = new module.FlightScene(element, () => pauseCallback.current(), loadout, salvageMode, id => salvageCallback.current(id));
+      const flight = new module.FlightScene(element, () => pauseCallback.current(), loadout, salvageMode, saveAward);
       scene.current = flight;
       const game = new Phaser.Game({
         type: Phaser.AUTO, parent: element,
         width: defaults.display.logicalWidth, height: defaults.display.logicalHeight,
         pixelArt: true, roundPixels: true, backgroundColor: '#080f24',
         scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-        input: { windowEvents: false, keyboard: { capture: [] } }, scene: flight,
+        input: { windowEvents: false, keyboard: { target: element, capture: [] } }, scene: flight,
         audio: { noAudio: true },
       });
       const visibility = () => flight.setPaused('background', document.hidden);
@@ -74,7 +86,9 @@ export function FlightDeck({ paused, onPause, loadout, salvageMode = false, onSa
       <strong>{paused ? 'Taking a break' : 'Ready, pilot?'}</strong>
       <span>{paused ? 'Resume when you’re ready.' : 'Tap the flight area to steer.'}</span>
     </div>}
-    {salvageMode && <button className="salvage-fire" onPointerDown={event => { event.preventDefault(); surface.current?.focus({ preventScroll: true }); scene.current?.setFiring(true); }} onPointerUp={() => scene.current?.setFiring(false)} onPointerLeave={() => scene.current?.setFiring(false)}>Fire</button>}
+    {salvageMode && <div className="salvage-run-status"><strong>{salvageCount} Salvage</strong><span>Auto-fire is on. Steer to aim.</span>
+      {salvageError && <><p role="alert">{salvageError}</p><button className="button secondary" onClick={() => { surface.current?.focus({ preventScroll: true }); for (const id of pendingAwards.current) saveAward(id); }}>Retry Salvage saving</button></>}
+    </div>}
     <div className="flight-caption">{shipName(loadout).toUpperCase()} / {mapName(loadout).toUpperCase()}</div>
   </div>;
 }

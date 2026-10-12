@@ -65,7 +65,7 @@ test('parent review evidence, due weighting and date survive reload and priority
       const tx = db.transaction(['profiles', 'words', 'events'], 'readwrite');
       const profile = tx.objectStore('profiles').get('local-player');
       profile.onsuccess = () => tx.objectStore('profiles').put({ ...profile.result, timezone: 'America/Los_Angeles', pageSpeech: { parent: false } });
-      const word = tx.objectStore('words').index('normalizedText').get('class');
+      const word = tx.objectStore('words').index('byProfileWord').get(['local-player', 'class']);
       word.onsuccess = () => {
         tx.objectStore('words').put({ ...word.result, introducedDate: ago(21) });
         for (let i = 0; i < 6; i++) tx.objectStore('events').put({
@@ -189,7 +189,7 @@ test('approved WAV teaching capture runs through combat and saves one star', { t
   await expect(mission).toHaveAttribute('data-phase', 'assist', { timeout: 7000 });
   await expect(page.getByTestId('mission-flight')).toHaveAttribute('data-active-shots', '0');
   await page.waitForTimeout(650); // A stationary ship must not complete the next teaching pod automatically.
-  await expect(page.getByLabel('1 Build Stars this mission')).toBeVisible();
+  await expect(page.getByLabel('1 Adventure Stars this mission')).toBeVisible();
   await page.getByRole('button', { name: 'Finish now', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Nice collecting!' })).toBeVisible();
   const save = await readSave(page);
@@ -227,7 +227,7 @@ test('independent answer stays private; wrong choice then Help preserves evidenc
   await expect(page.getByTestId('mission-flight')).toHaveAttribute('data-phase', 'assist');
   await expect(page.locator('.mission-banner')).toContainText(target);
   await page.getByTestId('answer-pod').filter({ hasText: new RegExp(`^${target}$`) }).click();
-  await expect(page.getByLabel('1 Build Stars this mission')).toBeVisible();
+  await expect(page.getByLabel('1 Adventure Stars this mission')).toBeVisible();
   await page.getByRole('button', { name: 'Finish now', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Nice collecting!' })).toBeVisible();
   const save = await readSave(page), observed = save.events.filter(event => event.sessionId !== 'fixture');
@@ -251,7 +251,7 @@ test('mission lock rejects a second tab and releases after landing', async ({ pa
   await other.close();
 });
 
-test('four long words stay readable and collectable in stacked lanes', async ({ page }, testInfo) => {
+test('four long words stay readable and collectable in four staggered columns', async ({ page }, testInfo) => {
   await seed(page, 'tts');
   await page.evaluate(async () => {
     const db = await new Promise<IDBDatabase>(resolve => { const request = indexedDB.open('wordship'); request.onsuccess = () => resolve(request.result); });
@@ -274,15 +274,17 @@ test('four long words stay readable and collectable in stacked lanes', async ({ 
   await page.getByRole('button', { name: 'Start word mission', exact: true }).click();
   await expect(page.getByTestId('word-mission')).toHaveAttribute('data-phase', 'choice');
   const labels = page.getByTestId('answer-pod'); await expect(labels).toHaveCount(4);
-  await expect.poll(async () => labels.first().evaluate(element => element.getBoundingClientRect().width)).toBeGreaterThan(150);
+  await expect.poll(async () => labels.first().evaluate(element => element.getBoundingClientRect().width)).toBeGreaterThan(44);
   const boxes = await labels.evaluateAll(elements => elements.map(element => {
     const box = element.getBoundingClientRect();
     return { x: box.x, y: box.y, width: box.width, height: box.height, font: parseFloat(getComputedStyle(element).fontSize),
       fits: element.scrollWidth <= element.clientWidth, text: element.textContent };
   }));
   expect(boxes[0].font).toBeGreaterThanOrEqual(24); expect(boxes[1].font).toBeGreaterThanOrEqual(24);
-  expect(boxes.every(box => box.fits)).toBe(true); expect(Math.abs(boxes[0].x - boxes[1].x)).toBeLessThan(1);
-  expect(Math.abs(boxes[0].y - boxes[1].y)).toBeGreaterThan(boxes[0].height);
+  expect(boxes.every(box => box.fits)).toBe(true);
+  const sorted = [...boxes].sort((a, b) => a.x - b.x);
+  for (let i = 1; i < sorted.length; i++) expect(sorted[i].x).toBeGreaterThan(sorted[i - 1].x + sorted[i - 1].width);
+  expect(Math.abs(sorted[0].y - sorted[1].y)).toBeGreaterThan(20);
   await page.screenshot({ path: testInfo.outputPath('long-word-mission.png') });
   await page.setViewportSize({ width: 600, height: 350 });
   await expect(page.getByText('More room for your words', { exact: true })).toBeVisible();

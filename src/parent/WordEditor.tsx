@@ -5,7 +5,7 @@ import { recordingFor, starterRecordings, missionCues } from '../audio/words';
 import { parseWords, weightFactors, type Priority } from '../learning/words';
 import { eligibleFirstChoice, summarizePractice } from '../learning/review';
 import type { AudioAsset, PlayLog, PracticeEvent, Session } from '../learning/records';
-import { IndexedDBProfileRepository, localDate, type Profile, type Word } from '../storage/repository';
+import { IndexedDBProfileRepository, localDate, type Profile, type Word, type ResetCategories } from '../storage/repository';
 import { BackupPanel } from './BackupPanel';
 import { recentConfusions, totalReplays } from '../learning/confusions';
 import { SubjectSettingsPanel, SubjectEvidence, PhonicsPanel } from './SubjectPanel';
@@ -16,7 +16,8 @@ type Props = { repository: IndexedDBProfileRepository; profile: Profile; words: 
   sounds: PhonicsItem[]; events: PracticeEvent[]; sessions: Session[]; playLogs: PlayLog[]; profiles: Profile[];
   stars: number; salvage: number; voices: SpeechSynthesisVoice[]; onRefresh: () => Promise<void>; onBack: () => void;
   onSelectProfile: (id: string) => Promise<void>; onCreateProfile: (name: string) => Promise<void>;
-  onSetStars: (value: number) => Promise<void>; onSetSalvage: (value: number) => Promise<void> };
+  onSetCounts: (counts: { stars: number; salvage: number }) => Promise<void>; onResetProgress: (categories: ResetCategories) => Promise<void>;
+  onBeforeRestore: () => Promise<void>; onAfterRestore: () => void };
 
 export function WordEditor(props: Props) {
   const [paste, setPaste] = useState('');
@@ -45,7 +46,7 @@ export function WordEditor(props: Props) {
 
   async function saveSettings() {
     setBusy(true);
-    try { await props.repository.saveProfile({ ...settings, pageSpeech: props.profile.pageSpeech }); await props.onRefresh(); setStatus('Parent settings saved.'); }
+    try { await props.repository.saveProfile({ ...settings, id: props.profile.id, nickname: props.profile.nickname, pageSpeech: props.profile.pageSpeech }); await props.onRefresh(); setStatus('Parent settings saved.'); }
     catch { setStatus('Could not save. Your settings are still here; try again.'); }
     finally { setBusy(false); }
   }
@@ -62,7 +63,7 @@ export function WordEditor(props: Props) {
     <fieldset className="parent-form" disabled={transferBusy}>
     <ProfilePanel profiles={props.profiles} profile={props.profile} sessions={props.sessions} playLogs={props.playLogs} events={profileEvents}
       words={props.words} stars={props.stars} salvage={props.salvage} repository={props.repository} onSelect={props.onSelectProfile}
-      onCreate={props.onCreateProfile} onRefresh={props.onRefresh} onSetStars={props.onSetStars} onSetSalvage={props.onSetSalvage} />
+      onCreate={props.onCreateProfile} onRefresh={props.onRefresh} onSetCounts={props.onSetCounts} onResetProgress={props.onResetProgress} />
     <p>Changes apply to the next mission. Re-pasting a word keeps its age and practice history. Archive words instead of deleting their evidence.</p>
     <div className="parent-summary"><span>First picks: <strong>{firstChoices.filter(event => event.outcome === 'independent_correct').length} of {firstChoices.length}</strong></span><span>Completed with help: <strong>{profileEvents.filter(event => event.outcome === 'assisted_correct').length}</strong></span><span>Teaching completions: <strong>{profileEvents.filter(event => event.outcome === 'modeled_completion').length}</strong></span></div>
     <SubjectEvidence events={profileEvents} sounds={props.sounds} />
@@ -101,6 +102,7 @@ export function WordEditor(props: Props) {
     </section>
     </fieldset>
     <BackupPanel repository={props.repository} words={props.words} profile={props.profile} onRefresh={props.onRefresh}
+      onBeforeRestore={props.onBeforeRestore} onAfterRestore={props.onAfterRestore}
       onBusy={setTransferBusy} onMerged={() => setRestoreGeneration(value => value + 1)}
       onRestored={profile => { setSettings(profile); setRestoreGeneration(value => value + 1); }} />
     <p className="fine-print">These are game selections and practice observations, not a reading diagnosis. Review readiness and frequency tuning are game heuristics.</p>

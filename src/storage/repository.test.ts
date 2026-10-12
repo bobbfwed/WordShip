@@ -70,6 +70,7 @@ describe('practice and content transactions', () => {
       choice: words[0].normalizedText, firstChoice: false, priorHelp: true, replayCount: 0, inputMode: 'precision',
       outcome: 'modeled_completion', timestamp: new Date().toISOString(), activeMs: 0 };
     for (let i = 0; i < 5; i++) await repository.savePractice({ ...base, eventId: `reward-${i}`, promptId: `prompt-${i}` }, true);
+    await repository.setSalvage(6);
     await Promise.all([
       repository.equipLoadout(outfit),
       second.savePractice(base, true),
@@ -83,7 +84,7 @@ describe('practice and content transactions', () => {
     const reopened = new IndexedDBProfileRepository(name);
     expect((await reopened.progress()).inventory).toEqual(snapshot.inventory);
     expect((await reopened.load()).profile.pageSpeech?.hangar).toBe(false);
-    await expect(reopened.equipLoadout({ ...outfit, weapon: 'twin' })).rejects.toThrow('not unlocked');
+    await expect(reopened.equipLoadout({ ...outfit, weapon: 'prism' })).rejects.toThrow('not unlocked');
     expect((await reopened.progress()).inventory).toEqual(snapshot.inventory);
     await reopened.close(); await deleteDB(name);
   });
@@ -143,7 +144,7 @@ describe('practice and content transactions', () => {
     await previous.put('words', word); previous.close();
     const repository = new IndexedDBProfileRepository(name);
     expect((await repository.load()).profile).toEqual(profile);
-    expect((await repository.load()).words).toEqual([word]);
+    expect((await repository.load()).words).toEqual([{ ...word, profileId: profile.id }]);
     expect((await repository.progress()).events).toEqual([]);
     await repository.close(); await deleteDB(name);
   });

@@ -17,8 +17,9 @@ export type Session = {
   startedAt: string; endedAt: string | null; endReason: string | null; completedPromptCount: number;
 };
 export type PlayLog = { id: string; profileId: string; startedAt: string; updatedAt: string; endedAt: string | null;
+  playSessionId?: string;
   menuDurationMs: number; missionDurationMs: number; salvageDurationMs?: number; missionCount: number };
-export type Inventory = { profileId: string; lifetimeStars: number; salvage?: number; loadout?: import('./progression').Loadout;
+export type Inventory = { profileId: string; lifetimeStars: number; starAdjustment?: number; salvage?: number; loadout?: import('./progression').Loadout;
   progressionVersion?: number; ownedParts?: string[]; ownedCosmetics?: string[] };
 export type AudioAsset = { id: string; wordId: string; blob: Blob; mimeType: string; hash: string; transcript: string; approved: boolean };
 export type RewardGrant = { grantKey: string; profileId: string; sessionId: string; promptId: string; stars: 1; createdAt: string };

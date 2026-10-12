@@ -21,7 +21,8 @@ async function fixture() {
     choice: words[0].normalizedText, firstChoice: false, priorHelp: true, replayCount: 0, inputMode: 'precision',
     outcome: 'modeled_completion', timestamp: now, activeMs: 234.56 };
   for (let i = 0; i < 5; i++) await repository.savePractice({ ...event, eventId: `event-${i}`, promptId: `prompt-${i}` }, true);
-  await repository.equipLoadout({ ...resolveLoadout(undefined, 5), paint: 'sunrise' });
+  await repository.setSalvage(6);
+  await repository.equipLoadout({ ...resolveLoadout(undefined, 5, [], 6), paint: 'sunrise' });
   await repository.saveAudio(words[0], new Blob([new Uint8Array(32).fill(7)], { type: 'audio/wav' }));
   await repository.approveAudio((await repository.load()).words[0]);
   return { repository, name, event, cleanup: async () => { await repository.close(); await deleteDB(name); } };

@@ -3,6 +3,7 @@ import defaults from '../../../default-config.json';
 import { ActiveClock, clampShip, relativeDrag, steer, type Point } from '../../platform/flight';
 import { shipArt, type Loadout } from '../../learning/progression';
 import { drawScenery } from '../scenery';
+import { SalvageFlight } from '../salvageFlight';
 
 export class FlightScene extends Phaser.Scene {
   private ship!: Phaser.GameObjects.Image;
@@ -14,7 +15,7 @@ export class FlightScene extends Phaser.Scene {
   private lastElapsed = 0;
   private reportAt = 0;
   private firing = false;
-  private aliens: Array<{ x: number; y: number; next: number }> = [];
+  private readonly salvage = new SalvageFlight();
   private readonly stars = Array.from({ length: 70 }, (_, i) => ({
     x: (i * 173 + 41) % defaults.display.logicalWidth,
     y: (i * 227 + 93) % defaults.display.logicalHeight,
@@ -39,7 +40,6 @@ export class FlightScene extends Phaser.Scene {
     this.ship = this.add.image(360, 1030, 'equipped-ship');
 
     this.keys = this.input.keyboard?.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,SPACE', false) as typeof this.keys;
-    if (this.salvageMode) this.aliens = Array.from({ length: 7 }, (_, i) => ({ x: 55 + (i * 103) % 610, y: -i * 210 - 90, next: i * 1300 }));
     this.input.keyboard?.on('keydown-ESC', () => { if (this.focused()) this.onPause(); });
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       if (!this.clock.paused) this.drag = { x: pointer.x, y: pointer.y };
@@ -99,24 +99,22 @@ export class FlightScene extends Phaser.Scene {
         .fillRect(star.x, star.y, 2, Math.round(star.speed / 12));
     }
     this.effects.fillStyle(this.loadout.trail === 'gold' ? 0xfacb70 : 0x75edda, 0.7).fillRect(this.ship.x - 7, this.ship.y + 38, 14, (this.loadout.trail === 'flare' ? 50 : 20) + Math.sin(elapsed / 90) * 6);
-    for (let i = 0; i < 6; i++) {
+    if (!this.salvageMode) for (let i = 0; i < 6; i++) {
       const y = this.ship.y - 45 - ((elapsed * 0.5 + i * 170) % 1050);
       if (y > 0) for (const offset of this.loadout.weapon === 'twin' ? [-22, 22] : [0])
         this.effects.fillStyle(this.loadout.weapon === 'prism' ? 0xdac0ff : 0x8cebe0, 0.65).fillRect(this.ship.x + offset - 2, y, this.loadout.weapon === 'prism' ? 12 : 4, this.loadout.weapon === 'prism' ? 70 : 16);
     }
-    if (this.salvageMode && !this.clock.paused && this.focused()) {
-      const firing = this.firing || Boolean(this.keys?.SPACE.isDown);
-      this.aliens.forEach((alien, index) => {
-        alien.y += 105 * seconds;
-        if (alien.y > 1100) { alien.y = -80 - index * 25; alien.x = 45 + Math.random() * 630; }
+    if (this.salvageMode) {
+      const active = !this.clock.paused && this.focused(), firing = defaults.gameplay.autoFire || this.firing || Boolean(this.keys?.SPACE.isDown);
+      for (const id of this.salvage.update(active ? seconds : 0, this.ship, this.loadout.weapon, firing)) this.onSalvage(id);
+      this.salvage.aliens.forEach(alien => {
         this.effects.fillStyle(0xe26fbd).fillRoundedRect(alien.x - 23, alien.y - 12, 46, 25, 6)
           .fillStyle(0xffcf85).fillRect(alien.x - 8, alien.y - 20, 16, 8)
           .fillStyle(0x161b3c).fillRect(alien.x - 15, alien.y - 3, 7, 5).fillRect(alien.x + 8, alien.y - 3, 7, 5);
-        if (firing && Math.abs(alien.x - this.ship.x) < 35 && alien.y < this.ship.y - 45 && alien.y > this.ship.y - 220) {
-          alien.y = -120 - index * 60; alien.x = 45 + Math.random() * 630;
-          this.onSalvage(`${this.surface.dataset.playId ?? 'salvage'}:${crypto.randomUUID()}`);
-        }
       });
+      for (const shot of this.salvage.shots) this.effects.fillStyle(this.loadout.weapon === 'prism' ? 0xdac0ff : 0x8cebe0).fillRect(shot.x - shot.width / 2, shot.y - shot.height / 2, shot.width, shot.height);
+      this.surface.dataset.salvageTargets = JSON.stringify(this.salvage.aliens.map(alien => ({ x: Math.round(alien.x), y: Math.round(alien.y) })));
+      this.surface.dataset.activeShots = String(this.salvage.shots.length);
     }
     if (performance.now() - this.reportAt > 100) {
       this.reportAt = performance.now();

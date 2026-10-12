@@ -19,7 +19,7 @@ describe('subject storage and backups', () => {
       for (const [store, key] of [['grants', 'grantKey'], ['inventory', 'profileId'], ['sessions', 'id'], ['audio', 'id']]) db.createObjectStore(store, { keyPath: key });
     } });
     await old.put('profiles', profile); await old.put('words', word); await old.put('inventory', { profileId: profile.id, lifetimeStars: 7 }); old.close();
-    const repository = new IndexedDBProfileRepository(name); expect(await repository.load()).toEqual({ profile, words: [word] });
+    const repository = new IndexedDBProfileRepository(name); expect(await repository.load()).toEqual({ profile, words: [{ ...word, profileId: profile.id }] });
     expect((await repository.progress()).inventory.lifetimeStars).toBe(7);
     const sounds = await repository.phonicsItems(); expect(sounds).toHaveLength(6); expect(sounds.every(item => !item.enabled && !item.approved && item.audioRef === null)).toBe(true);
     await repository.close(); await deleteDB(name);
