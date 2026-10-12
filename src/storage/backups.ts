@@ -173,9 +173,10 @@ function validateRecords(raw: Obj): Omit<SaveSnapshot, 'audio'> & { audio: Obj[]
       inventory.salvage ?? 0, inventory.ownedCosmetics as string[] | undefined ?? legacyCosmetics(inventory.lifetimeStars)); }
   const playLogs = list(raw.playLogs ?? [], 10000).map(object); unique(playLogs, 'id');
   for (const log of playLogs) {
-    shape(log, 'id profileId startedAt updatedAt endedAt menuDurationMs missionDurationMs missionCount');
+    shape(log, 'id profileId startedAt updatedAt endedAt menuDurationMs missionDurationMs salvageDurationMs missionCount');
     if (log.profileId !== profile.id) fail(); stamp(log.startedAt); stamp(log.updatedAt); if (log.endedAt !== null) stamp(log.endedAt);
-    duration(log.menuDurationMs); duration(log.missionDurationMs); number(log.missionCount, 10000);
+    duration(log.menuDurationMs); duration(log.missionDurationMs); if (log.salvageDurationMs === undefined) log.salvageDurationMs = 0;
+    duration(log.salvageDurationMs); number(log.missionCount, 10000);
   }
   const audio = list(raw.audio, 2000).map(object); unique(audio, 'id');
   for (const asset of audio) {

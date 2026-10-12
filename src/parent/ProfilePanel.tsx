@@ -78,7 +78,7 @@ export function ProfilePanel(props: ProfilePanelProps) {
     <h3>Play sessions</h3>
     <p>{props.words.length} words in this profile’s collection.</p>
     {props.playLogs.length ? <ul className="session-report-list">{[...props.playLogs].sort((a, b) => b.startedAt.localeCompare(a.startedAt)).slice(0, 30).map(log =>
-      <li key={log.id}><strong>{new Date(log.startedAt).toLocaleString()}</strong> · {duration(log.menuDurationMs + log.missionDurationMs)} total · {log.missionCount} missions · {duration(log.menuDurationMs)} in menus · {duration(log.missionDurationMs)} on missions</li>)}</ul> : <p>No play sessions recorded yet.</p>}
+      <li key={log.id}><strong>{new Date(log.startedAt).toLocaleString()}</strong> · {duration(log.menuDurationMs + log.missionDurationMs + (log.salvageDurationMs ?? 0))} total · {log.missionCount} learning missions · {duration(log.menuDurationMs)} in menus · {duration(log.missionDurationMs)} on learning missions · {duration(log.salvageDurationMs ?? 0)} on Salvage Run</li>)}</ul> : <p>No play sessions recorded yet.</p>}
     <h3>Learning missions</h3>
     {reports.length ? <ul className="session-report-list">{reports.map(report =>
       <li key={report.session.id}><strong>{new Date(report.session.startedAt).toLocaleString()}</strong> · {report.elapsed ? duration(report.elapsed) : 'duration unavailable'} · {report.session.completedPromptCount} questions ({report.rightCount} right, {report.wrongCount} wrong) · {report.newWords} new words learned ({report.newRight} right, {report.newWrong} wrong attempts) · {report.reinforced} familiar words reinforced ({report.oldRight} right, {report.oldWrong} wrong attempts)</li>)}</ul> : <p>No completed missions recorded yet.</p>}

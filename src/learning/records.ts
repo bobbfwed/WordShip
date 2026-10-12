@@ -17,7 +17,7 @@ export type Session = {
   startedAt: string; endedAt: string | null; endReason: string | null; completedPromptCount: number;
 };
 export type PlayLog = { id: string; profileId: string; startedAt: string; updatedAt: string; endedAt: string | null;
-  menuDurationMs: number; missionDurationMs: number; missionCount: number };
+  menuDurationMs: number; missionDurationMs: number; salvageDurationMs?: number; missionCount: number };
 export type Inventory = { profileId: string; lifetimeStars: number; salvage?: number; loadout?: import('./progression').Loadout;
   progressionVersion?: number; ownedParts?: string[]; ownedCosmetics?: string[] };
 export type AudioAsset = { id: string; wordId: string; blob: Blob; mimeType: string; hash: string; transcript: string; approved: boolean };

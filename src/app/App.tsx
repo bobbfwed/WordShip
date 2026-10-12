@@ -32,7 +32,7 @@ export function App() {
   const audioGeneration = useRef(0);
   const preferenceWrites = useRef<Promise<void>>(Promise.resolve());
   const timeTracking = useRef<{ id: string; profileId: string; log: PlayLog; last: number } | null>(null);
-  const latestTimeState = useRef({ profileId: 'local-player', playSessionId: '', mission: false, missionCount: 0 });
+  const latestTimeState = useRef({ profileId: 'local-player', playSessionId: '', mission: false, salvage: false, missionCount: 0 });
   const [profile, setProfile] = useState<Profile>(() => newProfile());
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [wordCount, setWordCount] = useState(0);
@@ -64,7 +64,7 @@ export function App() {
   const [launchError, setLaunchError] = useState('');
   const [launching, setLaunching] = useState(false);
   const [playSession, setPlaySession] = useState<PlaySession>(readPlaySession);
-  latestTimeState.current = { profileId: profile.id, playSessionId: playSession.id, mission: Boolean(run), missionCount: playSession.missions };
+  latestTimeState.current = { profileId: profile.id, playSessionId: playSession.id, mission: Boolean(run), salvage: salvageRun, missionCount: playSession.missions };
 
   function updatePlaySession(update: (current: PlaySession) => PlaySession) {
     setPlaySession(current => {
@@ -224,7 +224,7 @@ export function App() {
           const saved = await repository.getPlayLog(id);
           current = { id, profileId: latest.profileId, last: now, log: saved ?? {
             id, profileId: latest.profileId, startedAt: nowIso, updatedAt: nowIso, endedAt: null,
-            menuDurationMs: 0, missionDurationMs: 0, missionCount: 0,
+            menuDurationMs: 0, missionDurationMs: 0, salvageDurationMs: 0, missionCount: 0,
           } };
           current.log = { ...current.log, endedAt: null };
           timeTracking.current = current;
@@ -232,8 +232,9 @@ export function App() {
         const elapsed = document.hidden ? 0 : Math.max(0, now - current.last);
         current.last = now;
         current.log = { ...current.log, updatedAt: nowIso, endedAt: null, missionCount: Math.max(current.log.missionCount, latest.missionCount),
-          menuDurationMs: current.log.menuDurationMs + (latest.mission ? 0 : elapsed),
-          missionDurationMs: current.log.missionDurationMs + (latest.mission ? elapsed : 0) };
+          menuDurationMs: current.log.menuDurationMs + (!latest.mission && !latest.salvage ? elapsed : 0),
+          missionDurationMs: current.log.missionDurationMs + (latest.mission ? elapsed : 0),
+          salvageDurationMs: (current.log.salvageDurationMs ?? 0) + (latest.salvage ? elapsed : 0) };
         await repository.savePlayLog(current.log);
       }).catch(() => setSaveState('Session time could not be saved. Other progress is still available.'));
     };
@@ -275,7 +276,7 @@ export function App() {
 
   function stopFlight() {
     audioGeneration.current++; audio.cancel(); setPlaying(false);
-    setFlying(false); setPaused(false);
+    setFlying(false); setSalvageRun(false); setPaused(false);
   }
 
   async function awardSalvage(id: string) {
