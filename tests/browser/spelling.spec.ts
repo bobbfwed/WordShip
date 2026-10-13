@@ -7,7 +7,17 @@ test('parent adds a spelling block to existing missions and completions persist 
   await page.getByLabel('Block 4 subject', { exact: true }).selectOption('spelling');
   for (let i = 4; i > 1; i--) await page.getByRole('button', { name: `Move block ${i} earlier`, exact: true }).click();
   await page.getByRole('button', { name: 'Save parent settings', exact: true }).click(); await expect(page.getByText('Parent settings saved.', { exact: true })).toBeVisible();
+  await page.getByLabel('Block 1 questions', { exact: true }).fill('2');
+  await expect(page.getByText('Unsaved parent settings. Save to keep your changes.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Parent settings saved.', { exact: true })).toHaveCount(0);
+  await page.getByLabel('Block 1 questions', { exact: true }).fill('1');
+  await page.getByRole('button', { name: 'Save parent settings', exact: true }).click();
+  await expect(page.getByText('Parent settings saved.', { exact: true })).toBeVisible();
   expect((await spellingSave(page)).profile.missionComposition).toEqual([{ subject: 'spelling', questions: 1 }, { subject: 'words', questions: 6 }, { subject: 'phonics', questions: 2 }, { subject: 'math', questions: 4 }]);
+  await page.reload(); await openSpellingParent(page);
+  await expect(page.getByRole('checkbox', { name: 'Enable Spelling', exact: true })).toBeChecked();
+  await expect(page.getByLabel('Block 1 subject', { exact: true })).toHaveValue('spelling');
+  await expect(page.getByLabel('Block 1 questions', { exact: true })).toHaveValue('1');
   await page.getByRole('button', { name: 'Back to hangar', exact: true }).click(); await page.getByRole('button', { name: 'Play mission', exact: false }).click();
   await page.getByRole('button', { name: 'Spelling', exact: true }).click(); await page.getByRole('button', { name: 'Start spelling mission', exact: true }).click();
   const input = page.getByTestId('spelling-input'); await expect(input).toHaveJSProperty('readOnly', false); await expect(input).toBeFocused();
@@ -42,13 +52,26 @@ test('typing protects capitals, R, WASD and Backspace, rejects repeat and bulk i
 
 test('spelling timeout stops input without a star and keeps the prefix for a fresh supported retry', async ({ page }) => {
   await page.clock.install(); await seedSpelling(page); await launchSpelling(page); const input = page.getByTestId('spelling-input'); await input.press('r');
-  await page.clock.fastForward(18001); await expect(page.getByTestId('word-mission')).toHaveAttribute('data-phase', 'spelling-timeout');
+  await page.clock.fastForward(15001); await expect(page.getByTestId('word-mission')).toHaveAttribute('data-phase', 'spelling-timeout');
   await expect(input).toHaveValue('r'); await input.pressSequentially('ug'); await expect(input).toHaveValue('r');
   expect((await spellingSave(page)).grants).toHaveLength(0);
   await page.getByRole('button', { name: 'Try this word again', exact: true }).click(); await expect(input).toHaveJSProperty('readOnly', false); await expect(input).toBeFocused(); await expect(input).toHaveValue('r');
-  expect(Number(await page.getByRole('progressbar', { name: 'Spelling time remaining' }).getAttribute('value'))).toBeGreaterThan(17000);
+  expect(Number(await page.getByRole('progressbar', { name: 'Spelling time remaining' }).getAttribute('value'))).toBeGreaterThan(14000);
   await input.pressSequentially('ug'); await expect(page.getByLabel('1 Adventure Stars this mission', { exact: true })).toBeVisible(); await finishSpelling(page);
   expect((await spellingSave(page)).events.map(event => event.outcome)).toEqual(['timed_out', 'assisted_correct']);
+});
+
+test('first-letter transition time and each letter attempt reset the visible countdown', async ({ page }) => {
+  await page.clock.install(); await seedSpelling(page); await launchSpelling(page);
+  const input = page.getByTestId('spelling-input'), timer = page.getByTestId('spelling-timer');
+  await expect(timer).toHaveText('25s'); await page.clock.fastForward(24000);
+  await expect(timer).toHaveText('1s'); await input.press('r'); await expect(timer).toHaveText('15s');
+  await page.clock.fastForward(14000); await expect(timer).toHaveText('1s');
+  await input.press('x'); await expect(input).toHaveJSProperty('readOnly', false); await expect(timer).toHaveText('15s');
+  await page.clock.fastForward(14000); await input.press('u'); await expect(timer).toHaveText('15s');
+  await input.press('g'); await expect(page.getByLabel('1 Adventure Stars this mission', { exact: true })).toBeVisible();
+  await finishSpelling(page);
+  expect((await spellingSave(page)).events.map(event => event.outcome)).toEqual(['independent_incorrect', 'assisted_correct']);
 });
 
 test('explicit and background pauses stop the spelling timer and reject input until resuming', async ({ page }) => {
@@ -66,7 +89,7 @@ test('explicit and background pauses stop the spelling timer and reject input un
 test('Help reveals copy practice but its typing limit and modeled reward remain separate from recognition', async ({ page }) => {
   await page.clock.install(); await seedSpelling(page); await launchSpelling(page); await page.getByRole('button', { name: 'Help', exact: true }).click();
   await expect(page.getByTestId('word-mission')).toHaveAttribute('data-phase', 'assist'); await expect(page.locator('.mission-banner')).toContainText('rug');
-  await page.getByTestId('spelling-input').press('r'); await page.clock.fastForward(18001); await expect(page.getByRole('button', { name: 'Try this word again', exact: true })).toBeVisible();
+  await page.getByTestId('spelling-input').press('r'); await page.clock.fastForward(15001); await expect(page.getByRole('button', { name: 'Try this word again', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Try this word again', exact: true }).click(); await expect(page.getByTestId('spelling-input')).toHaveJSProperty('readOnly', false);
   await page.getByTestId('spelling-input').pressSequentially('ug'); await expect(page.getByLabel('1 Adventure Stars this mission', { exact: true })).toBeVisible(); await finishSpelling(page);
   const saved = await spellingSave(page); expect(saved.events.map(event => event.outcome)).toEqual(['timed_out', 'modeled_completion']); expect(saved.events.every(event => event.subject === 'spelling' && !event.firstChoice)).toBe(true);

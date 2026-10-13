@@ -30,7 +30,7 @@ test('spelling audio recovery preserves its budget and a wrong letter starts the
   await page.clock.install(); await seedSpelling(page); await page.evaluate(() => { (window as any).spellingSpeech.fail = true; });
   await page.getByRole('button', { name: 'Play mission', exact: false }).click(); await page.getByRole('button', { name: 'Start spelling mission', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Replay audio', exact: true })).toBeVisible(); await page.clock.fastForward(60000);
-  await expect(page.getByTestId('spelling-timer')).toHaveText('18s'); await expect(page.getByTestId('spelling-input')).toHaveJSProperty('readOnly', true);
+  await expect(page.getByTestId('spelling-timer')).toHaveText('25s'); await expect(page.getByTestId('spelling-input')).toHaveJSProperty('readOnly', true);
   await page.evaluate(() => { (window as any).spellingSpeech.fail = false; }); await page.getByRole('button', { name: 'Replay audio', exact: true }).click();
   await expect(page.getByTestId('spelling-input')).toHaveJSProperty('readOnly', false); await page.getByTestId('spelling-input').press('x');
   await expect(page.getByText('“x” isn’t the next letter. Try another letter.', { exact: true })).toBeVisible();

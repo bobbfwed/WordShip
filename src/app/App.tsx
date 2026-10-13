@@ -357,7 +357,7 @@ export function App() {
     {selected.includes('phonics') && !readiness.phonics && <p role="alert">Sounds needs enabled, previewed and approved phoneme recordings in the parent area. No sound pack is supplied.</p>}
     {selected.includes('math') && <p>Math: addition/subtraction within 0–{settings.mathMax}. Equations remain visible; spoken math is optional.</p>}
     {selected.includes('math') && !readiness.math && <p role="alert">Enable addition or subtraction in the parent area.</p>}
-    {selected.includes('spelling') && <p>Spelling: listen, then type the word one letter at a time. Correct letters stay; incorrect letters make a soft error sound. You have 6 seconds per letter after the word is spoken. Replay and pauses stop the clock. A complete word earns one Adventure Star.</p>}
+    {selected.includes('spelling') && <p>Spelling: listen, then type the word one letter at a time. Correct letters stay; incorrect letters make a soft error sound. You get 25 seconds to start, then a fresh 15 seconds after each letter press. Replay and pauses stop the clock. A complete word earns one Adventure Star and two extra seconds of drone combat.</p>}
     {!selected.length && <p role="alert">Add questions for an enabled subject in the parent area.</p>}
     {(profile.narrationVolume ?? 1) === 0 && selected.some(subject => subject !== 'math') && <p role="alert">Turn narration up before playing Words, Sounds or Spelling.</p>}
     {wordOnly && enabled.length === 1 && <p>This is teaching-only practice with one word. Listening recognition needs more choices.</p>}

@@ -6,7 +6,7 @@ export type SpellingState = {
 };
 
 export function newSpelling(word: string): SpellingState {
-  const timeLimitMs = word.length * defaults.spelling.millisecondsPerLetter;
+  const timeLimitMs = defaults.spelling.millisecondsPerLetter + defaults.spelling.firstLetterExtraMs;
   return { correctPrefix: '', totalLetters: word.length, timeLimitMs, remainingMs: timeLimitMs,
     mistakes: 0, timeouts: 0, lastMistake: '', timedOut: false };
 }

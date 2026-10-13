@@ -248,6 +248,7 @@ export class WordMission {
     if (key === 'Backspace') { spelling.correctPrefix = spelling.correctPrefix.slice(0, -1); spelling.lastMistake = ''; this.emit(); return; }
     const character = spellingCharacter(key);
     if (!character) return;
+    this.resetSpellingTimer();
     if (character === this.state.target.normalizedText[spelling.correctPrefix.length]) {
       spelling.correctPrefix += character; spelling.lastMistake = '';
       if (spelling.correctPrefix.length < spelling.totalLetters) { this.emit(); return; }
@@ -263,10 +264,16 @@ export class WordMission {
   retrySpelling(): void {
     if (this.state.phase !== 'spelling-timeout' || this.pauses.size || !this.state.spelling || this.state.saveError) return;
     this.state.spelling.timedOut = false; this.state.spelling.lastMistake = '';
-    this.state.spelling.remainingMs = this.state.spelling.timeLimitMs;
-    this.spellingRoundAt = this.spellingClock.tick();
+    this.resetSpellingTimer(this.state.spelling.correctPrefix.length === 0);
     this.clock.setPaused('spelling-timeout', false);
     this.state.phase = 'announce'; this.speak(this.state.revealed ? 'model' : 'prompt');
+  }
+
+  private resetSpellingTimer(firstLetter = false): void {
+    const spelling = this.state.spelling!;
+    spelling.timeLimitMs = defaults.spelling.millisecondsPerLetter + (firstLetter ? defaults.spelling.firstLetterExtraMs : 0);
+    spelling.remainingMs = spelling.timeLimitMs;
+    this.spellingRoundAt = this.spellingClock.tick();
   }
 
   async capture(choiceId: string, inputMode: InputMode): Promise<void> {
@@ -377,7 +384,8 @@ export class WordMission {
         this.state.phase = 'burst'; this.phaseAt = elapsed;
         if (this.state.queuedPower && this.state.power === 3) this.activatePower();
         this.emit();
-      } else if (this.state.phase === 'burst' && elapsed - this.phaseAt >= (this.plan?.combatBurstMs ?? defaults.gameplay.combatBurstMs)) {
+      } else if (this.state.phase === 'burst' && elapsed - this.phaseAt >= (this.plan?.combatBurstMs ?? defaults.gameplay.combatBurstMs)
+        + (this.state.subject === 'spelling' ? defaults.spelling.combatTransitionExtraMs : 0)) {
         this.replays = 0;
         if (this.session.completedPromptCount >= this.questions.length) void this.end('questions_complete');
         else this.next();

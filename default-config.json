@@ -133,7 +133,9 @@
     }
   },
   "spelling": {
-    "millisecondsPerLetter": 6000,
+    "millisecondsPerLetter": 15000,
+    "firstLetterExtraMs": 10000,
+    "combatTransitionExtraMs": 2000,
     "timeoutAction": "keep_correct_letters_and_offer_same_word_retry"
   },
   "audio": {

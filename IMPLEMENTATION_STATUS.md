@@ -1,8 +1,28 @@
 # Implementation status
 
-Date: October 11, 2026 (America/Los_Angeles). Authority: `Wordship_Game_Design.md`.
+Date: October 12, 2026 (America/Los_Angeles). Authority: `Wordship_Game_Design.md`.
 
-## Current round: spelling verification and retry fixes
+## Current round: per-letter spelling timing and session-change review
+
+Spelling now allows 25 seconds for the first letter after prompt audio finishes, then resets the next-letter allowance to 15 seconds after each letter/punctuation press, including incorrect attempts. Backspace, unrelated keys and held-key repeats do not reset it. A timeout retry retains the prefix and receives 25 seconds when no letters are retained, or 15 seconds when continuing a prefix. Replay, Help, audio recovery, explicit/background/focus pauses and saving still suspend the spelling clock. Each completed spelling word adds two seconds to the configured combat burst, including the longest session burst (eight seconds becomes ten). Word recognition, sound and math combat retain their existing duration. Updated the UI, mission duration estimate, defaults, README and design/startup authority documents.
+
+Reviewed the two preceding commits, `996d0d6` (held steering keys) and `f5daafe` (mission settings save placement). New browser regressions hold A and D through answer capture without another keydown, then verify blur clears movement, on desktop and touch emulation. The spelling settings workflow now explicitly verifies the enabled flag, selected subject and question count after a page reload. The review found that a prior "Parent settings saved" message remained after further edits: all parent settings edits now show unsaved feedback, and edits made while a save is in progress cannot receive a misleading saved confirmation.
+
+### Commands and evidence
+
+| Command | Result |
+| --- | --- |
+| `npm.cmd test` | **159 passed across 19 files**, including audio unit tests, exact first/next-letter deadlines, resets after errors, pause/save exclusions, blank/partial timeout retries and exact additional combat time at both three- and eight-second base durations. |
+| `npm.cmd run build` | Strict TypeScript checking and production build passed. The existing large Phaser chunk warning remains. |
+| `npm.cmd run test:e2e -- tests/browser/spelling.spec.ts tests/browser/mission.spec.ts --output=test-results/spelling-review-final` | **36 passed** on desktop Chromium and Pixel 7 touch emulation. This targeted routine selection excludes `@audio`. |
+| `npm.cmd run test:e2e:audio -- tests/browser/spelling-audio.spec.ts --output=test-results/spelling-audio-review` | **6 passed**: Replay preserves the remaining budget and selected rate, recorded spelling preserves pitch, interrupted audio retains the first-letter allowance, and wrong letters start the error oscillator. |
+| `git diff --check` | Passed. Git reports the workspace's existing LF/CRLF conversion notices. |
+
+Initial browser attempts exposed a test fixture dependency on native page-title speech and then a second tab that did not inherit the test voice. The mission-lock case now uses the existing speech stub at browser-context scope so both tabs use the same available voice. Stalled runner/output cleanup attempts were interrupted; the successful runs used separate ignored artifact directories and permission to manage Playwright's browser processes. PowerShell blocked `npm.ps1`, so validation used `npm.cmd`.
+
+No physical iOS/Android device, native installed voice, audible pronunciation/effects quality, offline audio or home-screen behavior was checked in this round. Touch emulation is not physical phone verification. Speech fixtures verify API sequencing and rates; recording checks exercise browser media playback. A full regression was not run.
+
+## Previous round: spelling verification and retry fixes
 
 Added automated checks after the parent's explicit request. The unit baseline passed 129 tests. Added 20 spelling/input-clock tests, three audio tests and three IndexedDB/backup tests, for **155 unit tests across 19 files**. Nine routine spelling browser cases and three opt-in spelling audio cases run on desktop Chromium and Pixel 7 touch emulation, bringing routine selection to 74 and opt-in audio selection to 30.
 

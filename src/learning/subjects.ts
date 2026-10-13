@@ -24,7 +24,8 @@ export function questionSequence(composition: MissionBlock[], enabled: Subject[]
 }
 export function missionEstimate(questions: number, spellingQuestions = 0, longestSpellingWord = 5): string {
   if (!questions) return 'No questions selected';
-  const seconds = (questions - spellingQuestions) * 24 + spellingQuestions * (longestSpellingWord * defaults.spelling.millisecondsPerLetter / 1000 + 8);
+  const seconds = (questions - spellingQuestions) * 24 + spellingQuestions * (longestSpellingWord * defaults.spelling.millisecondsPerLetter / 1000
+    + defaults.spelling.firstLetterExtraMs / 1000 + defaults.spelling.combatTransitionExtraMs / 1000 + 8);
   const low = Math.max(1, Math.ceil(questions * 12 / 60)), high = Math.max(low + 1, Math.ceil(seconds / 60));
   return `About ${low}–${high} minutes, at your pace`;
 }

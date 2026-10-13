@@ -12,7 +12,7 @@ export function SpellingPanel({ mission, state, blocked }: { mission: WordMissio
     <div className="spelling-status"><strong>{state.phase === 'saving' ? 'Saving your progress…' : spelling.timedOut ? 'Your letters are safe' : state.speaking ? 'Listen to your word…' : 'Type what you heard'}</strong>
       <span data-testid="spelling-timer" aria-label={`${seconds} seconds left`}>{seconds}s</span></div>
     <progress aria-label="Spelling time remaining" value={spelling.remainingMs} max={spelling.timeLimitMs} />
-    <p className="spelling-budget">6 seconds per letter · {spelling.totalLetters} letters · {spelling.timeLimitMs / 1000} seconds</p>
+    <p className="spelling-budget">25 seconds to start · 15 seconds after each letter press · {spelling.totalLetters} letters</p>
     <div className="spelling-letters" aria-hidden="true">{Array.from({ length: spelling.totalLetters }, (_, index) =>
       <span key={index} className={index < spelling.correctPrefix.length ? 'filled' : ''}>{spelling.correctPrefix[index] ?? '·'}</span>)}</div>
     <label htmlFor="spelling-input" className="field-label">Type the word</label>

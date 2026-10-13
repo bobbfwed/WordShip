@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import defaults from '../../default-config.json';
 import { AudioPreview } from '../audio/preview';
 import { recordingFor, starterRecordings, missionCues } from '../audio/words';
@@ -26,6 +26,7 @@ export function WordEditor(props: Props) {
   const [transferBusy, setTransferBusy] = useState(false);
   const [restoreGeneration, setRestoreGeneration] = useState(0);
   const [settings, setSettings] = useState(props.profile);
+  const settingsVersion = useRef(0);
   const [cuesPreviewed, setCuesPreviewed] = useState(false);
   const previewAudio = useMemo(() => new AudioPreview(), []);
   useEffect(() => () => previewAudio.cancel(), [previewAudio]);
@@ -44,9 +45,19 @@ export function WordEditor(props: Props) {
     finally { setBusy(false); }
   }
 
+  function changeSettings(next: Profile) {
+    settingsVersion.current++;
+    setSettings(next); setStatus('Unsaved parent settings. Save to keep your changes.');
+  }
+
   async function saveSettings() {
+    const version = settingsVersion.current;
     setBusy(true);
-    try { await props.repository.saveProfile({ ...settings, id: props.profile.id, nickname: props.profile.nickname, pageSpeech: props.profile.pageSpeech }); await props.onRefresh(); setStatus('Parent settings saved.'); }
+    try {
+      await props.repository.saveProfile({ ...settings, id: props.profile.id, nickname: props.profile.nickname, pageSpeech: props.profile.pageSpeech });
+      await props.onRefresh();
+      setStatus(settingsVersion.current === version ? 'Parent settings saved.' : 'Unsaved parent settings. Save to keep your changes.');
+    }
     catch { setStatus('Could not save. Your settings are still here; try again.'); }
     finally { setBusy(false); }
   }
@@ -67,7 +78,7 @@ export function WordEditor(props: Props) {
     <p>Changes apply to the next mission. Re-pasting a word keeps its age and practice history. Archive words instead of deleting their evidence.</p>
     <div className="parent-summary"><span>First picks: <strong>{firstChoices.filter(event => event.outcome === 'independent_correct').length} of {firstChoices.length}</strong></span><span>Completed with help: <strong>{profileEvents.filter(event => event.outcome === 'assisted_correct').length}</strong></span><span>Teaching completions: <strong>{profileEvents.filter(event => event.outcome === 'modeled_completion').length}</strong></span></div>
     <SubjectEvidence events={profileEvents} sounds={props.sounds} words={props.words} />
-    <SubjectSettingsPanel profile={settings} onChange={setSettings} />
+    <SubjectSettingsPanel profile={settings} onChange={changeSettings} />
     <button className="button primary" disabled={busy} onClick={() => void saveSettings()}>Save parent settings</button>
     <p role="status" className="feedback">{status}</p>
     <PhonicsPanel key={restoreGeneration} sounds={props.sounds} assets={props.assets} repository={props.repository} preview={previewAudio} onRefresh={props.onRefresh} />
@@ -84,16 +95,16 @@ export function WordEditor(props: Props) {
       <h2 id="settings-heading">Controls and sound</h2>
       <p>Recorded-word missions use short Windows voice cues: “Find,” “Let’s try that one again. Find,” and “Let’s learn.”</p>
       <button className="button secondary" disabled={busy} onClick={() => void previewCues()}>Preview mission cues</button>
-      <label className="check-label"><input type="checkbox" disabled={!cuesPreviewed && !settings.cuesReviewed} checked={settings.cuesReviewed ?? false} onChange={event => setSettings({ ...settings, cuesReviewed: event.target.checked })} />I listened and the mission cues are clear.</label>
-      <label className="check-label"><input type="checkbox" checked={settings.precision ?? false} onChange={event => setSettings({ ...settings, precision: event.target.checked })} />Precision controls: tap/click a pod to command capture.</label>
-      <label className="check-label"><input type="checkbox" checked={settings.reducedEffects ?? matchMedia('(prefers-reduced-motion: reduce)').matches} onChange={event => setSettings({ ...settings, reducedEffects: event.target.checked })} />Reduced effects: calmer engine, fewer particles, no shake.</label>
+      <label className="check-label"><input type="checkbox" disabled={!cuesPreviewed && !settings.cuesReviewed} checked={settings.cuesReviewed ?? false} onChange={event => changeSettings({ ...settings, cuesReviewed: event.target.checked })} />I listened and the mission cues are clear.</label>
+      <label className="check-label"><input type="checkbox" checked={settings.precision ?? false} onChange={event => changeSettings({ ...settings, precision: event.target.checked })} />Precision controls: tap/click a pod to command capture.</label>
+      <label className="check-label"><input type="checkbox" checked={settings.reducedEffects ?? matchMedia('(prefers-reduced-motion: reduce)').matches} onChange={event => changeSettings({ ...settings, reducedEffects: event.target.checked })} />Reduced effects: calmer engine, fewer particles, no shake.</label>
       <label className="field-label" htmlFor="parent-voice">Whole-word device voice</label>
-      <select id="parent-voice" value={settings.voiceURI} onChange={event => setSettings({ ...settings, voiceURI: event.target.value })}>
+      <select id="parent-voice" value={settings.voiceURI} onChange={event => changeSettings({ ...settings, voiceURI: event.target.value })}>
         <option value="">Use approved recordings</option>
         {props.voices.map(voice => <option key={voice.voiceURI} value={voice.voiceURI}>{voice.name} ({voice.localService ? 'local' : 'remote'})</option>)}
       </select>
-      <label className="check-label"><input type="checkbox" checked={settings.remoteVoiceConsent} onChange={event => setSettings({ ...settings, remoteVoiceConsent: event.target.checked })} />Allow remote device speech to process word text. Recordings stay local.</label>
-      {(['narrationVolume', 'effectsVolume', 'musicVolume'] as const).map((key, index) => <label className="volume-label" key={key}>{['Narration', 'Effects', 'Music'][index]}<input aria-label={`${['Narration', 'Effects', 'Music'][index]} volume`} type="range" min={0} max={1} step={.05} value={settings[key] ?? [1, .35, .12][index]} onChange={event => setSettings({ ...settings, [key]: Number(event.target.value) })} /></label>)}
+      <label className="check-label"><input type="checkbox" checked={settings.remoteVoiceConsent} onChange={event => changeSettings({ ...settings, remoteVoiceConsent: event.target.checked })} />Allow remote device speech to process word text. Recordings stay local.</label>
+      {(['narrationVolume', 'effectsVolume', 'musicVolume'] as const).map((key, index) => <label className="volume-label" key={key}>{['Narration', 'Effects', 'Music'][index]}<input aria-label={`${['Narration', 'Effects', 'Music'][index]} volume`} type="range" min={0} max={1} step={.05} value={settings[key] ?? [1, .35, .12][index]} onChange={event => changeSettings({ ...settings, [key]: Number(event.target.value) })} /></label>)}
       <p className="fine-print">The selected voice speaks throughout the game, including reviewed words with saved recordings. Save before previewing individual words below. Turning narration off prevents audio-dependent missions from launching.</p>
     </section>
     <section aria-labelledby="word-list-heading"><h2 id="word-list-heading">Your words · {props.words.length}</h2>

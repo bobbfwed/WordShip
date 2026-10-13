@@ -33,7 +33,7 @@ export function SubjectSettingsPanel({ profile, onChange }: { profile: Profile; 
     <button className="button secondary" disabled={composition.length >= 20 || composition.reduce((sum, block) => sum + block.questions, 0) >= 100}
       onClick={() => update([...composition, { subject: 'words', questions: 1 }])}>Add question block</button>
     <p>{count} enabled questions · {missionEstimate(count, sequence.filter(subject => subject === 'spelling').length)}. Up to 100 questions in 20 blocks; disabled subjects are skipped.</p>
-    <p>Spelling uses the same active, approved words. Add a Spelling block anywhere in the mission order. Players type on the keyboard, with 6 seconds per letter after the prompt; Replay, Help and pauses stop that timer. A timeout keeps correct letters for another attempt.</p>
+    <p>Spelling uses the same active, approved words. Add a Spelling block anywhere in the mission order. Players get 25 seconds to start typing after the prompt, then a fresh 15 seconds after each letter press. Replay, Help and pauses stop the timer. A timeout keeps correct letters for another attempt. Completed spelling words give two extra seconds of drone combat.</p>
     <label className="field-label" htmlFor="math-range">Math range</label><select id="math-range" value={settings.mathMax}
       onChange={event => onChange({ ...profile, subjects: { ...settings, mathMax: Number(event.target.value) as 5 | 10 } })}><option value="10">0–10</option><option value="5">0–5</option></select>
     {(['addition', 'subtraction'] as const).map(operation => <label className="check-label" key={operation}><input type="checkbox" aria-label={`Enable ${operation}`} checked={settings[operation]}

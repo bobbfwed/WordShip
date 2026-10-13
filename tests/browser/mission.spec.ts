@@ -16,7 +16,7 @@ async function readSave(page: Page) {
 
 // Test-only fixtures use the public browser storage and speech APIs, never a game debug route.
 async function seed(page: Page, kind: 'recording' | 'tts', questions = 6) {
-  if (kind === 'tts') await page.addInitScript(() => {
+  if (kind === 'tts') await page.context().addInitScript(() => {
     const voice = { voiceURI: 'test-local', name: 'Test local voice', lang: 'en-US', localService: true, default: true };
     Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: class { constructor(public text: string) {} } });
     Object.defineProperty(speechSynthesis, 'getVoices', { value: () => [voice] });
@@ -238,16 +238,16 @@ test('independent answer stays private; wrong choice then Help preserves evidenc
 });
 
 test('mission lock rejects a second tab and releases after landing', async ({ page }) => {
-  await seed(page, 'recording'); await page.getByRole('button', { name: 'Start teaching practice' }).click();
-  await expect(page.getByTestId('word-mission')).toHaveAttribute('data-phase', 'assist', { timeout: 10000 });
+  await seed(page, 'tts'); await page.getByRole('button', { name: 'Start word mission', exact: true }).click();
+  await expect(page.getByTestId('word-mission')).toHaveAttribute('data-phase', 'choice', { timeout: 10000 });
   const other = await page.context().newPage(); await other.goto('/');
   await other.getByRole('button', { name: 'Play mission' }).click();
-  await other.getByRole('button', { name: 'Start teaching practice' }).click();
+  await other.getByRole('button', { name: 'Start word mission', exact: true }).click();
   await expect(other.getByText('A mission is already running', { exact: false })).toBeVisible();
   await page.bringToFront(); await page.getByRole('button', { name: 'Finish now', exact: true }).first().click();
   await expect(page.getByRole('heading', { name: 'Nice collecting!' })).toBeVisible();
-  await other.bringToFront(); await other.getByRole('button', { name: 'Start teaching practice' }).click();
-  await expect(other.getByTestId('word-mission')).toHaveAttribute('data-phase', 'assist', { timeout: 10000 });
+  await other.bringToFront(); await other.getByRole('button', { name: 'Start word mission', exact: true }).click();
+  await expect(other.getByTestId('word-mission')).toHaveAttribute('data-phase', 'choice', { timeout: 10000 });
   await other.close();
 });
 
@@ -297,6 +297,24 @@ test('four long words stay readable and collectable in four staggered columns', 
   const firstChoice = await labels.first().innerText(); await labels.first().click({ force: true });
   await expect.poll(async () => (await readSave(page)).events.filter(event => !event.sessionId.startsWith('fixture')).map(event => event.choice)).toEqual([firstChoice]);
   await page.getByRole('button', { name: 'Finish now', exact: true }).click();
+});
+
+for (const key of ['a', 'd']) test(`held ${key.toUpperCase()} continues steering after answer capture and clears on blur`, async ({ page }) => {
+  await seed(page, 'tts', 1); await page.getByRole('button', { name: 'Start word mission', exact: true }).click();
+  const mission = page.getByTestId('word-mission'), surface = page.getByTestId('mission-flight');
+  await expect(mission).toHaveAttribute('data-phase', 'choice');
+  await page.getByRole('button', { name: 'Help', exact: true }).click();
+  await expect(mission).toHaveAttribute('data-phase', 'assist');
+  const pod = page.locator('.modeled-pod'), podBox = (await pod.boundingBox())!, canvasBox = (await surface.locator('canvas').boundingBox())!;
+  const captureX = (podBox.x + podBox.width / 2 - canvasBox.x) / canvasBox.width * 720;
+  await pod.click({ force: true }); await page.keyboard.down(key);
+  await expect(mission).toHaveAttribute('data-phase', 'burst');
+  const direction = key === 'a' ? -1 : 1;
+  await expect.poll(async () => direction * (Number(await surface.getAttribute('data-ship-x')) - captureX)).toBeGreaterThan(25);
+  await page.getByRole('button', { name: 'Pause', exact: true }).focus(); await surface.focus();
+  await page.waitForTimeout(150); const stoppedX = Number(await surface.getAttribute('data-ship-x'));
+  await page.waitForTimeout(200); expect(Number(await surface.getAttribute('data-ship-x'))).toBe(stoppedX);
+  await page.keyboard.up(key); await page.getByRole('button', { name: 'Finish now', exact: true }).click();
 });
 
 test('word scene supports steering and background pause, waits past the old deadline, and lands after its question', async ({ page }, testInfo) => {
