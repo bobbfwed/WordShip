@@ -90,7 +90,10 @@ export class WordScene extends Phaser.Scene {
       if (state.shields < this.state.shields) { this.explode(this.ship.x, this.ship.y, 0xf2c16d, 8); this.audio.effect('hit'); this.ship.y = Math.min(1170, this.ship.y + 30); }
       if (state.phase === 'rescue' && this.state.phase !== 'rescue') { this.ship.setPosition(360, 1100); this.enemies.forEach(enemy => { enemy.active = false; enemy.image.setVisible(false); }); }
       this.state = state;
-      if (!this.mission.inputEnabled || state.subject === 'spelling' && state.phase !== 'burst') { this.drag = undefined; this.dwell.reset(); Object.values(this.keys ?? {}).forEach(key => key.reset()); }
+      // Input can be temporarily gated while an answer is saved or feedback is
+      // shown. Keep held keys tracked so continuous steering resumes when the
+      // next phase accepts input; blur explicitly clears them above.
+      if (!this.mission.inputEnabled || state.subject === 'spelling' && state.phase !== 'burst') { this.drag = undefined; this.dwell.reset(); }
     });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, unsubscribe);
     this.surface.dataset.ready = 'true';
