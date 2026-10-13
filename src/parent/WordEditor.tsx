@@ -68,6 +68,8 @@ export function WordEditor(props: Props) {
     <div className="parent-summary"><span>First picks: <strong>{firstChoices.filter(event => event.outcome === 'independent_correct').length} of {firstChoices.length}</strong></span><span>Completed with help: <strong>{profileEvents.filter(event => event.outcome === 'assisted_correct').length}</strong></span><span>Teaching completions: <strong>{profileEvents.filter(event => event.outcome === 'modeled_completion').length}</strong></span></div>
     <SubjectEvidence events={profileEvents} sounds={props.sounds} words={props.words} />
     <SubjectSettingsPanel profile={settings} onChange={setSettings} />
+    <button className="button primary" disabled={busy} onClick={() => void saveSettings()}>Save parent settings</button>
+    <p role="status" className="feedback">{status}</p>
     <PhonicsPanel key={restoreGeneration} sounds={props.sounds} assets={props.assets} repository={props.repository} preview={previewAudio} onRefresh={props.onRefresh} />
     <section className="parent-panel" aria-labelledby="paste-heading">
       <h2 id="paste-heading">Paste this week’s words</h2>
@@ -92,10 +94,8 @@ export function WordEditor(props: Props) {
       </select>
       <label className="check-label"><input type="checkbox" checked={settings.remoteVoiceConsent} onChange={event => setSettings({ ...settings, remoteVoiceConsent: event.target.checked })} />Allow remote device speech to process word text. Recordings stay local.</label>
       {(['narrationVolume', 'effectsVolume', 'musicVolume'] as const).map((key, index) => <label className="volume-label" key={key}>{['Narration', 'Effects', 'Music'][index]}<input aria-label={`${['Narration', 'Effects', 'Music'][index]} volume`} type="range" min={0} max={1} step={.05} value={settings[key] ?? [1, .35, .12][index]} onChange={event => setSettings({ ...settings, [key]: Number(event.target.value) })} /></label>)}
-      <button className="button secondary" disabled={busy} onClick={() => void saveSettings()}>Save parent settings</button>
       <p className="fine-print">The selected voice speaks throughout the game, including reviewed words with saved recordings. Save before previewing individual words below. Turning narration off prevents audio-dependent missions from launching.</p>
     </section>
-    <p role="status" className="feedback">{status}</p>
     <section aria-labelledby="word-list-heading"><h2 id="word-list-heading">Your words · {props.words.length}</h2>
       <p>Preview and approve each word’s pronunciation. The starter files were synthesized with Microsoft David; they are not human recordings or phonics clips.</p>
       {props.words.map(word => <WordRow key={`${restoreGeneration}:${word.id}`} {...props} word={word} previewAudio={previewAudio} />)}

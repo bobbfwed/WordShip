@@ -16,7 +16,7 @@ export function SubjectSettingsPanel({ profile, onChange }: { profile: Profile; 
   };
   const sequence = questionSequence(composition, selectedSubjects('mixed', settings)), count = sequence.length;
   return <section className="parent-panel"><h2>Mission subjects</h2>
-    <p>Choose how many questions to play and their order. Retries stay on the same question. Save parent settings below.</p>
+    <p>Choose how many questions to play and their order. New blocks start as Words, so choose Spelling in the block’s Subject menu. Retries stay on the same question. Save parent settings below.</p>
     {subjects.map(subject => <div className="subject-setting" key={subject}>
       <label className="check-label"><input type="checkbox" aria-label={`Enable ${subjectNames[subject]}`} checked={settings.enabled[subject] && settings.weights[subject] > 0}
         onChange={event => onChange({ ...profile, subjects: { ...settings, enabled: { ...settings.enabled, [subject]: event.target.checked }, weights: { ...settings.weights, [subject]: event.target.checked ? Math.max(1, settings.weights[subject]) : settings.weights[subject] } } })} />{subjectNames[subject]}</label>
