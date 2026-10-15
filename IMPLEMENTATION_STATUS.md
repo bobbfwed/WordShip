@@ -2,6 +2,14 @@
 
 Date: October 14, 2026 (America/Los_Angeles). Authority: `Wordship_Game_Design.md` and `Wordship_Cloud_Sync_Google_SignIn_Addendum.md`.
 
+## Next steps
+
+Requested priorities, in order:
+
+1. **Clear enemy-damage feedback.** Make it obvious when an enemy hit causes damage, for example with a brief screen shake. Respect reduced effects, screen-shake settings and reading clarity.
+2. **Build for mobile.** Prepare a mobile build and complete mobile compatibility, including touch controls, responsive layouts and device audio.
+3. **Test on mobile.** Test the mobile build on physical iOS and Android devices, covering controls, readability, audio, performance, installation and offline behavior. Record actual results and remaining limitations.
+
 ## Current round: expanded ship catalog and handoff integration
 
 Three Luna agents implemented the expanded catalog/save/sync, modular art/builder, and combat/audio/maps in separate file groups. Root reviewed their implementations and corrected integration defects before committing the final round. The current design and cloud addendum retain precedence over older handoff details: question-count missions, per-letter spelling timers, reviewed audio, profile isolation and existing reward earn conditions remain in effect.
