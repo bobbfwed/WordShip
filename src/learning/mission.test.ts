@@ -100,13 +100,13 @@ describe('word mission integrity', () => {
     const wrong = options.find(option => option.id !== mission.snapshot().target!.id)!;
     await mission.capture(wrong.id, 'precision'); await settle(); expect(mission.snapshot().shields).toBe(2);
     await mission.capture(mission.snapshot().target!.id, 'precision'); await settle(); await advance(600);
-    expect(mission.snapshot()).toMatchObject({ phase: 'burst', power: 0, queuedPower: false, effect: ability === 'nova' ? null : ability, nova: ability === 'nova' ? 1 : 0 });
+    expect(mission.snapshot()).toMatchObject({ phase: 'burst', power: 0, queuedPower: false, effect: ability === 'nova' ? 'pulse.nova-burst' : ability, nova: ability === 'nova' ? 1 : 0 });
     const shields = mission.snapshot().shields; mission.combatHit(); expect(mission.snapshot().shields).toBe(ability === 'shield' ? shields : shields - 1);
     await advance(3000); expect(mission.snapshot().phase).toBe('choice');
     const beforeWrong = mission.snapshot().shields, newWrong = mission.snapshot().options.find(option => option.id !== mission.snapshot().target!.id)!;
     await mission.capture(newWrong.id, 'precision'); await settle(); expect(mission.snapshot().shields).toBe(beforeWrong - 1);
     expect(events.at(-1)).toMatchObject({ outcome: 'independent_incorrect', firstChoice: true, priorHelp: false });
-    mission.pause('background', true); await advance(10000); expect(mission.snapshot().effect).toBe(ability === 'nova' ? null : ability);
+    mission.pause('background', true); await advance(10000); expect(mission.snapshot().effect).toBe(ability === 'nova' ? 'pulse.nova-burst' : ability);
     mission.pause('background', false); await advance(6000); expect(mission.snapshot().effect).toBeNull();
     expect(events.filter(event => event.firstChoice && event.priorHelp)).toHaveLength(0); expect(mission.snapshot().stars).toBe(4);
   });

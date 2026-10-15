@@ -38,6 +38,10 @@ export class WordAudio implements MissionAudio {
   private generation = 0;
   private quiet = true;
   private nextMusicAt = 0;
+  private readonly combatBuffers = new Map<string, AudioBuffer>();
+  private readonly combatLastPlayed = new Map<string, number>();
+  private readonly combatSources = new Set<AudioBufferSourceNode>();
+  private disposed = false;
 
   constructor(private readonly profile: Profile, private readonly voices: SpeechSynthesisVoice[], private readonly assets: AudioAsset[]) {}
 
@@ -157,12 +161,42 @@ export class WordAudio implements MissionAudio {
   cancel(): void {
     this.generation++;
     this.preview.cancel();
+    this.stopCombat();
     this.source?.stop(); this.source = undefined;
     const reject = this.reject; this.reject = undefined;
     reject?.(new Error('Interrupted audio.'));
   }
 
-  setQuiet(quiet: boolean): void { this.quiet = quiet; }
+  setQuiet(quiet: boolean): void { this.quiet = quiet; if (quiet) this.stopCombat(); }
+
+  /** Preload equipped chiptune cues so missing selected audio fails before play. */
+  async prepareCombat(weaponId: string, pulseId: string): Promise<void> {
+    if ((this.profile.effectsVolume ?? .35) <= 0) return;
+    const files = [weaponId, pulseId].filter(id => /^(weapon|pulse)\.[a-z0-9-]+$/.test(id));
+    for (const id of files) {
+      if (this.combatBuffers.has(id)) continue;
+      const [category, slug] = id.split('.');
+      const url = `/assets/expansion/audio/${category === 'weapon' ? 'weapons' : 'pulses'}/${slug}.wav`;
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(`The selected ${category} sound could not load.`);
+      this.combatBuffers.set(id, await this.context.decodeAudioData(await response.arrayBuffer()));
+    }
+  }
+
+  playCombat(id: string): void {
+    const buffer = this.combatBuffers.get(id);
+    if (!buffer || this.quiet || this.context.state !== 'running') return;
+    const now = this.context.currentTime, rateLimit = id.startsWith('pulse.') ? .42 : .11;
+    if (now - (this.combatLastPlayed.get(id) ?? -Infinity) < rateLimit) return;
+    this.combatLastPlayed.set(id, now);
+    const source = this.context.createBufferSource(), gain = this.context.createGain();
+    source.buffer = buffer; gain.gain.value = Math.max(0, Math.min(1, this.profile.effectsVolume ?? .35)) * .42;
+    source.connect(gain); gain.connect(this.context.destination); this.combatSources.add(source);
+    source.onended = () => { this.combatSources.delete(source); source.disconnect(); gain.disconnect(); };
+    source.start();
+  }
+
+  private stopCombat(): void { for (const source of this.combatSources) { try { source.stop(); } catch {} } this.combatSources.clear(); }
 
   spellingError(): void { this.effect('error'); }
 
@@ -194,9 +228,12 @@ export class WordAudio implements MissionAudio {
   }
 
   dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
     this.cancel();
+    this.stopCombat();
     for (const url of this.slowUrls.values()) URL.revokeObjectURL(url);
     this.slowUrls.clear(); this.wordFiles.clear(); this.buffers.clear();
-    void this.context.close();
+    void this.context.close().catch(() => {});
   }
 }

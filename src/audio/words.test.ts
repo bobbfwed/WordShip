@@ -62,6 +62,29 @@ describe('global game voice', () => {
     } finally { audio.dispose(); muted.dispose(); }
   });
 
+  it('preloads equipped combat WAVs and stops one-shot effects on cancel or idempotent dispose', async () => {
+    const sources: { stop: ReturnType<typeof vi.fn>; onended?: () => void; connect(): void; disconnect(): void; start(): void }[] = [];
+    const closes: ReturnType<typeof vi.fn>[] = [];
+    vi.stubGlobal('AudioContext', class {
+      state = 'running'; currentTime = 1; destination = {};
+      decodeAudioData = async (bytes: ArrayBuffer) => { expect(bytes.byteLength).toBe(4); return {} as AudioBuffer; };
+      close = vi.fn(async () => { closes.push(this.close); });
+      createGain = () => ({ gain: { value: 1 }, connect() {}, disconnect() {} });
+      createBufferSource() { const source = { stop: vi.fn(), onended: undefined as (() => void) | undefined, connect() {}, disconnect() {}, start() {} }; sources.push(source); return source; }
+    });
+    const fetchClip = vi.fn(async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(4) })); vi.stubGlobal('fetch', fetchClip);
+    const audio = new WordAudio({ ...newProfile(), effectsVolume: .5 }, [], []);
+    await audio.prepareCombat('weapon.hookcaster', 'pulse.gravity-well');
+    expect(fetchClip).toHaveBeenCalledTimes(2);
+    audio.setQuiet(false); audio.playCombat('weapon.hookcaster'); audio.playCombat('pulse.gravity-well');
+    expect(sources).toHaveLength(2);
+    audio.cancel(); expect(sources.every(source => source.stop.mock.calls.length === 1)).toBe(true);
+    audio.dispose(); audio.dispose(); expect(closes).toHaveLength(1);
+    const muted = new WordAudio({ ...newProfile(), effectsVolume: 0 }, [], []);
+    await muted.prepareCombat('weapon.pulse-blaster', 'pulse.nova-burst');
+    expect(fetchClip).toHaveBeenCalledTimes(2); muted.dispose();
+  });
+
   it('uses a selected voice for already-reviewed words regardless of clip or previous voice', () => {
     const profile = { ...newProfile(), voiceURI: local.voiceURI };
     expect(audioEligible(word, [], profile, [local])).toBe(true);

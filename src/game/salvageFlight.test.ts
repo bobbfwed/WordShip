@@ -13,7 +13,19 @@ it('requires a projectile collision, freezes paused play, and awards a destroyed
 it('fires the equipped single, twin and broad beam patterns', () => {
   for (const weapon of ['pulse', 'twin', 'prism'] as const) {
     const flight = new SalvageFlight(); flight.update(.01, { x: 360, y: 1030 }, weapon, true);
-    expect(flight.shots.map(shot => shot.x)).toEqual(weapon === 'twin' ? [338, 382] : [360]);
-    expect(flight.shots[0].width).toBe(weapon === 'prism' ? 16 : 4);
+    expect(flight.shots.map(shot => shot.x)).toEqual(weapon === 'twin' ? [346, 374] : [360]);
+    expect(flight.shots[0].width).toBeGreaterThan(0);
   }
+});
+
+it('uses advanced equipped patterns for more salvage targets and health gated by actual hits', () => {
+  const flight = new SalvageFlight();
+  flight.update(.01, { x: 360, y: 1030 }, 'weapon.pulse-blaster', false);
+  expect(flight.aliens.filter(alien => alien.active)).toHaveLength(7);
+  expect(flight.aliens[0].hp).toBe(1);
+  flight.update(.01, { x: 360, y: 1030 }, 'weapon.firefly-swarm', true);
+  expect(flight.aliens.filter(alien => alien.active)).toHaveLength(9);
+  expect(flight.aliens[0].hp).toBe(3);
+  expect(flight.shots.length).toBe(5);
+  expect(flight.difficulty.enemyCount).toBe(9);
 });

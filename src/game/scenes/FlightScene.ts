@@ -1,14 +1,21 @@
 import Phaser from 'phaser';
 import defaults from '../../../default-config.json';
 import { ActiveClock, clampShip, relativeDrag, steer, type Point } from '../../platform/flight';
-import { shipArt, type Loadout } from '../../learning/progression';
-import { drawScenery } from '../scenery';
+import { canonicalItemId, type Loadout } from '../../learning/progression';
+import { createMapLayers, drawScenery, loadMapLayers, parallaxRates } from '../scenery';
+import { createTrailEmitter, queueTrailAsset, type TrailEmitterHandle } from '../../expansion/trails';
+import { weaponProjectilePath, type WeaponId } from '../../expansion/combat';
+import type { WordAudio } from '../../audio/words';
 import { SalvageFlight } from '../salvageFlight';
+import { createShipContainer, queueShipLayers } from '../../expansion/shipRenderer';
 
 export class FlightScene extends Phaser.Scene {
-  private ship!: Phaser.GameObjects.Image;
+  private ship!: Phaser.GameObjects.Container;
   private effects!: Phaser.GameObjects.Graphics;
   private scenery!: Phaser.GameObjects.Graphics;
+  private mapLayers: Phaser.GameObjects.TileSprite[] = [];
+  private projectileSprites: Phaser.GameObjects.Image[] = [];
+  private trailEmitter?: TrailEmitterHandle;
   private keys?: Record<string, Phaser.Input.Keyboard.Key>;
   private drag?: Point;
   private readonly clock = new ActiveClock(() => performance.now());
@@ -23,21 +30,31 @@ export class FlightScene extends Phaser.Scene {
   }));
 
   constructor(private readonly surface: HTMLElement, private readonly onPause: () => void, private readonly loadout: Loadout,
-    private readonly salvageMode = false, private readonly onSalvage: (id: string) => void = () => {}) {
+    private readonly salvageMode = false, private readonly onSalvage: (id: string) => void = () => {}, private readonly audio?: WordAudio) {
     super(salvageMode ? 'salvage-run' : 'flight-check');
     this.clock.setPaused('focus', true);
   }
 
-  preload(): void { this.load.svg('equipped-ship', shipArt(this.loadout), { width: 96, height: 87 }); }
+  preload(): void {
+    this.load.on('loaderror', (file: { key?: string; src?: string }) => { this.surface.dataset.assetError = file.src ?? file.key ?? 'selected flight asset'; });
+    queueShipLayers(this, this.loadout, 'flight-ship');
+    const weapon = canonicalItemId('weapon', this.loadout.weapon) as WeaponId;
+    queueTrailAsset(this, this.loadout.trail, 'flight');
+    loadMapLayers(this, this.loadout.map, 'flight-map');
+    this.load.image('flight-projectile', weaponProjectilePath(weapon));
+  }
 
   create(): void {
-    this.cameras.main.setBackgroundColor(this.loadout.map === 'ice' ? '#0b1c32' : '#080f24');
+    this.cameras.main.setBackgroundColor(canonicalItemId('map', this.loadout.map) === 'map.ice-ring' ? '#0b1c32' : '#080f24');
     this.scenery = this.add.graphics();
+    this.mapLayers = createMapLayers(this, 'flight-map');
     const guide = this.add.graphics();
     guide.lineStyle(1, 0x26426a, 0.5).strokeRoundedRect(28, 704, 664, 484, 24);
 
     this.effects = this.add.graphics();
-    this.ship = this.add.image(360, 1030, 'equipped-ship');
+    this.ship = createShipContainer(this, 360, 1030, this.loadout, 'flight-ship');
+    this.trailEmitter = createTrailEmitter(this, this.ship, this.loadout.trail, { keyPrefix: 'flight' });
+    this.projectileSprites = Array.from({ length: 96 }, () => this.add.image(0, 0, 'flight-projectile').setVisible(false).setDepth(2));
 
     this.keys = this.input.keyboard?.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,SPACE', false) as typeof this.keys;
     this.input.keyboard?.on('keydown-ESC', () => { if (this.focused()) this.onPause(); });
@@ -63,6 +80,7 @@ export class FlightScene extends Phaser.Scene {
     this.clock.setPaused(reason, paused);
     this.lastElapsed = this.clock.tick();
     if (paused) {
+      this.audio?.setQuiet(true);
       this.drag = undefined;
       this.firing = false;
       for (const key of Object.values(this.keys ?? {})) key.reset();
@@ -83,6 +101,9 @@ export class FlightScene extends Phaser.Scene {
     const elapsed = this.clock.tick();
     const seconds = Math.min(0.05, Math.max(0, elapsed - this.lastElapsed) / 1000);
     this.lastElapsed = elapsed;
+    const speechActive = typeof speechSynthesis !== 'undefined' && speechSynthesis.speaking;
+    const audioQuiet = !this.salvageMode || this.clock.paused || !this.focused() || speechActive;
+    this.audio?.setQuiet(audioQuiet);
     if (!this.clock.paused && this.focused() && this.keys) {
       const down = (first: string, second: string) => Number(this.keys![first].isDown || this.keys![second].isDown);
       const moved = steer(this.ship, {
@@ -92,29 +113,30 @@ export class FlightScene extends Phaser.Scene {
       this.ship.setPosition(moved.x, moved.y);
     }
     this.effects.clear();
-    this.scenery.clear(); drawScenery(this.scenery, this.loadout.map, elapsed / 1000, true);
-    if (this.loadout.map === 'starfield') for (const star of this.stars) {
+    this.scenery.clear(); this.mapLayers.forEach((layer, index) => { layer.tilePositionY = elapsed / 1000 * parallaxRates(true)[index]; });
+    drawScenery(this.scenery, this.loadout.map, elapsed / 1000, true, this.salvageMode);
+    if (canonicalItemId('map', this.loadout.map) === 'map.starfield') for (const star of this.stars) {
       star.y = (star.y + star.speed * seconds) % defaults.display.logicalHeight;
       this.effects.fillStyle(star.speed > 60 ? 0xa6ccf4 : 0x43597c)
         .fillRect(star.x, star.y, 2, Math.round(star.speed / 12));
     }
-    this.effects.fillStyle(this.loadout.trail === 'gold' ? 0xfacb70 : 0x75edda, 0.7).fillRect(this.ship.x - 7, this.ship.y + 38, 14, (this.loadout.trail === 'flare' ? 50 : 20) + Math.sin(elapsed / 90) * 6);
-    if (!this.salvageMode) for (let i = 0; i < 6; i++) {
-      const y = this.ship.y - 45 - ((elapsed * 0.5 + i * 170) % 1050);
-      if (y > 0) for (const offset of this.loadout.weapon === 'twin' ? [-22, 22] : [0])
-        this.effects.fillStyle(this.loadout.weapon === 'prism' ? 0xdac0ff : 0x8cebe0, 0.65).fillRect(this.ship.x + offset - 2, y, this.loadout.weapon === 'prism' ? 12 : 4, this.loadout.weapon === 'prism' ? 70 : 16);
-    }
+    this.trailEmitter?.update(seconds);
     if (this.salvageMode) {
       const active = !this.clock.paused && this.focused(), firing = defaults.gameplay.autoFire || this.firing || Boolean(this.keys?.SPACE.isDown);
       for (const id of this.salvage.update(active ? seconds : 0, this.ship, this.loadout.weapon, firing)) this.onSalvage(id);
-      this.salvage.aliens.forEach(alien => {
+      if (active && this.salvage.didFire) this.audio?.playCombat(canonicalItemId('weapon', this.loadout.weapon));
+      this.salvage.aliens.filter(alien => alien.active).forEach(alien => {
         this.effects.fillStyle(0xe26fbd).fillRoundedRect(alien.x - 23, alien.y - 12, 46, 25, 6)
           .fillStyle(0xffcf85).fillRect(alien.x - 8, alien.y - 20, 16, 8)
           .fillStyle(0x161b3c).fillRect(alien.x - 15, alien.y - 3, 7, 5).fillRect(alien.x + 8, alien.y - 3, 7, 5);
+        if (alien.hp < alien.maxHp) this.effects.fillStyle(0x271f38).fillRect(alien.x - 20, alien.y - 27, 40, 4)
+          .fillStyle(0x7effcb).fillRect(alien.x - 20, alien.y - 27, 40 * alien.hp / alien.maxHp, 4);
       });
-      for (const shot of this.salvage.shots) this.effects.fillStyle(this.loadout.weapon === 'prism' ? 0xdac0ff : 0x8cebe0).fillRect(shot.x - shot.width / 2, shot.y - shot.height / 2, shot.width, shot.height);
-      this.surface.dataset.salvageTargets = JSON.stringify(this.salvage.aliens.map(alien => ({ x: Math.round(alien.x), y: Math.round(alien.y) })));
-      this.surface.dataset.activeShots = String(this.salvage.shots.length);
+      this.projectileSprites.forEach((sprite, index) => { const shot = this.salvage.shots[index]; if (!shot) { sprite.setVisible(false); return; }
+        sprite.setVisible(true).setPosition(shot.x, shot.y).setScale(shot.width >= 16 ? .9 : .62); });
+      if (this.salvage.beams.length) for (const beam of this.salvage.beams) this.effects.fillStyle(0xf66ee7,.82).fillRect(beam.x - 13, 0, 26, beam.y);
+      this.surface.dataset.salvageTargets = JSON.stringify(this.salvage.aliens.filter(alien => alien.active).map(alien => ({ x: Math.round(alien.x), y: Math.round(alien.y) })));
+      this.surface.dataset.activeShots = String(this.salvage.activeShotCount);
     }
     if (performance.now() - this.reportAt > 100) {
       this.reportAt = performance.now();

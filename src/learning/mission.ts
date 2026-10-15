@@ -9,6 +9,7 @@ import { missionComposition, questionSequence, subjectSettings, type MissionBloc
 import { eligibleFirstChoice } from './review';
 import type { Loadout } from './progression';
 import { newSpelling, spellingCharacter, type SpellingState } from './spelling';
+import { canonicalItemId } from './progression';
 
 export type Phase = 'loading' | 'announce' | 'choice' | 'assist' | 'spelling-timeout' | 'saving' | 'feedback' | 'burst' | 'rescue' | 'landing' | 'ended';
 export type SpeechMode = 'prompt' | 'model' | 'correction' | 'confirmation';
@@ -347,8 +348,13 @@ export class WordMission {
   }
   private activatePower(): void {
     this.state.power = 0; this.state.queuedPower = false;
-    if (this.state.ability === 'nova') this.state.nova++;
-    else { this.state.effect = this.state.ability; this.effectUntil = this.clock.tick() + 6000; }
+    const ability = canonicalItemId('power', this.state.ability ?? 'nova');
+    this.state.ability = ability;
+    // Keep the three established utility powers on their existing behavior while
+    // the canonical Pulse IDs drive their combat-only patterns.
+    if (ability.startsWith('pulse.')) this.state.nova++;
+    this.state.effect = ability.startsWith('pulse.') ? ability : ability.startsWith('power.') ? ability.slice('power.'.length) : ability;
+    this.effectUntil = this.clock.tick() + 6000;
   }
 
   combatHit(): void {

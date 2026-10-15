@@ -1,27 +1,51 @@
 import type { Loadout } from '../learning/progression';
+import { canonicalItemId } from '../learning/progression';
+import { CombatPatterns, type WeaponId, weaponCombatDifficulty } from '../expansion/combat';
+
 export class SalvageFlight {
-  readonly aliens = Array.from({ length: 7 }, (_, i) => ({ id: crypto.randomUUID(), x: 55 + i * 103, y: -i * 210 - 90 }));
-  readonly shots: Array<{ x: number; y: number; width: number; height: number }> = [];
-  private nextShot = 0;
+  readonly aliens = Array.from({ length: 10 }, (_, i) => ({ id: crypto.randomUUID(), x: 55 + i * 68, y: -i * 210 - 90, hp: 1, maxHp: 1, active: i < 7 }));
+  private readonly combat = new CombatPatterns();
+  private weapon: WeaponId = 'weapon.pulse-blaster';
+  private targetCount = 7;
+  private fired = false;
+  get difficulty() { return weaponCombatDifficulty(this.weapon); }
+  get didFire(): boolean { return this.fired; }
+  get activeShotCount(): number { return this.combat.activeCount; }
+  get beams() { return this.combat.beams; }
   constructor(private readonly random = Math.random) {}
+
+  get shots(): Array<{ x: number; y: number; width: number; height: number }> {
+    return this.combat.projectiles.map(shot => ({ x: shot.x, y: shot.y,
+      width: shot.weapon === 'weapon.prism-lance' || shot.weapon === 'weapon.comet-lance' ? 16 : 6,
+      height: shot.weapon === 'weapon.prism-lance' || shot.weapon === 'weapon.comet-lance' ? 70 : 20 }));
+  }
+
   update(dt: number, ship: { x: number; y: number }, weapon: Loadout['weapon'], firing: boolean): string[] {
+    this.fired = false;
     if (dt <= 0) return [];
-    this.nextShot -= dt;
-    if (firing && this.nextShot <= 0) {
-      this.nextShot = .2;
-      for (const offset of weapon === 'twin' ? [-22, 22] : [0]) this.shots.push({ x: ship.x + offset, y: ship.y - 45, width: weapon === 'prism' ? 16 : 4, height: weapon === 'prism' ? 70 : 18 });
-    }
+    const previousWeapon = this.weapon;
+    this.weapon = canonicalItemId('weapon', weapon) as WeaponId;
+    const difficulty = this.difficulty; this.targetCount = difficulty.enemyCount;
+    this.aliens.forEach((alien, index) => { alien.active = index < this.targetCount;
+      if (previousWeapon !== this.weapon) alien.hp = alien.maxHp = difficulty.enemyHealth;
+      else if (!alien.hp || alien.hp < 1) alien.hp = alien.maxHp = difficulty.enemyHealth;
+    });
+    const enemies = this.aliens.map((alien, id) => ({ id, x: alien.x, y: alien.y, active: alien.active }));
+    this.fired = this.combat.fire(this.weapon, ship, enemies, dt, firing).length > 0;
+    const salvageSpeed = 105 + Math.max(0, difficulty.enemySpeed - 150);
+    for (const alien of this.aliens) if (alien.active) { alien.y += salvageSpeed * dt; if (alien.y > 1300) this.respawn(alien, difficulty.enemyHealth); }
+    const hitIndices = this.combat.step(dt, enemies);
     const awards: string[] = [];
-    for (const shot of this.shots) shot.y -= 600 * dt;
-    for (const alien of this.aliens) {
-      alien.y += 105 * dt;
-      if (alien.y > 1300) this.respawn(alien);
-      const hit = this.shots.find(shot => shot.y > -80 && Math.abs(shot.x - alien.x) <= 23 + shot.width / 2
-        && Math.abs(shot.y - alien.y) <= 13 + shot.height / 2);
-      if (hit) { awards.push(alien.id); hit.y = -200; this.respawn(alien); }
+    for (const id of hitIndices) {
+      const alien = this.aliens[id]; if (!alien) continue;
+      alien.hp--;
+      if (alien.hp > 0) continue;
+      awards.push(alien.id); this.respawn(alien, difficulty.enemyHealth);
     }
-    for (let i = this.shots.length - 1; i >= 0; i--) if (this.shots[i].y < -80) this.shots.splice(i, 1);
     return awards;
   }
-  private respawn(alien: { id: string; x: number; y: number }) { alien.id = crypto.randomUUID(); alien.x = 45 + this.random() * 630; alien.y = -120 - this.random() * 420; }
+
+  private respawn(alien: { id: string; x: number; y: number; hp: number; maxHp: number; active: boolean }, hp: number): void {
+    alien.id = crypto.randomUUID(); alien.x = 45 + this.random() * 630; alien.y = -120 - this.random() * 420; alien.hp = alien.maxHp = hp; alien.active = true;
+  }
 }
