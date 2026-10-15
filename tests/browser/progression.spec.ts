@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-async function seedPilot(page: Page, stars: number, salvage = 0) {
+async function seedPilot(page: Page, stars: number, salvage = 0, legacyVersion?: number) {
   await page.addInitScript(() => {
     const voice = { voiceURI: 'progress-local', name: 'Progress fixture', lang: 'en-US', localService: true, default: true };
     Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: class { constructor(public text: string) {} } });
@@ -13,7 +13,8 @@ async function seedPilot(page: Page, stars: number, salvage = 0) {
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction(['inventory', 'profiles', 'words'], 'readwrite');
       const saved = tx.objectStore('inventory').get('local-player');
-      saved.onsuccess = () => tx.objectStore('inventory').put({ ...saved.result, profileId: 'local-player', lifetimeStars: stars, starAdjustment: stars, salvage, ownedParts: [], ownedCosmetics: [] });
+      saved.onsuccess = () => tx.objectStore('inventory').put({ ...saved.result, profileId: 'local-player', lifetimeStars: stars, starAdjustment: stars, salvage,
+        ...(legacyVersion ? { progressionVersion: legacyVersion } : {}), ownedParts: [], ownedCosmetics: [] });
       const profile = tx.objectStore('profiles').get('local-player');
       profile.onsuccess = () => tx.objectStore('profiles').put({ ...profile.result, subjectMode: 'words', voiceURI: 'progress-local', precision: true,
         reducedEffects: false, missionComposition: [{ subject: 'words', questions: 5 }],
@@ -26,8 +27,10 @@ async function seedPilot(page: Page, stars: number, salvage = 0) {
   await page.reload(); await expect(page.getByText('Local save loaded', { exact: true })).toBeVisible();
 }
 async function openBuilder(page: Page) { await page.getByRole('button', { name: 'Build your ship', exact: true }).click(); }
-async function choose(page: Page, name: string) {
-  const button = page.getByRole('button', { name: new RegExp(`^${name},`) });
+async function choose(page: Page, slot: string, id: string) {
+  const tab = page.locator(`.builder-tabs button[data-slot="${slot}"]`);
+  await tab.click(); await expect(tab).toHaveAttribute('aria-pressed', 'true');
+  const button = page.locator(`.part-grid button[data-item-id="${id}"]`);
   await button.click(); await expect(button).toHaveAttribute('aria-pressed', 'true'); await expect(button).toBeEnabled();
 }
 async function inventory(page: Page) {
@@ -37,12 +40,21 @@ async function inventory(page: Page) {
     db.close(); return saved;
   });
 }
+async function builderLoadout(page: Page) {
+  const value = await page.getByTestId('builder-preview').getAttribute('data-loadout');
+  return JSON.parse(value ?? '{}');
+}
 
 test('Titan, Prism and Magma preserve answer protection and queued Magnet in combat', async ({ page }, testInfo) => {
-  test.setTimeout(60000); await seedPilot(page, 110, 30); await openBuilder(page);
-  for (const name of ['Titan', 'Prism beam', 'Large decorative exhaust', 'Magma Station', 'Pickup magnet']) await choose(page, name);
+  test.setTimeout(60000);
+  // Version 4 totals earned legacy Titan, Prism, Magma, and Magnet before the canonical pack catalog.
+  await seedPilot(page, 110, 30, 4); await openBuilder(page);
+  await choose(page, 'hull', 'hull.titan'); await choose(page, 'weapon', 'weapon.prism-lance');
+  await choose(page, 'nozzle', 'nozzle.twin-jet'); await choose(page, 'map', 'map.magma-station'); await choose(page, 'power', 'power.magnet');
   await page.reload(); await openBuilder(page);
-  await expect(page.getByTestId('builder-preview').locator('img')).toHaveAttribute('src', /titan-classic-silver-none-prism/);
+  await expect.poll(() => builderLoadout(page)).toMatchObject({
+    hull: 'hull.titan', weapon: 'weapon.prism-lance', nozzle: 'nozzle.twin-jet', map: 'map.magma-station', power: 'power.magnet',
+  });
   await page.getByRole('button', { name: 'Back to hangar', exact: true }).click();
   await page.getByRole('button', { name: 'Play mission' }).click(); await page.getByRole('button', { name: 'Start teaching practice' }).click();
   const mission = page.getByTestId('word-mission'), flight = page.getByTestId('mission-flight');
@@ -61,16 +73,27 @@ test('Titan, Prism and Magma preserve answer protection and queued Magnet in com
 
 test('standalone builder shows accurate locked previews and live effects on desktop and touch', async ({ page }, testInfo) => {
   await seedPilot(page, 0);
-  await expect(page.getByRole('progressbar', { name: 'Progress toward Twin cannon' })).toHaveAttribute('value', '0');
-  await expect(page.getByRole('progressbar', { name: 'Progress toward Sunrise paint' })).toHaveAttribute('value', '0');
-  await expect(page.locator('.progress-rails .part-paint img')).toHaveAttribute('src', /sunrise/);
+  await expect(page.getByRole('progressbar', { name: 'Progress toward Twin Needles' })).toHaveAttribute('value', '0');
+  await expect(page.getByRole('progressbar', { name: 'Progress toward Firecracker' })).toHaveAttribute('value', '0');
   await openBuilder(page); await expect(page.getByRole('heading', { name: 'Build your ship', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: /^Comet,/ })).toBeDisabled(); await expect(page.getByRole('button', { name: /^Twin cannon,/ })).toBeDisabled();
-  await expect(page.locator('.part-card')).toHaveCount(22);
-  expect(await page.locator('.part-card').evaluateAll(cards => cards.every(card => !!card.querySelector('img, svg')))).toBe(true);
-  expect(await page.locator('.part-card img').evaluateAll(images => images.every(image => (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0))).toBe(true);
+  await expect(page.locator('.builder-tabs button[data-slot="hull"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.part-grid button[data-item-id="hull.comet"]')).toBeDisabled();
+  await expect(page.locator('.part-grid button[data-item-id="weapon.twin-needles"]')).toHaveCount(0);
+  await expect(page.locator('.part-card')).toHaveCount(21); // One category is rendered at a time; Titan remains in the legacy catalog.
+  expect(await page.locator('.part-card').evaluateAll(cards => cards.every(card => !!card.querySelector('.part-preview')))).toBe(true);
+  await expect(page.locator('.part-card canvas.modular-ship')).toHaveCount(21);
+  expect(await page.locator('.part-card canvas.modular-ship').evaluateAll(canvases => canvases.every(canvas => (canvas as HTMLCanvasElement).width === 96 && (canvas as HTMLCanvasElement).height === 96))).toBe(true);
+  await expect.poll(() => page.locator('.part-card canvas.modular-ship').first().evaluate(canvas => {
+    const context = (canvas as HTMLCanvasElement).getContext('2d');
+    return Boolean(context?.getImageData(0, 0, 96, 96).data.some((value, index) => index % 4 === 3 && value > 0));
+  })).toBe(true);
+  await page.locator('.builder-tabs button[data-slot="weapon"]').click();
+  await expect(page.locator('.builder-tabs button[data-slot="weapon"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.builder-tabs button[data-slot="hull"]')).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('.part-grid button[data-item-id="weapon.twin-needles"]')).toBeDisabled();
+  await expect(page.locator('.part-grid button[data-item-id="hull.comet"]')).toHaveCount(0);
   const preview = page.getByTestId('builder-preview');
-  expect(await preview.locator('.builder-weapon').evaluate(element => getComputedStyle(element).animationName)).not.toBe('none');
+  expect(await preview.locator('[data-preview-kind="weapon"]').count()).toBe(1);
   expect(await preview.locator('.builder-aura').evaluate(element => getComputedStyle(element).animationName)).not.toBe('none');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: testInfo.outputPath('standalone-builder.png'), fullPage: true });
@@ -79,16 +102,21 @@ test('standalone builder shows accurate locked previews and live effects on desk
 });
 
 test('answer rewards unlock a map while cosmetic progress remains on Salvage and equipment saves immediately', async ({ page }) => {
-  await seedPilot(page, 14, 12); await openBuilder(page); await choose(page, 'Sunrise paint'); await choose(page, 'Twin cannon');
-  await expect(page.getByRole('button', { name: /^Ice Ring,/ })).toBeDisabled();
+  await seedPilot(page, 14, 12); await openBuilder(page);
+  await choose(page, 'paint', 'palette.firecracker'); await choose(page, 'weapon', 'weapon.twin-needles');
+  await page.locator('.builder-tabs button[data-slot="map"]').click();
+  await expect(page.locator('.part-grid button[data-item-id="map.ice-ring"]')).toBeDisabled();
   await page.getByRole('button', { name: 'Back to hangar', exact: true }).click(); await page.getByRole('button', { name: 'Play mission' }).click();
   await page.getByRole('button', { name: 'Start teaching practice' }).click(); await page.locator('.modeled-pod').click();
   await expect(page.getByTestId('word-mission')).toHaveAttribute('data-phase', 'burst'); await page.getByRole('button', { name: 'Finish now', exact: true }).click();
   await expect(page.getByText(/Unlocked: Ice Ring!/)).toBeVisible();
   expect((await inventory(page))).toMatchObject({ lifetimeStars: 15, salvage: 12 });
-  await page.getByRole('button', { name: /Done .*Back to hangar/ }).click(); await openBuilder(page); await choose(page, 'Ice Ring'); await choose(page, 'Swept wings');
-  await page.reload(); await openBuilder(page); await expect(page.getByRole('button', { name: /^Ice Ring,/ })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByTestId('builder-preview').locator('img')).toHaveAttribute('src', /scout-swept-sunrise-none-twin/);
+  await page.getByRole('button', { name: /Done .*Back to hangar/ }).click(); await openBuilder(page);
+  await choose(page, 'map', 'map.ice-ring'); await choose(page, 'wings', 'wing.swept-delta');
+  await page.reload(); await openBuilder(page);
+  await expect.poll(() => builderLoadout(page)).toMatchObject({
+    map: 'map.ice-ring', wings: 'wing.swept-delta', paint: 'palette.firecracker', weapon: 'weapon.twin-needles',
+  });
 });
 
 test('Salvage uses real shots, persists without restarting the scene, and never grants learning credit', async ({ page }) => {
@@ -112,7 +140,7 @@ test('Salvage uses real shots, persists without restarting the scene, and never 
 });
 
 test('builder keeps a failed selection visible and retries its save', async ({ page }) => {
-  await seedPilot(page, 40, 30); await openBuilder(page);
+  await seedPilot(page, 40, 60); await openBuilder(page);
   await page.evaluate(() => {
     const put = IDBObjectStore.prototype.put; let fail = true;
     IDBObjectStore.prototype.put = function (value: any, key?: IDBValidKey) {
@@ -120,9 +148,11 @@ test('builder keeps a failed selection visible and retries its save', async ({ p
       return put.call(this, value, key!);
     };
   });
-  await page.getByRole('button', { name: /^Comet,/ }).click(); await expect(page.getByRole('button', { name: 'Retry save', exact: true })).toBeVisible();
-  await expect(page.getByTestId('builder-preview').locator('img')).toHaveAttribute('src', /comet-/); expect((await inventory(page)).loadout).toBeUndefined();
-  await page.getByRole('button', { name: 'Retry save', exact: true }).click(); await expect.poll(async () => (await inventory(page)).loadout?.hull).toBe('comet');
+  const comet = page.locator('.part-grid button[data-item-id="hull.comet"]'); await comet.click();
+  await expect(page.getByRole('button', { name: 'Retry save', exact: true })).toBeVisible();
+  await expect.poll(() => builderLoadout(page)).toMatchObject({ hull: 'hull.comet' });
+  expect((await inventory(page)).loadout).toBeUndefined();
+  await page.getByRole('button', { name: 'Retry save', exact: true }).click(); await expect.poll(async () => (await inventory(page)).loadout?.hull).toBe('hull.comet');
 });
 
 test('failed Salvage writes pause the run and retry the same award without losing or doubling it', async ({ page }) => {

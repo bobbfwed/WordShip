@@ -42,7 +42,8 @@ async function seedProgress(page: Page) {
             priorHelp: true, replayCount: 0, inputMode: 'precision', outcome: 'modeled_completion', timestamp: now, activeMs: 10.5 });
           tx.objectStore('grants').put({ grantKey: JSON.stringify([profileId, sessionId, promptId]), profileId, sessionId, promptId, stars: 1, createdAt: now });
         }
-        tx.objectStore('inventory').put({ profileId: 'local-player', lifetimeStars: 5,
+        // Version 4 saves used short IDs and earned legacy ownership thresholds.
+        tx.objectStore('inventory').put({ profileId: 'local-player', lifetimeStars: 5, salvage: 6, progressionVersion: 4,
           loadout: { hull: 'scout', wings: 'classic', paint: 'sunrise', trail: 'gold', decal: 'none', weapon: 'pulse', map: 'starfield' } });
       };
       tx.oncomplete = () => resolve(); tx.onerror = () => reject(tx.error);
@@ -65,7 +66,7 @@ test('word-list download previews conflicts and merges without replacing progres
   await expect(page.getByLabel('black introduced date')).toHaveValue('2026-01-01');
   await expect(page.getByLabel('black priority')).toHaveValue('focus');
   await page.getByRole('button', { name: 'Back to hangar', exact: true }).click();
-  await expect(page.getByRole('progressbar', { name: 'Progress toward Twin cannon' })).toHaveAttribute('value', '0');
+  await expect(page.getByRole('progressbar', { name: 'Progress toward Twin Needles' })).toHaveAttribute('value', '0');
 });
 
 test('full ZIP restores only after confirmation and retains uploaded bytes, rewards and loadout', async ({ page }, testInfo) => {
@@ -74,7 +75,7 @@ test('full ZIP restores only after confirmation and retains uploaded bytes, rewa
   await page.getByLabel('Block 1 questions').fill('1'); await page.getByRole('button', { name: 'Save parent settings' }).click();
   await expect(page.getByText('Parent settings saved.')).toBeVisible();
   await page.getByLabel('Preview full ZIP backup (under 100 MB)').setInputFiles({ name: 'save.zip', mimeType: 'application/zip', buffer: file.bytes });
-  await expect(page.getByText('Restore Backup pilot: 7 words · 5 practice events · 5 Adventure Stars · 0 Salvage · 1 uploaded recordings.')).toBeVisible();
+  await expect(page.getByText('Restore Backup pilot: 7 words · 5 practice events · 5 Adventure Stars · 6 Salvage · 1 uploaded recordings.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Replace save with previewed backup' })).toBeDisabled();
   await expect(page.getByLabel('Block 1 questions')).toHaveValue('1');
   await page.getByLabel('Replace the selected profile with this backup.').check();
@@ -88,13 +89,16 @@ test('full ZIP restores only after confirmation and retains uploaded bytes, rewa
     const bytes = [...new Uint8Array(await audio[0].blob.arrayBuffer())]; db.close();
     return { inventory, eventCount: events.length, grantCount: grants.length, bytes };
   });
-  expect(saved.inventory[0]).toMatchObject({ lifetimeStars: 5, loadout: { paint: 'sunrise', trail: 'gold' } });
+  expect(saved.inventory[0]).toMatchObject({ lifetimeStars: 5, salvage: 6 });
   expect(saved.eventCount).toBe(5); expect(saved.grantCount).toBe(5);
   expect(Buffer.from(saved.bytes)).toEqual(readFileSync('public/assets/audio/words/class.wav'));
   await page.screenshot({ path: testInfo.outputPath('backup-controls.png'), fullPage: true });
   await page.getByRole('button', { name: 'Back to hangar', exact: true }).click(); await page.reload();
   await page.getByRole('button', { name: 'Build your ship', exact: true }).click();
-  await expect(page.getByRole('button', { name: /^Sunrise paint,/ })).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('.builder-tabs button[data-slot="paint"]').click();
+  await expect(page.locator('.part-grid button[data-item-id="palette.sunset-sorbet"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('.builder-tabs button[data-slot="trail"]').click();
+  await expect(page.locator('.part-grid button[data-item-id="trail.solar-flare"]')).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('invalid archive fails before confirmation and does not change the current settings', async ({ page }) => {
