@@ -1,0 +1,122 @@
+import { describe, expect, it } from 'vitest';
+import { SyncEngine, type SyncRepositoryPort } from './SyncEngine';
+import type { RemoteStore } from './FirebaseRemoteStore';
+import type { SyncRecord, SyncStatus } from './types';
+
+const uid = 'owner-a';
+const record: SyncRecord = {
+  schemaVersion: 1, ownerUid: uid, playerId: 'primary', deviceId: 'device-a', id: 'practice-1',
+  deviceSequence: 1, logicalTime: 1, clientCreatedAt: '2026-10-14T12:00:00.000Z', kind: 'practiceEvents',
+  payload: { event: {
+    eventId: 'practice-1', deviceId: 'device-a', sessionId: 'session-1', promptId: 'prompt-1', contentId: 'word-1',
+    subject: 'words', phase: 'recognition', attemptIndex: 0, choice: 'word-1', firstChoice: true, priorHelp: false,
+    replayCount: 0, inputMode: 'keyboard', outcome: 'independent_correct', timestamp: '2026-10-14T12:00:00.000Z', activeMs: 0,
+  } },
+};
+
+class FakeRepository implements SyncRepositoryPort {
+  pending: SyncRecord[] = [record];
+  received: SyncRecord[] = [];
+  completed = 0;
+  async syncBootstrap(): Promise<void> {}
+  async syncPending(ownerUid: string): Promise<SyncRecord[]> {
+    if (ownerUid !== uid) throw new Error('wrong owner namespace');
+    return [...this.pending];
+  }
+  async syncAcknowledge(ownerUid: string, ids: string[]): Promise<void> {
+    if (ownerUid !== uid) throw new Error('wrong owner namespace');
+    this.pending = this.pending.filter(item => !ids.includes(item.id));
+  }
+  async syncReceive(ownerUid: string, records: SyncRecord[]): Promise<void> {
+    if (ownerUid !== uid) throw new Error('wrong owner namespace');
+    this.received.push(...records);
+  }
+  async syncStatus(ownerUid: string): Promise<SyncStatus> {
+    if (ownerUid !== uid) throw new Error('wrong owner namespace');
+    return { pending: this.pending.length };
+  }
+  async syncMarkComplete(): Promise<void> { this.completed++; }
+}
+
+function makeEngine(repository: FakeRepository, remote: RemoteStore, safe = () => true) {
+  return new SyncEngine({ ownerUid: uid, repository, remote, isSafeToReceive: safe, random: () => 0.5 });
+}
+
+describe('SyncEngine transport boundaries', () => {
+  it('acknowledges only after the remote store confirms the immutable write', async () => {
+    const repository = new FakeRepository();
+    let fail = true;
+    const remote: RemoteStore = {
+      upload: async () => { if (fail) throw new Error('network unavailable'); },
+      scan: async () => {},
+    };
+    const engine = makeEngine(repository, remote);
+    await engine.syncNow();
+    expect(repository.pending).toHaveLength(1);
+    expect(engine.getStatus().pending).toBe(1);
+
+    fail = false;
+    await engine.syncNow();
+    expect(repository.pending).toHaveLength(0);
+    expect(engine.getStatus().status).toBe('synced');
+    engine.stop();
+  });
+
+  it('cancels an account-scoped upload without acknowledging it on sign-out', async () => {
+    const repository = new FakeRepository();
+    let uploadStarted!: () => void;
+    const started = new Promise<void>(resolve => { uploadStarted = resolve; });
+    const remote: RemoteStore = {
+      upload: (_item, signal) => new Promise((_resolve, reject) => {
+        uploadStarted();
+        signal.addEventListener('abort', () => reject(new DOMException('cancelled', 'AbortError')), { once: true });
+      }),
+      scan: async () => {},
+    };
+    const engine = makeEngine(repository, remote);
+    const pass = engine.syncNow();
+    await started;
+    engine.stop();
+    await pass;
+    expect(repository.pending).toHaveLength(1);
+    expect(repository.received).toHaveLength(0);
+  });
+
+  it('defers inbound pages during missions without marking inbound sync complete', async () => {
+    const repository = new FakeRepository();
+    let safe = false;
+    let completedScan = false;
+    const remote: RemoteStore = {
+      upload: async () => {},
+      scan: async (_owner, _signal, receivePage) => {
+        await receivePage([record]);
+        completedScan = true;
+      },
+    };
+    const engine = makeEngine(repository, remote, () => safe);
+    await engine.syncNow();
+    expect(repository.received).toHaveLength(0);
+    expect(repository.completed).toBe(0);
+    expect(completedScan).toBe(false);
+
+    safe = true;
+    await engine.syncNow();
+    expect(repository.received).toEqual([record]);
+    expect(repository.completed).toBe(1);
+    engine.stop();
+  });
+
+  it('quarantines an incoming record scoped to a different owner', async () => {
+    const repository = new FakeRepository();
+    const foreign = { ...record, ownerUid: 'owner-b' };
+    const remote: RemoteStore = {
+      upload: async () => {},
+      scan: async (_owner, _signal, receivePage) => receivePage([foreign]),
+    };
+    const engine = makeEngine(repository, remote);
+    await engine.syncNow();
+    expect(repository.received).toHaveLength(0);
+    expect(engine.getStatus().status).toBe('attention');
+    engine.stop();
+  });
+});

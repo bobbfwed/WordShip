@@ -1,0 +1,259 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function shortString(value, maxLength) {
+      return value is string && value.size() > 0 && value.size() <= maxLength;
+    }
+
+    function keyShape(value, required, allowed) {
+      return value is map && value.keys().hasAll(required) && value.keys().hasOnly(allowed);
+    }
+
+    function validEnvelope(uid, kind, id) {
+      let data = request.resource.data;
+      return keyShape(data,
+          ['schemaVersion', 'ownerUid', 'playerId', 'deviceId', 'id', 'deviceSequence', 'logicalTime', 'clientCreatedAt', 'kind', 'payload', 'serverReceivedAt'],
+          ['schemaVersion', 'ownerUid', 'playerId', 'deviceId', 'id', 'deviceSequence', 'logicalTime', 'clientCreatedAt', 'kind', 'payload', 'serverReceivedAt'])
+        && data.schemaVersion == 1
+        && data.ownerUid == uid
+        && shortString(data.ownerUid, 128)
+        && shortString(data.playerId, 128)
+        && shortString(data.deviceId, 128)
+        && data.id == id
+        && shortString(data.id, 512)
+        && data.deviceSequence is int && data.deviceSequence > 0 && data.deviceSequence <= 9007199254740991
+        && data.logicalTime is int && data.logicalTime >= 0 && data.logicalTime <= 9007199254740991
+        && shortString(data.clientCreatedAt, 40)
+        && data.clientCreatedAt.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}T.*Z$')
+        && data.kind == kind
+        && data.payload is map
+        && data.payload.keys().size() <= 20
+        && data.serverReceivedAt == request.time
+        && payloadValid(kind, data.payload);
+    }
+
+    function payloadValid(kind, payload) {
+      return (kind == 'practiceEvents' && validPractice(payload))
+        || (kind == 'rewardGrants' && validReward(payload))
+        || (kind == 'sessionEvents' && validSession(payload))
+        || (kind == 'wordOps' && validWordOp(payload))
+        || (kind == 'settingsOps' && validFieldOp(payload, ['precision', 'reducedEffects', 'narrationVolume', 'effectsVolume', 'musicVolume', 'missionMinutes', 'missionComposition', 'subjects', 'subjectMode', 'pageSpeech', 'remoteVoiceConsent', 'timezone']))
+        || (kind == 'loadoutOps' && validLoadout(payload))
+        || (kind == 'salvageAwards' && validSalvageAward(payload))
+        || (kind == 'collectionOps' && validCollection(payload))
+        || (kind == 'inventoryOps' && validInventory(payload))
+        || (kind == 'phonicsOps' && validPhonics(payload))
+        || (kind == 'profileOps' && validFieldOp(payload, ['timezone', 'precision', 'reducedEffects', 'narrationVolume', 'effectsVolume', 'musicVolume', 'missionMinutes', 'missionComposition', 'subjects', 'subjectMode', 'pageSpeech']))
+        || (kind == 'playLogs' && validPlayLog(payload));
+    }
+
+    function validPractice(payload) {
+      let event = payload.event;
+      return keyShape(payload, ['event'], ['event'])
+        && event is map
+        && event.keys().hasAll(['eventId', 'deviceId', 'sessionId', 'promptId', 'contentId', 'subject', 'phase', 'attemptIndex', 'choice', 'firstChoice', 'priorHelp', 'replayCount', 'inputMode', 'outcome', 'timestamp', 'activeMs'])
+        && event.keys().hasOnly(['eventId', 'deviceId', 'sessionId', 'promptId', 'contentId', 'subject', 'phase', 'attemptIndex', 'choice', 'firstChoice', 'priorHelp', 'replayCount', 'inputMode', 'outcome', 'timestamp', 'activeMs', 'spelling'])
+        && shortString(event.eventId, 128) && shortString(event.deviceId, 128)
+        && shortString(event.sessionId, 128) && shortString(event.promptId, 128) && shortString(event.contentId, 256)
+        && event.subject in ['words', 'phonics', 'math', 'spelling'] && shortString(event.phase, 40)
+        && event.attemptIndex is int && event.attemptIndex >= 0 && event.attemptIndex <= 100
+        && (event.choice == null || shortString(event.choice, 100))
+        && event.firstChoice is bool && event.priorHelp is bool
+        && event.replayCount is int && event.replayCount >= 0 && event.replayCount <= 100
+        && event.inputMode in ['keyboard', 'touch', 'precision', 'system']
+        && event.outcome in ['independent_correct', 'independent_incorrect', 'assisted_correct', 'assisted_incorrect', 'modeled_completion', 'user_skipped', 'mission_end_unanswered', 'interrupted', 'timed_out']
+        && shortString(event.timestamp, 40) && nonnegativeNumber(event.activeMs, 86400000)
+        && (!('spelling' in event) || validSpelling(event.spelling));
+    }
+
+    function nonnegativeNumber(value, maxValue) {
+      return (value is int || value is float) && value >= 0 && value <= maxValue;
+    }
+
+    function validSpelling(value) {
+      return keyShape(value, ['correctPrefix', 'mistakes', 'timeouts', 'timeLimitMs'], ['correctPrefix', 'mistakes', 'timeouts', 'timeLimitMs'])
+        && value.correctPrefix is string && value.correctPrefix.size() <= 100
+        && value.mistakes is int && value.mistakes >= 0 && value.mistakes <= 1000
+        && value.timeouts is int && value.timeouts >= 0 && value.timeouts <= 100
+        && value.timeLimitMs is int && value.timeLimitMs >= 0 && value.timeLimitMs <= 60000;
+    }
+
+    function validReward(payload) {
+      let grant = payload.grant;
+      return keyShape(payload, ['grant'], ['grant']) && keyShape(grant, ['sessionId', 'promptId', 'stars', 'createdAt'], ['sessionId', 'promptId', 'stars', 'createdAt'])
+        && shortString(grant.sessionId, 128) && shortString(grant.promptId, 128)
+        && grant.stars == 1 && shortString(grant.createdAt, 40);
+    }
+
+    function validSession(payload) {
+      let session = payload.session;
+      return keyShape(payload, ['session'], ['session'])
+        && session is map
+        && session.keys().hasAll(['id', 'seed', 'plannedSubjects', 'activeDurationMs', 'startedAt', 'endedAt', 'endReason', 'completedPromptCount'])
+        && session.keys().hasOnly(['id', 'seed', 'plannedSubjects', 'activeDurationMs', 'playSessionId', 'plannedDurationMs', 'plannedQuestionCount', 'plannedComposition', 'startedAt', 'endedAt', 'endReason', 'completedPromptCount'])
+        && shortString(session.id, 512) && session.seed is int
+        && session.plannedSubjects is list && session.plannedSubjects.size() <= 4
+        && nonnegativeNumber(session.activeDurationMs, 86400000)
+        && (!('plannedDurationMs' in session) || (session.plannedDurationMs is int && session.plannedDurationMs >= 0 && session.plannedDurationMs <= 86400000))
+        && (!('plannedQuestionCount' in session) || (session.plannedQuestionCount is int && session.plannedQuestionCount >= 0 && session.plannedQuestionCount <= 1000))
+        && (!('plannedComposition' in session) || (session.plannedComposition is list && session.plannedComposition.size() <= 20))
+        && session.completedPromptCount is int && session.completedPromptCount >= 0 && session.completedPromptCount <= 1000
+        && shortString(session.startedAt, 40)
+        && (session.endedAt == null || shortString(session.endedAt, 40))
+        && (session.endReason == null || shortString(session.endReason, 80));
+    }
+
+    function validWordOp(payload) {
+      return payload.action in ['create', 'set', 'archive', 'reactivate']
+        && shortString(payload.wordKey, 256)
+        && ((payload.action == 'create'
+          && keyShape(payload, ['action', 'wordKey', 'word', 'aliases'], ['action', 'wordKey', 'word', 'aliases'])
+          && validWord(payload.word) && payload.aliases is list && payload.aliases.size() <= 100)
+          || (payload.action == 'set'
+            && keyShape(payload, ['action', 'wordKey', 'field', 'value'], ['action', 'wordKey', 'field', 'value'])
+            && validWordField(payload.field, payload.value))
+          || ((payload.action == 'archive' || payload.action == 'reactivate')
+            && keyShape(payload, ['action', 'wordKey'], ['action', 'wordKey'])));
+    }
+
+    function validWord(word) {
+      return keyShape(word, ['normalizedText', 'displayText', 'introducedDate', 'createdAt', 'priority', 'active', 'tags', 'audioStatus'],
+          ['id', 'normalizedText', 'displayText', 'locale', 'introducedDate', 'createdAt', 'updatedAt', 'priority', 'active', 'source', 'tags', 'audioRef', 'audioStatus', 'pronunciationOverride', 'phonicsMetadataRef'])
+        && (!('id' in word) || shortString(word.id, 128))
+        && (!('locale' in word) || shortString(word.locale, 40))
+        && shortString(word.normalizedText, 40) && shortString(word.displayText, 40)
+        && shortString(word.introducedDate, 40) && shortString(word.createdAt, 40)
+        && (!('updatedAt' in word) || shortString(word.updatedAt, 40))
+        && word.priority in ['rare', 'normal', 'focus', 'paused'] && word.active is bool
+        && (!('source' in word) || shortString(word.source, 100)) && word.tags is list && word.tags.size() <= 32
+        && (!('audioRef' in word) || word.audioRef == null) && shortString(word.audioStatus, 60)
+        && (word.pronunciationOverride == null || shortString(word.pronunciationOverride, 100))
+        && (word.phonicsMetadataRef == null || shortString(word.phonicsMetadataRef, 128));
+    }
+
+    function validWordField(field, value) {
+      return (field == 'displayText' && shortString(value, 40))
+        || (field == 'introducedDate' && (value == null || shortString(value, 40)))
+        || (field == 'priority' && value in ['rare', 'normal', 'focus', 'paused'])
+        || (field == 'active' && value is bool)
+        || (field == 'tags' && value is list && value.size() <= 32)
+        || (field == 'pronunciationOverride' && (value == null || shortString(value, 100)))
+        || (field == 'audioStatus' && shortString(value, 60))
+        || (field == 'phonicsMetadataRef' && (value == null || shortString(value, 128)));
+    }
+
+    function validFieldOp(payload, fields) {
+      return keyShape(payload, ['field', 'value'], ['field', 'value'])
+        && payload.field is string && fieldAllowed(payload.field, fields) && fieldValueValid(payload.field, payload.value);
+    }
+
+    function fieldAllowed(field, fields) {
+      return field in fields
+        || field.matches('^subjects\\.(enabled|weights)\\.(words|phonics|math|spelling)$')
+        || field.matches('^subjects\\.(mathMax|addition|subtraction|mathVisuals)$')
+        || field.matches('^pageSpeech\\.(hangar|flight|parent|preflight|mission|results)$');
+    }
+
+    function fieldValueValid(field, value) {
+      return (field in ['precision', 'reducedEffects', 'remoteVoiceConsent'] && value is bool)
+        || (field in ['narrationVolume', 'effectsVolume', 'musicVolume'] && (value is int || value is float) && value >= 0 && value <= 1)
+        || (field == 'missionMinutes' && value is int && value >= 1 && value <= 5)
+        || (field == 'subjectMode' && value in ['mixed', 'words', 'phonics', 'math', 'spelling'])
+        || (field == 'timezone' && shortString(value, 100))
+        || (field == 'missionComposition' && value is list && value.size() <= 20)
+        || (field == 'subjects' && value is map && value.keys().size() <= 12)
+        || (field == 'pageSpeech' && value is map && value.keys().size() <= 8)
+        || (field.matches('^subjects\\.enabled\\.(words|phonics|math|spelling)$') && value is bool)
+        || (field.matches('^subjects\\.weights\\.(words|phonics|math|spelling)$') && (value is int || value is float) && value >= 0 && value <= 100)
+        || (field == 'subjects.mathMax' && value in [5, 10])
+        || (field in ['subjects.addition', 'subjects.subtraction', 'subjects.mathVisuals'] && value is bool)
+        || (field.matches('^pageSpeech\\.(hangar|flight|parent|preflight|mission|results)$') && value is bool);
+    }
+
+    function validLoadout(payload) {
+      return keyShape(payload, ['slot', 'value'], ['slot', 'value'])
+        && payload.slot in ['hull', 'wings', 'trail', 'paint', 'weapon', 'decal', 'map', 'power']
+        && loadoutValueValid(payload.slot, payload.value);
+    }
+
+    function loadoutValueValid(slot, value) {
+      return (slot == 'hull' && value in ['scout', 'comet', 'titan'])
+        || (slot == 'wings' && value in ['classic', 'swept'])
+        || (slot == 'trail' && value in ['mint', 'gold', 'flare'])
+        || (slot == 'paint' && value in ['silver', 'sunrise'])
+        || (slot == 'weapon' && value in ['pulse', 'twin', 'prism'])
+        || (slot == 'decal' && value in ['none', 'star'])
+        || (slot == 'map' && value in ['starfield', 'ice', 'magma'])
+        || (slot == 'power' && value in ['nova', 'shield', 'slow', 'magnet']);
+    }
+
+    function validSalvageAward(payload) {
+      let award = payload.award;
+      return keyShape(payload, ['award'], ['award']) && keyShape(award, ['id', 'createdAt', 'amount'], ['id', 'createdAt', 'amount'])
+        && shortString(award.id, 128) && shortString(award.createdAt, 40) && award.amount == 1;
+    }
+
+    function validCollection(payload) {
+      return payload.track in ['stars', 'salvage', 'learningHistory', 'wordCollection']
+        && ((payload.track in ['stars', 'salvage'] && keyShape(payload, ['track', 'delta'], ['track', 'delta']) && payload.delta is int
+          && payload.delta >= -100000 && payload.delta <= 100000)
+          || (payload.track in ['stars', 'salvage'] && keyShape(payload, ['track', 'action', 'value'], ['track', 'action', 'value'])
+            && payload.action == 'set' && payload.value is int && payload.value >= 0 && payload.value <= 100000)
+          || (payload.track in ['stars', 'salvage'] && keyShape(payload, ['track', 'action', 'value'], ['track', 'action', 'value'])
+            && payload.action == 'reset' && payload.value == 0)
+          || (payload.track in ['stars', 'salvage'] && keyShape(payload, ['track', 'action', 'delta'], ['track', 'action', 'delta'])
+            && payload.action == 'delta' && payload.delta is int && payload.delta >= -100000 && payload.delta <= 100000)
+          || (payload.track in ['learningHistory', 'wordCollection'] && keyShape(payload, ['track', 'action'], ['track', 'action']) && payload.action == 'reset'));
+    }
+
+    function validInventory(payload) {
+      return payload.field in ['ownedParts', 'ownedCosmetics']
+        && ((!('action' in payload) && keyShape(payload, ['field', 'value'], ['field', 'value']))
+          || (keyShape(payload, ['field', 'action', 'value'], ['field', 'action', 'value'])
+            && payload.action in ['union', 'reset']))
+        && payload.value is list && payload.value.size() <= 200
+        && (!('action' in payload) || payload.action != 'reset' || payload.value.size() == 0);
+    }
+
+    function validPhonics(payload) {
+      return keyShape(payload, ['action', 'sound'], ['action', 'sound'])
+        && payload.action == 'set' && payload.sound is map
+        && payload.sound.keys().hasAll(['soundId', 'parentLabel', 'allowedGraphemes', 'enabled', 'audioRef', 'approved'])
+        && payload.sound.keys().hasOnly(['id', 'soundId', 'parentLabel', 'allowedGraphemes', 'enabled', 'audioRef', 'approved'])
+        && (!('id' in payload.sound) || shortString(payload.sound.id, 128)) && shortString(payload.sound.soundId, 80)
+        && shortString(payload.sound.parentLabel, 100)
+        && payload.sound.allowedGraphemes is list && payload.sound.allowedGraphemes.size() <= 20
+        && payload.sound.enabled is bool && payload.sound.approved is bool
+        && payload.sound.audioRef == null;
+    }
+
+    function validPlayLog(payload) {
+      return ('log' in payload && keyShape(payload, ['log'], ['log']) && validLog(payload.log))
+        || ('delta' in payload && keyShape(payload, ['delta'], ['delta']) && validLog(payload.delta));
+    }
+
+    function validLog(log) {
+      return log is map
+        && log.keys().hasAll(['id', 'startedAt', 'updatedAt', 'endedAt', 'menuDurationMs', 'missionDurationMs', 'missionCount'])
+        && log.keys().hasOnly(['id', 'playSessionId', 'startedAt', 'updatedAt', 'endedAt', 'menuDurationMs', 'missionDurationMs', 'salvageDurationMs', 'missionCount'])
+        && shortString(log.id, 256) && shortString(log.startedAt, 40) && shortString(log.updatedAt, 40)
+        && (log.endedAt == null || shortString(log.endedAt, 40))
+        && nonnegativeNumber(log.menuDurationMs, 31536000000)
+        && nonnegativeNumber(log.missionDurationMs, 31536000000)
+        && (!('salvageDurationMs' in log) || nonnegativeNumber(log.salvageDurationMs, 31536000000))
+        && log.missionCount is int && log.missionCount >= 0 && log.missionCount <= 100000;
+    }
+
+    match /families/{uid}/{kind}/{id} {
+      allow read: if signedOwner(uid) && kind in ['practiceEvents', 'rewardGrants', 'sessionEvents', 'wordOps', 'settingsOps', 'loadoutOps', 'salvageAwards', 'collectionOps', 'inventoryOps', 'phonicsOps', 'profileOps', 'playLogs'];
+      allow create: if signedOwner(uid) && kind in ['practiceEvents', 'rewardGrants', 'sessionEvents', 'wordOps', 'settingsOps', 'loadoutOps', 'salvageAwards', 'collectionOps', 'inventoryOps', 'phonicsOps', 'profileOps', 'playLogs'] && validEnvelope(uid, kind, id);
+      allow update, delete: if false;
+    }
+
+    match /{document=**} { allow read, write: if false; }
+  }
+}
