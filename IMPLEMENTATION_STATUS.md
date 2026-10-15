@@ -2,7 +2,17 @@
 
 Date: October 14, 2026 (America/Los_Angeles). Authority: `Wordship_Game_Design.md` and `Wordship_Cloud_Sync_Google_SignIn_Addendum.md`.
 
-## Current round: Milestone 5 and optional Google cloud sync
+## Current round: expanded ship catalog and handoff integration
+
+Three Luna agents implemented the expanded catalog/save/sync, modular art/builder, and combat/audio/maps in separate file groups. Root reviewed their implementations and corrected integration defects before committing the final round. The current design and cloud addendum retain precedence over older handoff details: question-count missions, per-letter spelling timers, reviewed audio, profile isolation and existing reward earn conditions remain in effect.
+
+The supplied nine starters, 45 gameplay unlocks and 98 cosmetic unlocks now have canonical stable IDs, increasing configurable thresholds, durable ownership, migrated legacy equipment and per-slot cloud merge support. The builder shows one category at a time with locked previews, two separate next-reward rails, independent primary/accent palettes and modular hull/wing/canopy/nozzle composition. Real PNG/WAV assets support 24 weapons, 10 Pulses, 14 maps and 20 trails in the builder, hangar and runtime. Combat stays separate from educational answers; higher weapons bring more and harder combat enemies. The parent's approximate 3–4 minute unlock goal is an initial tuning target requiring real play measurements.
+
+Root review added regressions for duplicate builder rows, retained old equipment, cross-track ownership, packed-target hit caps, single Chain Thunder activations, paused combat, stale beam hits, Salvage respawn identity, selected sound readiness, launch cancellation and offline expanded assets. See [the expanded verification report](docs/EXPANDED_UNLOCK_TEST_REPORT.md) and [migration/tuning notes](docs/EXPANDED_UNLOCK_MIGRATION.md) for details and actual commands. Physical-device/audio/pacing checks and live Google/Firebase verification remain release gates. Source input folders stay untracked; the user manages pushes.
+
+Validation: 223 unit tests, strict typecheck/build, 12 emulator tests, three production PWA checks and one offline-audio/assets check passed. The broad routine run passed 86 cases and found 12 failures in one adapted test fixture; after correcting it, all 26 progression/expansion cases passed, followed by four final layout and two launch checks. The dedicated audio run passed 29 cases and exposed one clock-margin assumption; all six spelling-audio cases passed after making the test clock deterministic. The full routine/audio suites were not repeated after those fixture corrections.
+
+## Previous round: Milestone 5 and optional Google cloud sync
 
 Three Luna agents worked concurrently in separate areas: production PWA support, IndexedDB/merge storage, and Firebase authentication/transport/rules. Root then reviewed and integrated their changes. The addendum changes the earlier backend/cloud deferral; the current question-count missions, multiple local children, Adventure Stars, Salvage and existing learning/audio rules remain authoritative. [The interaction map](docs/SYNC_BEHAVIOR.md) records those boundaries.
 

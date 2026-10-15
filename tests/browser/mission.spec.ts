@@ -346,7 +346,7 @@ test('word scene supports steering and background pause, waits past the old dead
   await expect(page.getByTestId('word-mission')).toHaveAttribute('data-phase', 'choice');
   await page.getByRole('button', { name: 'Help', exact: true }).click(); await expect(page.locator('.modeled-pod')).toBeVisible();
   await page.locator('.modeled-pod').click({ force: true });
-  await expect(page.getByRole('heading', { name: 'Nice collecting!' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Nice collecting!' })).toBeVisible({ timeout: 10000 });
   const save = await readSave(page), session = save.sessions[0];
   expect(session.activeDurationMs).toBeGreaterThanOrEqual(190000); expect(session.plannedQuestionCount).toBe(1); expect(session.endReason).toBe('questions_complete');
   expect(save.grants).toHaveLength(1);

@@ -9,8 +9,10 @@ import { MissionView, type MissionRun } from '../game/MissionView';
 import { WordEditor } from '../parent/WordEditor';
 import { HoldButton } from './HoldButton';
 import { PageSpeech, type SpeechPage } from '../audio/PageSpeech';
-import { earnedRewards, mapName, resolveLoadout, shipArt, shipName, nextCosmetic, type Loadout } from '../learning/progression';
+import { canonicalItemId, earnedRewards, mapName, resolveLoadout, shipName, nextCosmetic, type Loadout } from '../learning/progression';
 import { ProgressRail, ShipBuilder } from './ShipBuilder';
+import { MapPreview, ModularShip } from '../expansion/ModularShip';
+import { TrailPreview } from './PartPreview';
 import { missionComposition, missionEstimate, questionSequence, selectedSubjects, subjectNames, subjectSettings, subjects, type Subject, type SubjectMode } from '../learning/subjects';
 import type { PhonicsItem } from '../learning/challenges';
 import { ProfileImage } from '../profiles/ProfileImage';
@@ -42,6 +44,11 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
   const failedTimeWrites = useRef<PlayLog[]>([]);
   const trackingSuspended = useRef(false);
   const salvageRelease = useRef<(() => void) | undefined>(undefined);
+  const salvageAudio = useRef<WordAudio | undefined>(undefined);
+  const salvageStartGeneration = useRef(0);
+  const launchGeneration = useRef(0);
+  const preparingMissionAudio = useRef<WordAudio | undefined>(undefined);
+  const preparingMissionRelease = useRef<(() => void) | undefined>(undefined);
   const latestTimeState = useRef<PlayTimeState>({ profileId: 'local-player', playSessionId: '', activity: 'menu', missionCount: 0 });
   const [profile, setProfile] = useState<Profile>(() => newProfile());
   const [profiles, setProfiles] = useState<Profile[]>([]);
@@ -178,10 +185,12 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
   async function launch() {
     if (!canLaunch || launching) return;
     setLaunching(true); setLaunchError('');
+    const generation = ++launchGeneration.current;
     let wordAudio: WordAudio | undefined, release: (() => void) | undefined;
     try {
       // Resume during the initiating gesture, before any storage or network await.
       wordAudio = new WordAudio(profile, voices, assets);
+      preparingMissionAudio.current = wordAudio;
       const unlocked = wordAudio.unlock();
       void unlocked.catch(() => {}); // Keep an early audio rejection handled while acquiring the tab lock.
       if (!navigator.locks) throw new Error('This browser cannot coordinate local missions. Use a current browser on localhost or HTTPS.');
@@ -191,22 +200,31 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
           await new Promise<void>(done => resolve(done));
         }).catch(reject);
       });
+      preparingMissionRelease.current = release;
+      if (generation !== launchGeneration.current) throw new DOMException('Mission launch cancelled.', 'AbortError');
       await unlocked; await preferenceWrites.current; await wordAudio.prepare(selected.includes('words') || selected.includes('spelling') ? enabled : [], selected.includes('words'));
       if (selected.includes('phonics')) await wordAudio.preparePhonics(enabledSounds);
+      if (generation !== launchGeneration.current) throw new DOMException('Mission launch cancelled.', 'AbortError');
       const savedProfile = { ...profile, deviceId: profile.deviceId ?? crypto.randomUUID() };
       await repository.saveProfile(savedProfile); setProfile(savedProfile);
       const progress = await repository.progress();
       const outfit = resolveLoadout(progress.inventory.loadout, progress.inventory.lifetimeStars, progress.inventory.ownedParts, progress.inventory.salvage ?? 0, progress.inventory.ownedCosmetics);
+      await wordAudio.prepareCombat(canonicalItemId('weapon', outfit.weapon), canonicalItemId('power', outfit.power ?? 'nova'));
+      if (generation !== launchGeneration.current) throw new DOMException('Mission launch cancelled.', 'AbortError');
       const mission = new WordMission(enabled, savedProfile, repository, wordAudio, progress.events,
         progress.inventory.lifetimeStars, localDate(new Date(), profile.timezone), crypto.getRandomValues(new Uint32Array(1))[0],
         undefined, undefined, { subjects: selected, settings, phonics: enabledSounds, ability: outfit.power, composition,
           combatBurstMs: Math.min(8000, 3000 + Math.min(5, playSession.missions) * 1000), playSessionId: playSession.id });
+      preparingMissionAudio.current = undefined; preparingMissionRelease.current = undefined;
       setRun({ mission, audio: wordAudio, release, profile: savedProfile,
         loadout: outfit });
       updatePlaySession(current => ({ ...current, played: Math.min(10000, current.played + 1) }));
     } catch (error) {
       wordAudio?.dispose(); release?.();
-      setLaunchError(error instanceof Error ? error.message : 'Could not prepare the mission. Try again.');
+      if (preparingMissionAudio.current === wordAudio) preparingMissionAudio.current = undefined;
+      if (preparingMissionRelease.current === release) preparingMissionRelease.current = undefined;
+      if (generation === launchGeneration.current && !(error instanceof DOMException && error.name === 'AbortError'))
+        setLaunchError(error instanceof Error ? error.message : 'Could not prepare the mission. Try again.');
     } finally { setLaunching(false); }
   }
 
@@ -238,6 +256,11 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
     return () => {
       active = false; audioGeneration.current++; audio.cancel();
       salvageRelease.current?.(); salvageRelease.current = undefined;
+      salvageAudio.current?.dispose(); salvageAudio.current = undefined;
+      salvageStartGeneration.current++;
+      launchGeneration.current++;
+      preparingMissionAudio.current?.dispose(); preparingMissionAudio.current = undefined;
+      preparingMissionRelease.current?.(); preparingMissionRelease.current = undefined;
       if ('speechSynthesis' in window) speechSynthesis.removeEventListener('voiceschanged', refreshVoices);
       document.removeEventListener('visibilitychange', interrupt);
       // Keep the shared StrictMode repository connection reusable; no active writes are abandoned.
@@ -313,7 +336,12 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
   }
 
   function stopFlight() {
+    launchGeneration.current++;
+    preparingMissionAudio.current?.dispose(); preparingMissionAudio.current = undefined;
+    preparingMissionRelease.current?.(); preparingMissionRelease.current = undefined;
+    salvageStartGeneration.current++;
     salvageRelease.current?.(); salvageRelease.current = undefined;
+    salvageAudio.current?.dispose(); salvageAudio.current = undefined;
     audioGeneration.current++; audio.cancel(); setPlaying(false);
     setFlying(false); setSalvageRun(false); setPaused(false);
   }
@@ -321,7 +349,13 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
   async function startSalvage() {
     if (startingSalvage || salvageRun) return;
     setStartingSalvage(true); setSalvageStartError('');
+    const generation = ++salvageStartGeneration.current;
+    let preparedAudio: WordAudio | undefined;
     try {
+      preparedAudio = new WordAudio(profile, voices, assets);
+      salvageAudio.current = preparedAudio;
+      const unlocked = preparedAudio.unlock();
+      void unlocked.catch(() => {});
       if (!navigator.locks) throw new Error('Use a current browser on localhost or HTTPS to coordinate local play.');
       salvageRelease.current = await new Promise<() => void>((resolve, reject) => {
         void navigator.locks.request('wordship-play', { ifAvailable: true }, async lock => {
@@ -329,8 +363,17 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
           await new Promise<void>(release => resolve(release));
         }).catch(reject);
       });
+      if (generation !== salvageStartGeneration.current) throw new DOMException('Salvage launch cancelled.', 'AbortError');
+      await unlocked;
+      await preparedAudio.prepareCombat(canonicalItemId('weapon', loadout.weapon), canonicalItemId('power', loadout.power ?? 'nova'));
+      if (generation !== salvageStartGeneration.current) throw new DOMException('Salvage launch cancelled.', 'AbortError');
+      salvageAudio.current = preparedAudio;
       setFlying(false); setPaused(false); setSalvageRun(true);
-    } catch (error) { setSalvageStartError(error instanceof Error ? error.message : 'Could not start this run.'); }
+    } catch (error) {
+      preparedAudio?.dispose(); salvageRelease.current?.(); salvageRelease.current = undefined;
+      if (salvageAudio.current === preparedAudio) salvageAudio.current = undefined;
+      if (generation === salvageStartGeneration.current && !(error instanceof DOMException && error.name === 'AbortError')) setSalvageStartError(error instanceof Error ? error.message : 'Could not start this run.');
+    }
     finally { setStartingSalvage(false); }
   }
 
@@ -352,7 +395,7 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
     onBeforeRestore={beforeProfileRestore} onAfterRestore={afterProfileRestore} /></div>;
   if (screen === 'builder') return <div className="builder-shell">{reader('hangar', 'Build your ship')}
     <ShipBuilder loadout={loadout} stars={stars} ownedParts={ownedParts} salvage={salvage} ownedCosmetics={ownedCosmetics} ready={progressReady}
-      reduced={profile.reducedEffects ?? matchMedia('(prefers-reduced-motion: reduce)').matches} onEquip={equip} onBack={() => setScreen('hangar')} />
+      reduced={profile.reducedEffects ?? matchMedia('(prefers-reduced-motion: reduce)').matches} effectsVolume={profile.effectsVolume} onEquip={equip} onBack={() => setScreen('hangar')} />
   </div>;
   if (screen === 'preflight') return <main className="launch-page">
     {reader('preflight', 'Ready to collect?')}
@@ -381,7 +424,7 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
   </main>;
   if (screen === 'results' && result) return <main className="launch-page results-page">
     {reader('results', `Nice collecting${profile.nickname ? `, ${profile.nickname}` : ''}!`)}
-    <p className="eyebrow">HOME SAFE / {shipName(loadout)}</p><img className="result-ship" src={shipArt(loadout)} alt={`Your ${shipName(loadout)} ship`} /><h1>Nice collecting{profile.nickname ? `, ${profile.nickname}` : ''}!</h1>
+    <p className="eyebrow">HOME SAFE / {shipName(loadout)}</p><ModularShip className="result-ship" loadout={loadout} label={`Your ${shipName(loadout)} ship`} /><h1>Nice collecting{profile.nickname ? `, ${profile.nickname}` : ''}!</h1>
     <p className="earned-stars">✦ {result.stars} Adventure Stars</p><p>Your upgrades are safe. You have {result.lifetimeStars} lifetime Adventure Stars.</p>
     {earnedRewards(result.lifetimeStars - result.stars, result.lifetimeStars, resultPreviousParts).map(reward =>
       <p className="unlock-reveal" key={reward.stars}><span aria-hidden="true">{reward.icon}</span> Unlocked: {reward.name}! Try it in your hangar.</p>)}
@@ -407,7 +450,7 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
           <h2>Meet your {shipName(loadout)}</h2>
           <p>Fly with WASD or arrow keys. On a phone, touch and drag anywhere in the flight area.</p>
           <div className="controls-legend"><kbd>W A S D</kbd><span>or</span><kbd>↑ ← ↓ →</kbd><span>or drag</span></div>
-          {!flying && !salvageRun ? <button className="button primary" disabled={!loaded} onClick={() => { setFlying(true); setPaused(false); }}>Launch flight check <span aria-hidden="true">↗</span></button>
+          {!flying && !salvageRun ? <button className="button primary" disabled={!loaded || startingSalvage} onClick={() => { setFlying(true); setPaused(false); }}>Launch flight check <span aria-hidden="true">↗</span></button>
             : <p className="flight-notice">{salvageRun ? 'Shoot the alien ships to collect Salvage.' : 'Flight check is running. Use the controls beneath the flight area to pause or finish.'}</p>}
           <p className="fine-print">An untimed flight check for trying the controls.</p>
         </div>
@@ -441,9 +484,10 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
       </section>
       <aside className="visual-deck" aria-label="Ship flight preview">
         <div className="deck-heading"><span><span className="status-dot" /> {mapName(loadout).toUpperCase()}</span><span>{shipName(loadout).toUpperCase()}</span></div>
-        {flying || salvageRun ? <FlightDeck loadout={loadout} paused={paused || playing} onPause={() => setPaused(true)} salvageMode={salvageRun} salvageCount={salvage} onSalvage={awardSalvage} onSavingChange={setSalvagePending} /> : <div className={`hangar-preview ${loadout.map === 'ice' ? 'ice-preview' : loadout.map === 'magma' ? 'magma-preview' : ''}`}>
+        {flying || salvageRun ? <FlightDeck loadout={loadout} audio={salvageAudio.current} reduced={profile.reducedEffects ?? matchMedia('(prefers-reduced-motion: reduce)').matches} paused={paused || playing} onPause={() => setPaused(true)} salvageMode={salvageRun} salvageCount={salvage} onSalvage={awardSalvage} onSavingChange={setSalvagePending} /> : <div className="hangar-preview">
+          <MapPreview id={loadout.map} />
           <div className="planet" /><div className="orbit" />
-          <div className={`scout-illustration ${loadout.trail === 'gold' ? 'gold-engine' : loadout.trail === 'flare' ? 'flare-engine' : ''}`} aria-hidden="true"><img src={shipArt(loadout)} alt="" /><div className="scout-engine" /></div>
+          <div className="scout-illustration" aria-hidden="true"><TrailPreview id={loadout.trail} reduced={profile.reducedEffects ?? matchMedia('(prefers-reduced-motion: reduce)').matches} /><ModularShip loadout={loadout} /></div>
           <div className="hangar-title"><span className="eyebrow">YOUR EQUIPPED SHIP</span><strong>The {shipName(loadout)}</strong><span>Every part you earn stays yours.</span></div>
         </div>}
         <div className="deck-footer">{flying || salvageRun
@@ -452,7 +496,7 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
         </div>
         {!flying && !salvageRun && <><section className="session-progress" aria-label="This play session's mission progress"><div><strong>THIS PLAY SESSION</strong><span>{playSession.missions} learning missions played</span><span>Battle length grows with missions played.</span></div><progress aria-label="Progress toward longer post-answer battles" value={playSession.missions} max={5} /><button className="button secondary" onClick={newPlaySession}>New play session</button>
           <p>{salvage} Salvage collected. Shoot alien ships between missions to unlock ship cosmetics. Next: {nextCosmetic(salvage, ownedCosmetics)?.name ?? 'all cosmetics collected'}.</p>
-          <div className="button-row"><button className="button secondary" disabled={!loaded || startingSalvage} onClick={() => void startSalvage()}>{startingSalvage ? 'Preparing Salvage Run…' : 'Play Salvage Run'}</button><button className="button secondary" onClick={() => setScreen('builder')}>Build your ship</button></div>{salvageStartError && <p role="alert">{salvageStartError}</p>}</section></>}
+          <div className="button-row"><button className="button secondary" disabled={!loaded || startingSalvage} onClick={() => void startSalvage()}>{startingSalvage ? 'Preparing Salvage Run…' : 'Play Salvage Run'}</button><button className="button secondary" disabled={startingSalvage} onClick={() => setScreen('builder')}>Build your ship</button></div>{salvageStartError && <p role="alert">{salvageStartError}</p>}</section></>}
       </aside>
     </main>
     <footer className="site-footer"><span>WORDSHIP / A FAMILY ARCADE ADVENTURE</span><span>Built for practice. Made for play.</span></footer>

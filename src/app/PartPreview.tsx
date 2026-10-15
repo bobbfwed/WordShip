@@ -13,7 +13,13 @@ const point = (x: number, y: number) => ({ x: 60 + (x - 360) * .12, y: 28 + (y -
 
 export function PartPreview({ slot, id, loadout, reduced = false }: { slot: keyof Loadout; id: string; loadout: Loadout; reduced?: boolean }) {
   if (slot === 'map') return <span className="part-preview part-map"><MapPreview id={id} /></span>;
-  if (slot === 'power') return <CombatPreview id={id} kind="pulse" reduced={reduced} />;
+  if (slot === 'power') {
+    const canonical = canonicalItemId('power', id);
+    if (!canonical.startsWith('pulse.')) return <span className="part-preview part-power legacy-power-preview" aria-hidden="true">
+      {canonical === 'power.shield' ? '⬡' : canonical === 'power.slow' ? '◷' : '⊛'}
+    </span>;
+    return <CombatPreview id={id} kind="pulse" reduced={reduced} />;
+  }
   if (slot === 'weapon') return <CombatPreview id={id} kind="weapon" reduced={reduced} />;
   if (slot === 'trail') {
     return <span className="part-preview part-trail" aria-hidden="true"><ModularShip loadout={loadout} /><img className="trail-particle" src={shipAssetUrl(id)} alt="" /></span>;
@@ -85,7 +91,7 @@ function CombatPreview({ id, kind, reduced, compact = false }: { id: string; kin
     observer?.observe(canvas);
     const visibility = () => { if (document.hidden) { cancelAnimationFrame(raf); needsReset = true; } else { previous = 0; raf = requestAnimationFrame(tick); } };
     document.addEventListener('visibilitychange', visibility);
-    if (reduced) draw(0, .25, true);
+    if (reduced) for (let step = 0; step < 15; step++) draw(0, .05, true);
     else if (!observer || canvas.getBoundingClientRect().width) raf = requestAnimationFrame(tick);
     return () => { running = false; cancelAnimationFrame(raf); observer?.disconnect(); document.removeEventListener('visibilitychange', visibility); simulation.clear(); };
   }, [canonicalId, kind, reduced]);

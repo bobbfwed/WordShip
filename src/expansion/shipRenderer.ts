@@ -1,4 +1,4 @@
-﻿import type Phaser from 'phaser';
+import type Phaser from 'phaser';
 import manifest from './asset-manifest.json';
 import catalog from './unlock-catalog.json';
 import { canonicalItemId, type LoadoutSlot } from '../learning/progression';
@@ -139,6 +139,3 @@ export function createShipContainer(scene: Phaser.Scene, x: number, y: number, l
 }
 
 function hash(value: string): string { let result = 2166136261; for (let index = 0; index < value.length; index++) result = Math.imul(result ^ value.charCodeAt(index), 16777619); return (result >>> 0).toString(36); }
-
-
-

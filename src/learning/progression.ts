@@ -169,10 +169,10 @@ export function isCosmeticSlot(slot: LoadoutSlot): boolean { return ['hull', 'wi
 const oldPartToCanonical = (part: string): string => {
   const split = part.indexOf(':'); if (split < 0) return part;
   const slot = part.slice(0, split) as LoadoutSlot;
-  return `${slot}:${canonicalItemId(slot, part.slice(split + 1))}`;
+  return `${slot === 'paintAccent' ? 'paint' : slot}:${canonicalItemId(slot, part.slice(split + 1))}`;
 };
 function hasOwned(slot: LoadoutSlot, id: string, owned: string[]): boolean {
-  const canonical = `${slot}:${canonicalItemId(slot, id)}`;
+  const canonical = `${slot === 'paintAccent' ? 'paint' : slot}:${canonicalItemId(slot, id)}`;
   return owned.some(part => oldPartToCanonical(part) === canonical);
 }
 function ownedIndex(owned: string[]): Set<string> {
@@ -181,7 +181,7 @@ function ownedIndex(owned: string[]): Set<string> {
   return index;
 }
 function indexedHasOwned(slot: LoadoutSlot, id: string, index: Set<string>): boolean {
-  return index.has(`${slot}:${canonicalItemId(slot, id)}`);
+  return index.has(`${slot === 'paintAccent' ? 'paint' : slot}:${canonicalItemId(slot, id)}`);
 }
 export function normalizeInventory(stored: Inventory): Inventory {
   if ((stored.progressionVersion ?? 1) > progressionVersion) throw new Error('This save needs a newer version of WordShip.');

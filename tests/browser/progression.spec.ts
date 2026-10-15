@@ -8,7 +8,7 @@ async function seedPilot(page: Page, stars: number, salvage = 0, legacyVersion?:
     Object.defineProperty(speechSynthesis, 'speak', { value: (utterance: SpeechSynthesisUtterance) => setTimeout(() => utterance.onend?.(new Event('end') as SpeechSynthesisEvent), 40) });
   });
   await page.goto('/'); await expect(page.getByText('Local save loaded', { exact: true })).toBeVisible();
-  await page.evaluate(async ({ stars, salvage }) => {
+  await page.evaluate(async ({ stars, salvage, legacyVersion }) => {
     const db = await new Promise<IDBDatabase>(resolve => { const request = indexedDB.open('wordship'); request.onsuccess = () => resolve(request.result); });
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction(['inventory', 'profiles', 'words'], 'readwrite');
@@ -23,7 +23,7 @@ async function seedPilot(page: Page, stars: number, salvage = 0, legacyVersion?:
         active: word.normalizedText === 'class', audioStatus: 'approved_tts:progress-local' }));
       tx.oncomplete = () => resolve(); tx.onerror = () => reject(tx.error);
     }); db.close();
-  }, { stars, salvage });
+  }, { stars, salvage, legacyVersion });
   await page.reload(); await expect(page.getByText('Local save loaded', { exact: true })).toBeVisible();
 }
 async function openBuilder(page: Page) { await page.getByRole('button', { name: 'Build your ship', exact: true }).click(); }
@@ -124,6 +124,9 @@ test('Salvage uses real shots, persists without restarting the scene, and never 
   const surface = page.getByTestId('flight-area'); await expect(surface).toHaveAttribute('data-ready', 'true');
   expect(await page.evaluate(() => navigator.locks.request('wordship-play', { ifAvailable: true }, lock => Boolean(lock)))).toBe(false);
   await surface.evaluate(element => element.setAttribute('data-instance-check', 'original')); await surface.click({ position: { x: 100, y: 100 } });
+  await page.keyboard.down('ArrowLeft');
+  try { await expect(surface).toHaveAttribute('data-ship-x', '48'); }
+  finally { await page.keyboard.up('ArrowLeft'); }
   await expect.poll(async () => (await inventory(page)).salvage, { timeout: 20000 }).toBeGreaterThanOrEqual(1);
   await expect(surface).toHaveAttribute('data-instance-check', 'original'); await expect(surface).toHaveAttribute('data-paused', 'false');
   await page.getByRole('button', { name: 'Pause flight', exact: true }).click(); const time = await surface.getAttribute('data-active-ms');
@@ -166,6 +169,9 @@ test('failed Salvage writes pause the run and retry the same award without losin
     };
   });
   await surface.click({ position: { x: 100, y: 100 } });
+  await page.keyboard.down('ArrowLeft');
+  try { await expect(surface).toHaveAttribute('data-ship-x', '48'); }
+  finally { await page.keyboard.up('ArrowLeft'); }
   await expect(page.getByRole('button', { name: 'Retry Salvage saving', exact: true })).toBeVisible({ timeout: 20000 });
   await expect(surface).toHaveAttribute('data-paused', 'true'); await expect(page.getByRole('button', { name: 'Finish salvage run', exact: true })).toBeDisabled();
   await page.getByRole('button', { name: 'Retry Salvage saving', exact: true }).click();

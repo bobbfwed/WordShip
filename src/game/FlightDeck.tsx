@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import defaults from '../../default-config.json';
 import type { FlightScene } from './scenes/FlightScene';
 import { mapName, shipName, type Loadout } from '../learning/progression';
+import type { WordAudio } from '../audio/words';
 
-type Props = { paused: boolean; onPause: () => void; loadout: Loadout; salvageMode?: boolean; salvageCount?: number; onSalvage?: (id: string) => Promise<void>; onSavingChange?: (pending: boolean) => void };
+type Props = { paused: boolean; onPause: () => void; loadout: Loadout; audio?: WordAudio; reduced?: boolean; salvageMode?: boolean; salvageCount?: number; onSalvage?: (id: string) => Promise<void>; onSavingChange?: (pending: boolean) => void };
 
-export function FlightDeck({ paused, onPause, loadout, salvageMode = false, salvageCount = 0, onSalvage = async () => {}, onSavingChange = () => {} }: Props) {
+export function FlightDeck({ paused, onPause, loadout, audio, reduced = false, salvageMode = false, salvageCount = 0, onSalvage = async () => {}, onSavingChange = () => {} }: Props) {
   const surface = useRef<HTMLDivElement>(null);
   const scene = useRef<FlightScene | undefined>(undefined);
   const pauseCallback = useRef(onPause);
@@ -35,7 +36,7 @@ export function FlightDeck({ paused, onPause, loadout, salvageMode = false, salv
     const element = surface.current!;
     void Promise.all([import('phaser'), import('./scenes/FlightScene')]).then(([{ default: Phaser }, module]) => {
       if (disposed) return;
-      const flight = new module.FlightScene(element, () => pauseCallback.current(), loadout, salvageMode, saveAward);
+      const flight = new module.FlightScene(element, () => pauseCallback.current(), loadout, salvageMode, saveAward, audio, reduced);
       scene.current = flight;
       const game = new Phaser.Game({
         type: Phaser.AUTO, parent: element,
@@ -73,7 +74,7 @@ export function FlightDeck({ paused, onPause, loadout, salvageMode = false, salv
       };
     }).catch(() => { if (!disposed) setError('The flight scene could not load. Refresh to try again.'); });
     return () => { disposed = true; destroy?.(); };
-  }, [loadout, salvageMode]);
+  }, [loadout, salvageMode, audio, reduced]);
 
   useEffect(() => { scene.current?.setPaused('explicit', paused); }, [paused]);
 

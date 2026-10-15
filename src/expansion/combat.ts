@@ -303,7 +303,7 @@ export class CombatPatterns {
         pulse.shattered = true;
         pulse.links = []; let from = { x: pulse.x, y: pulse.y };
         for (let jump = 0; jump < 4; jump++) {
-          const target = enemies.filter(item => item.active && !pulse.hitIds.includes(item.id))
+          const target = enemies.filter(item => item.active && item.y >= bounds.top && item.y <= bounds.bottom && !pulse.hitIds.includes(item.id))
             .sort((a,b)=>Math.hypot(a.x-from.x,a.y-from.y)-Math.hypot(b.x-from.x,b.y-from.y)||a.id-b.id)[0];
           if (!target) break;
           pulse.links.push({ x: from.x, y: from.y, toX: target.x, toY: target.y });

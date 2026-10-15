@@ -92,7 +92,8 @@ export class WordScene extends Phaser.Scene {
     this.rescuer = this.add.image(360, 920, 'drone').setDepth(4).setVisible(false).setTint(0xffe6a6);
     for (let i = 0; i < 10; i++) this.enemies.push({ image: this.add.image(0, 0, 'drone').setVisible(false).setDepth(2), active: false, velocity: 0, phase: 0, kind: 0, fireAt: 0, hp: 1, maxHp: 1 });
     this.projectileSprites = Array.from({ length: 96 }, () => this.add.image(0, 0, 'combat-projectile').setVisible(false).setDepth(2.5));
-    this.pulseSprites = Array.from({ length: 4 }, (_, i) => this.add.image(0, 0, 'combat-pulse-0').setVisible(false).setDepth(3.5 + i));
+    this.pulseSprites = PULSE_IDS.includes(canonicalItemId('power', this.loadout.power ?? 'nova') as PulseId)
+      ? Array.from({ length: 4 }, (_, i) => this.add.image(0, 0, 'combat-pulse-0').setVisible(false).setDepth(3.5 + i)) : [];
     this.keys = this.input.keyboard?.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT', true) as typeof this.keys;
     const releaseInput = () => { this.drag = undefined; this.command = undefined; this.dwell.reset(); Object.values(this.keys ?? {}).forEach(key => key.reset()); };
     this.surface.addEventListener('blur', releaseInput);

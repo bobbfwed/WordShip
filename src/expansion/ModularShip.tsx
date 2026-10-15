@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { canonicalItemId, type Loadout } from '../learning/progression';
 import { composeShipCanvas } from './shipRenderer';
 
@@ -14,8 +14,8 @@ export function ModularShip({ loadout, className = '', label = 'Modular ship' }:
     }).catch(reason => { if (alive) setError(reason instanceof Error ? reason.message : 'Ship preview unavailable.'); });
     return () => { alive = false; };
   }, [loadout.hull, loadout.wings, loadout.paint, loadout.paintAccent, loadout.canopy, loadout.nozzle, loadout.decal]);
-  return error ? <span className={`modular-ship ship-preview-error ${className}`} role="img" aria-label={`${label}. ${error}`}>Preview unavailable</span>
-    : <canvas ref={canvasRef} className={`modular-ship ${className}`} width={96} height={96} role="img" aria-label={label} />;
+  return <canvas ref={canvasRef} className={`modular-ship ${error ? 'ship-preview-error' : ''} ${className}`} width={96} height={96}
+    role="img" aria-label={error ? `${label}. ${error}` : label} title={error || undefined} />;
 }
 
 export function MapPreview({ id, className = '' }: { id: string; className?: string }) {

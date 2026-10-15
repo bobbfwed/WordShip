@@ -128,4 +128,19 @@ describe('permanent ship progression', () => {
     expect(old.ownedParts).toEqual(expect.arrayContaining(['power:shield', 'power:magnet']));
     expect(old.ownedCosmetics).toEqual(expect.arrayContaining(['hull:titan', 'decal:star']));
   });
+  it('keeps earned palettes available to both independent color channels after counts are lowered', () => {
+    const earned = normalizeInventory({ profileId: 'palette-owner', lifetimeStars: 0, salvage: 4, progressionVersion,
+      ownedParts: [], ownedCosmetics: [] });
+    const lowered = normalizeInventory({ ...earned, salvage: 0 });
+    for (const slot of ['paint', 'paintAccent'] as const) {
+      expect(isPartUnlocked(slot, 'palette.firecracker', 0, [], 0, lowered.ownedCosmetics)).toBe(true);
+      expect(isPartUnlocked(slot, 'palette.sunset-sorbet', 0, [], 0, ['paint:sunrise'])).toBe(true);
+      expect(isPartUnlocked(slot, 'palette.galaxy-pride', 0, [], 0, lowered.ownedCosmetics)).toBe(false);
+    }
+    const outfit = { ...resolveLoadout(undefined, 0), paint: 'palette.sky-pilot', paintAccent: 'palette.firecracker' };
+    expect(resolveLoadout(outfit, 0, [], 0, lowered.ownedCosmetics)).toMatchObject({ paint: outfit.paint, paintAccent: outfit.paintAccent });
+    expect(() => validateLoadout(outfit, 0, [], 0, lowered.ownedCosmetics)).not.toThrow();
+    const imported = normalizeInventory({ ...lowered, ownedCosmetics: ['paintAccent:palette.firecracker'] });
+    expect(imported.ownedCosmetics).toEqual(expect.arrayContaining(['paintAccent:palette.firecracker', 'paint:palette.firecracker']));
+  });
 });

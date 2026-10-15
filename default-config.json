@@ -130,6 +130,16 @@
       "star": 15,
       "flare": 24,
       "titan": 30
+    },
+    "expandedGameplay": {
+      "baseGap": 30,
+      "gapIncreaseEvery": 6,
+      "gapIncrease": 1
+    },
+    "expandedCosmetic": {
+      "baseGap": 8,
+      "gapIncreaseEvery": 3,
+      "gapIncrease": 1
     }
   },
   "spelling": {

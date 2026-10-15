@@ -250,4 +250,12 @@ describe('expanded combat patterns', () => {
     expect(hits.size).toBe(4);
     expect(combat.pulses[0].links).toHaveLength(4);
   });
+  it('limits Chain Thunder to enemies visible inside the combat playfield', () => {
+    const combat = new CombatPatterns();
+    combat.activatePulse('pulse.chain-thunder', 360, 1080);
+    expect(combat.step(.05, [
+      { id: 1, x: 360, y: -10, active: true }, { id: 2, x: 360, y: 1300, active: true },
+      { id: 3, x: 360, y: 900, active: true },
+    ])).toEqual([3]);
+  });
 });

@@ -3,6 +3,8 @@ import { finishSpelling, launchSpelling, seedSpelling, spellingSave } from './sp
 
 test('spelling uses the selected voice and slows Replay without revealing the word or consuming input time', { tag: '@audio' }, async ({ page }) => {
   await page.clock.install(); await seedSpelling(page); await launchSpelling(page); await page.getByTestId('spelling-input').press('r');
+  // Keep transport/assertion time out of the deliberately near-deadline audio check.
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
   await page.evaluate(() => { (window as any).spellingSpeech.delay = 4000; });
   await page.getByRole('button', { name: 'Replay', exact: true }).click(); await expect(page.getByTestId('word-mission')).toHaveAttribute('data-phase', 'announce');
   const before = Number(await page.getByRole('progressbar', { name: 'Spelling time remaining' }).getAttribute('value'));
@@ -10,6 +12,7 @@ test('spelling uses the selected voice and slows Replay without revealing the wo
   expect(await page.evaluate(() => (window as any).spellingSpeech.log)).toEqual([{ text: 'Spell rug.', rate: 1, voice: 'spelling-local' }, { text: 'Spell rug.', rate: .75, voice: 'spelling-local' }]);
   expect(await page.locator('.mission-banner').innerText()).not.toContain('rug'); await page.clock.fastForward(200); await expect(page.getByTestId('spelling-input')).toHaveJSProperty('readOnly', false);
   const after = Number(await page.getByRole('progressbar', { name: 'Spelling time remaining' }).getAttribute('value')); expect(before - after).toBeLessThan(500);
+  await page.clock.resume();
   await page.evaluate(() => { (window as any).spellingSpeech.delay = 40; }); await page.getByTestId('spelling-input').pressSequentially('ug');
   await expect(page.getByLabel('1 Adventure Stars this mission', { exact: true })).toBeVisible(); await finishSpelling(page);
   expect((await spellingSave(page)).events[0]).toMatchObject({ outcome: 'independent_correct', replayCount: 1, priorHelp: false });
