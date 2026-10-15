@@ -308,7 +308,7 @@ export class IndexedDBProfileRepository implements ProfileRepository, ProgressRe
   private syncKey(kind: SyncKind, id: string): string { return JSON.stringify([this.ownerUid, this.playerId, kind, id]); }
 
   private async queueSync(tx: IDBPTransaction<WordShipDB, any, 'readwrite'>, profileId: string, kind: SyncKind,
-    id: string, payload: Record<string, unknown>, clientCreatedAt = this.now().toISOString()): Promise<void> {
+    id: string, payload: Record<string, unknown>, clientCreatedAt = this.now().toISOString(), initialState = false): Promise<void> {
     if (!this.ownerUid) return;
     const profile = await tx.objectStore('profiles').get(profileId);
     if (!profile) return;
@@ -335,7 +335,7 @@ export class IndexedDBProfileRepository implements ProfileRepository, ProgressRe
       if (cleanedPayload.field === 'audioStatus') cleanedPayload.value = portableAudioStatus(String(cleanedPayload.value ?? ''), null);
     }
     const record: SyncRecord = { schemaVersion: 1, ownerUid: this.ownerUid, playerId: this.playerId, deviceId,
-      id, deviceSequence, logicalTime, clientCreatedAt, kind, payload: cleanedPayload };
+      id, deviceSequence, logicalTime: initialState ? 0 : logicalTime, clientCreatedAt, kind, payload: cleanedPayload };
     const key = this.syncKey(kind, id), duplicate = await tx.objectStore('syncRecords').get(key);
     if (duplicate && canonicalSyncRecord(duplicate.record) !== canonicalSyncRecord(record)) throw new Error(`Sync record collision: ${kind}/${id}`);
     if (!duplicate) await tx.objectStore('syncRecords').add({ key, record });
@@ -345,6 +345,13 @@ export class IndexedDBProfileRepository implements ProfileRepository, ProgressRe
   private async queueOperation(tx: IDBPTransaction<WordShipDB, any, 'readwrite'>, profileId: string,
     kind: SyncKind, payload: Record<string, unknown>, id: string = crypto.randomUUID()): Promise<void> {
     await this.queueSync(tx, profileId, kind, id, payload);
+  }
+
+  private async queueInitialOperation(tx: IDBPTransaction<WordShipDB, any, 'readwrite'>, profileId: string,
+    kind: SyncKind, payload: Record<string, unknown>, id: string = crypto.randomUUID()): Promise<void> {
+    // Bootstrap is initial state, not a fresh parent edit. A new installation's
+    // defaults must never outrank explicit edits already held by another device.
+    await this.queueSync(tx, profileId, kind, id, payload, this.now().toISOString(), true);
   }
 
   private profileForSync(tx: IDBPTransaction<WordShipDB, any, 'readwrite'>): Promise<string> {
@@ -395,7 +402,9 @@ export class IndexedDBProfileRepository implements ProfileRepository, ProgressRe
       const profileId = await this.profileForSync(tx);
       let inserted = 0;
       for (const record of records.slice().sort(compareSyncOrder)) {
-        if (!await tx.objectStore('syncRecords').get(this.syncKey(record.kind, record.id))) inserted++;
+        const previous = await tx.objectStore('syncRecords').get(this.syncKey(record.kind, record.id));
+        if (!previous || previous.record.deviceId !== record.deviceId || previous.record.deviceSequence !== record.deviceSequence
+          || previous.record.logicalTime !== record.logicalTime || previous.record.clientCreatedAt !== record.clientCreatedAt) inserted++;
         await this.applySyncRecord(tx, profileId, record);
       }
       const maxLogical = records.reduce((max, record) => Math.max(max, record.logicalTime), 0);
@@ -436,7 +445,7 @@ export class IndexedDBProfileRepository implements ProfileRepository, ProgressRe
         const wordKey = canonicalWordKey(profile.timezone ? 'en-US' : 'en-US', word.normalizedText);
         const { id: _localId, ...wordFields } = word;
         const portable = { ...wordFields, profileId: undefined, audioRef: null, audioStatus: word.audioStatus === 'approved_recording' ? 'missing_recording' : 'needs_preview_or_approved_clip' };
-        await this.queueOperation(tx, profileId, 'wordOps', { action: 'create', wordKey, aliases: [word.id], word: portable });
+        await this.queueInitialOperation(tx, profileId, 'wordOps', { action: 'create', wordKey, aliases: [word.id], word: portable });
       }
       for (const event of (await tx.objectStore('events').getAll()).filter(item => item.profileId === profileId)) {
         const sourceContent = await tx.objectStore('syncMeta').get(`eventOriginal:${profileId}:${event.eventId}`);
@@ -454,16 +463,16 @@ export class IndexedDBProfileRepository implements ProfileRepository, ProgressRe
       for (const award of await tx.objectStore('salvageAwards').index('profile').getAll(profileId))
         await this.queueSync(tx, profileId, 'salvageAwards', award.id, { award: { ...award, profileId: undefined } }, award.createdAt);
       for (const item of (await tx.objectStore('phonics').getAll()).filter(sound => sound.profileId === profileId))
-        await this.queueOperation(tx, profileId, 'phonicsOps', { action: 'set', sound: { ...item, audioRef: null, profileId: undefined } });
+        await this.queueInitialOperation(tx, profileId, 'phonicsOps', { action: 'set', sound: { ...item, audioRef: null, profileId: undefined } });
       const safeFields = ['timezone', 'precision', 'reducedEffects', 'narrationVolume', 'effectsVolume', 'musicVolume', 'missionMinutes', 'missionComposition', 'subjects', 'subjectMode', 'pageSpeech'];
       for (const field of safeFields) if (profile[field as keyof Profile] !== undefined)
         for (const [setting, value] of flattenSettings(profile[field as keyof Profile], field))
-          await this.queueOperation(tx, profileId, 'settingsOps', { field: setting, value });
+          await this.queueInitialOperation(tx, profileId, 'settingsOps', { field: setting, value });
       const inventory = normalizeInventory(await tx.objectStore('inventory').get(profileId) ?? emptyInventory(profileId));
       if (inventory.loadout) for (const [slot, value] of Object.entries(inventory.loadout))
-        await this.queueOperation(tx, profileId, 'loadoutOps', { slot, value });
+        await this.queueInitialOperation(tx, profileId, 'loadoutOps', { slot, value });
       for (const [field, value] of [['ownedParts', inventory.ownedParts ?? []], ['ownedCosmetics', inventory.ownedCosmetics ?? []]] as const)
-        if (value.length) await this.queueOperation(tx, profileId, 'inventoryOps', { field, action: 'union', value }, `bootstrap:${this.playerId}:${profileId}:${field}`);
+        if (value.length) await this.queueInitialOperation(tx, profileId, 'inventoryOps', { field, action: 'union', value }, `bootstrap:${this.playerId}:${profileId}:${field}`);
       await tx.objectStore('syncMeta').put({ key: bootstrapKey, value: true });
       await tx.done;
       this.notifySyncChange();
@@ -667,6 +676,9 @@ export class IndexedDBProfileRepository implements ProfileRepository, ProgressRe
     const key = this.syncKey(record.kind, record.id), prior = await tx.objectStore('syncRecords').get(key);
     if (prior) {
       if (canonicalSyncRecord(prior.record) !== canonicalSyncRecord(record)) throw new Error(`Conflicting immutable sync record ${record.kind}/${record.id}.`);
+      // Identical legacy facts can be bootstrapped on separate installations. The
+      // server-confirmed envelope is their shared ordering representative; facts stay unchanged.
+      await tx.objectStore('syncRecords').put({ key, record });
       return;
     }
     await tx.objectStore('syncRecords').add({ key, record });
@@ -706,12 +718,14 @@ export class IndexedDBProfileRepository implements ProfileRepository, ProgressRe
       const normalizedText = String(projection.normalizedText ?? '');
       if (!normalizedText) continue;
       const aliases = Object.entries(projected.aliases).filter(([, target]) => target === wordKey).map(([alias]) => alias);
+      const { wordKey: _key, locale: _locale, ...fields } = projection;
       if (!existing) {
         const collision = aliases.find(alias => !awaitLocalWordId(currentWords, alias));
-        await wordStore.add({ ...(projection as unknown as Word), id: collision ?? crypto.randomUUID(), profileId, audioRef: null,
-          audioStatus: projection.audioStatus === 'missing_recording' ? 'needs_preview_or_approved_clip' : String(projection.audioStatus ?? 'needs_preview_or_approved_clip') });
+        await wordStore.add({ ...(fields as unknown as Word), id: collision ?? crypto.randomUUID(), profileId, audioRef: null,
+          source: typeof fields.source === 'string' ? fields.source : 'parent cloud word',
+          pronunciationOverride: typeof fields.pronunciationOverride === 'string' ? fields.pronunciationOverride : null,
+          phonicsMetadataRef: null, audioStatus: 'needs_preview_or_approved_clip' });
       } else {
-        const { wordKey: _key, ...fields } = projection;
         await wordStore.put({ ...existing, ...fields, id: existing.id, profileId, audioRef: existing.audioRef, audioStatus: existing.audioStatus });
       }
     }

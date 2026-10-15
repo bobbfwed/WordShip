@@ -15,6 +15,9 @@ import { missionComposition, missionEstimate, questionSequence, selectedSubjects
 import type { PhonicsItem } from '../learning/challenges';
 import { ProfileImage } from '../profiles/ProfileImage';
 import { PlayTimeTracker, type PlayTimeState } from '../platform/playTime';
+import { PwaSettings } from '../platform/pwa/PwaSettings';
+import { CloudSyncSettings } from '../parent/CloudSyncSettings';
+import type { CloudUi, AppCloudBridge } from './CloudApp';
 
 type PlaySession = { id: string; missions: number; played: number; completed: string[] };
 function readPlaySession(): PlaySession {
@@ -30,8 +33,7 @@ function readPlaySession(): PlaySession {
   return fresh;
 }
 
-export function App() {
-  const repository = useMemo(() => new IndexedDBProfileRepository(), []);
+export function App({ repository, cloud, onBridge }: { repository: IndexedDBProfileRepository; cloud: CloudUi; onBridge: (bridge: AppCloudBridge) => void }) {
   const audio = useMemo(() => new AudioPreview(), []);
   const audioGeneration = useRef(0);
   const preferenceWrites = useRef<Promise<void>>(Promise.resolve());
@@ -75,6 +77,7 @@ export function App() {
   const [launchError, setLaunchError] = useState('');
   const [launching, setLaunching] = useState(false);
   const [playSession, setPlaySession] = useState<PlaySession>(readPlaySession);
+  const safeForCloud = !run && !salvageRun && !flying && !launching && !startingSalvage && !saving;
   latestTimeState.current = { profileId: profile.id, playSessionId: playSession.id, activity: run ? 'mission' : salvageRun ? 'salvage' : 'menu', missionCount: playSession.played };
 
   function queueTime(deltas: PlayLog[]) {
@@ -269,6 +272,15 @@ export function App() {
   }
   function afterProfileRestore() { newPlaySession(); trackingSuspended.current = false; }
 
+  useEffect(() => {
+    onBridge({ profileId: profile.id, safe: safeForCloud && screen !== 'parent' && screen !== 'builder', canSwitch: safeForCloud, refresh,
+      prepareSwitch: async () => {
+        if (!safeForCloud) throw new Error('Return to the hangar before changing cloud saves.');
+        try { await beforeProfileRestore(); await preferenceWrites.current; }
+        finally { trackingSuspended.current = false; queueTime(timeTracker.transition(latestTimeState.current)); }
+      } });
+  });
+
   const voice = voices.find(entry => entry.voiceURI === profile.voiceURI);
 
   async function save() {
@@ -332,10 +344,11 @@ export function App() {
   }
 
   if (run) return <MissionView run={run} profile={profile} voices={voices} onToggleSpeech={toggleSpeech} onFinished={finish} />;
-  if (screen === 'parent') return <div className="app-shell"><WordEditor key={profile.id} repository={repository} profile={profile} words={words} assets={assets} sounds={sounds}
+  if (screen === 'parent') return <div className="app-shell"><div className="parent-page" data-speech-ignore><CloudSyncSettings cloud={cloud} repository={repository} profileId={profile.id} words={words.length} stars={stars} /></div><WordEditor key={profile.id} repository={repository} profile={profile} words={words} assets={assets} sounds={sounds}
     events={events} sessions={sessions} playLogs={playLogs} profiles={profiles} stars={stars} salvage={salvage} voices={voices} onRefresh={refresh}
     onBack={() => setScreen('hangar')} onSelectProfile={selectProfile} onCreateProfile={createProfile}
     onSetCounts={async values => { await repository.setCollectionCounts(values, profile.id); }} onResetProgress={resetProgress}
+    cloudOwnerUid={cloud.linkedProfileId === profile.id ? cloud.ownerUid ?? undefined : undefined}
     onBeforeRestore={beforeProfileRestore} onAfterRestore={afterProfileRestore} /></div>;
   if (screen === 'builder') return <div className="builder-shell">{reader('hangar', 'Build your ship')}
     <ShipBuilder loadout={loadout} stars={stars} ownedParts={ownedParts} salvage={salvage} ownedCosmetics={ownedCosmetics} ready={progressReady}
@@ -382,6 +395,7 @@ export function App() {
       <a className="brand" href="#main"><span className="brand-mark" aria-hidden="true">✦</span><span>WORD<span>SHIP</span><small>ARCADE LEARNING</small></span></a>
       <div className="pilot-identity"><ProfileImage avatar={profile.avatar} profileId={profile.id} label={`${profile.nickname || 'Current pilot'} profile image`} /><span>{profile.nickname || 'Pilot'}<small>{mode === 'mixed' ? 'MIXED' : subjectNames[mode].toUpperCase()} / {shipName(loadout).toUpperCase()}</small></span></div>
     </header>
+    {!flying && !salvageRun && loaded && progressReady && <div className="cloud-menu-status" role="status" data-speech-ignore>{cloud.ownerUid && cloud.linkedProfileId !== profile.id ? 'Saved on this device' : cloud.childStatus}</div>}
     <main id="main" className="deck-layout">
       <section className="briefing">
         <p className="eyebrow"><span className="status-dot" /> ALL PILOTS WELCOME</p>
@@ -421,8 +435,9 @@ export function App() {
           <input id="nickname" maxLength={30} placeholder="Your pilot name" value={profile.nickname} disabled={!loaded || saving} onChange={event => setProfile({ ...profile, nickname: event.target.value })} />
           <button className="button secondary" disabled={!loaded || saving} onClick={() => void save()}>Save settings</button>
           <p className="feedback" role="status">{saveState}</p>
-          <p className="fine-print">{wordCount} starter words in this browser. Saves stay on this device.</p>
+          <p className="fine-print">{wordCount} words saved in this browser. {cloud.ownerUid ? 'Cloud sync keeps a separate save for this account.' : 'Connect Google in the Parent area to sync this pilot.'}</p>
         </section>
+        {!flying && !salvageRun && <PwaSettings canUpdate={screen === 'hangar' && safeForCloud} />}
       </section>
       <aside className="visual-deck" aria-label="Ship flight preview">
         <div className="deck-heading"><span><span className="status-dot" /> {mapName(loadout).toUpperCase()}</span><span>{shipName(loadout).toUpperCase()}</span></div>

@@ -90,3 +90,15 @@ test('a waiting app update does not replace the active mission worker', async ({
   expect(await page.evaluate(async () => (await navigator.serviceWorker.getRegistration('/'))?.waiting?.scriptURL)).toContain('/sw-update-test.js');
   await expect(page.getByTestId('word-mission')).toHaveAttribute('data-phase', 'choice');
 });
+
+test('the installed worker bypasses same-origin authentication helpers and callback queries', async ({ page, context }) => {
+  await page.goto('/'); await installAndControlWorker(page);
+  await context.route('**/__/auth/handler', route => route.fulfill({ contentType: 'text/html', body: '<p>Authentication helper from network</p>' }));
+  await page.goto('/__/auth/handler');
+  await expect(page.getByText('Authentication helper from network', { exact: true })).toBeVisible();
+  await context.route('**/?state=private-callback', route => route.fulfill({ contentType: 'text/html', body: '<p>Private callback from network</p>' }));
+  await page.goto('/?state=private-callback');
+  await expect(page.getByText('Private callback from network', { exact: true })).toBeVisible();
+  const keys = await page.evaluate(async () => (await Promise.all((await caches.keys()).map(async name => (await (await caches.open(name)).keys()).map(request => request.url)))).flat());
+  expect(keys.some(key => key.includes('/__/auth') || key.includes('private-callback'))).toBe(false);
+});

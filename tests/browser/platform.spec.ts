@@ -5,7 +5,7 @@ test('local profile and audio review survive a reload', async ({ page }, testInf
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/');
   await expect(page.getByText('Local save loaded', { exact: true })).toBeVisible();
-  await expect(page.getByText('7 starter words in this browser.', { exact: false })).toBeVisible();
+  await expect(page.getByText('7 words saved in this browser.', { exact: false })).toBeVisible();
   await page.getByLabel('Pilot nickname (optional)').fill('Finnick');
   await page.getByLabel('I listened and the sample is clear.').check();
   await page.getByRole('button', { name: 'Save settings' }).click();

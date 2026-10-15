@@ -9,7 +9,8 @@ export function downloadBlob(blob: Blob, filename: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function BackupPanel({ repository, words, profile, onRefresh, onBusy, onRestored, onMerged, onBeforeRestore, onAfterRestore }: {
+export function BackupPanel({ repository, words, profile, cloudOwnerUid, onRefresh, onBusy, onRestored, onMerged, onBeforeRestore, onAfterRestore }: {
+  cloudOwnerUid?: string;
   repository: IndexedDBProfileRepository; words: Word[]; profile: Profile;
   onRefresh: () => Promise<void>; onBusy: (busy: boolean) => void; onRestored: (profile: Profile) => void;
   onMerged: () => void;
@@ -49,7 +50,7 @@ export function BackupPanel({ repository, words, profile, onRefresh, onBusy, onR
   }
   return <section className="parent-panel" aria-labelledby="backup-heading">
     <h2 id="backup-heading">Backups and manual transfer</h2>
-    <p>Word-list JSON merges homework without replacing your ship or practice history. Full ZIP includes the selected profile’s image, settings, words, history, rewards, outfit, and uploaded recordings. Saves on different devices remain independent.</p>
+    <p>Word-list JSON merges homework without replacing your ship or practice history. Full ZIP includes the selected profile’s image, settings, words, history, rewards, outfit, and uploaded recordings. Optional Google sync is configured separately in Cloud Sync; recordings and profile images travel through ZIP backups.</p>
     <div className="button-row"><button className="button secondary" disabled={busy} onClick={() => void exportFile(false)}>Export word list JSON</button>
       <button className="button secondary" disabled={busy} onClick={() => void exportFile(true)}>Export full backup ZIP</button></div>
     <label className="field-label" htmlFor="word-list-import">Preview word-list JSON (under 5 MB)</label>
@@ -72,15 +73,16 @@ export function BackupPanel({ repository, words, profile, onRefresh, onBusy, onR
     {backup && <div className="import-preview" aria-label="Full restore preview">
       <ProfileImage avatar={backup.profile.avatar} profileId={backup.profile.id} label="Backed-up pilot profile image" />
       <p>Restore {backup.profile.nickname || 'local pilot'}: {backup.words.length} words · {backup.events.length} practice events · {backup.inventory.lifetimeStars} Adventure Stars · {backup.inventory.salvage ?? 0} Salvage · {backup.audio.length} uploaded recordings.</p>
-      <p>This replaces the selected profile, including its image and progress. Other child profiles stay saved. Export this profile’s current full backup above first if you want to keep it. Device voices may need to be selected again on a different device.</p>
-      <label className="check-label"><input type="checkbox" checked={confirmed} disabled={busy} onChange={event => setConfirmed(event.target.checked)} />Replace the selected profile with this backup.</label>
+      <p>{cloudOwnerUid ? 'This merges the backup into the connected child. Existing earned records stay saved and matching reward IDs count once.' : 'This replaces the selected profile, including its image and progress.'} Other child profiles stay saved. Export this profile’s current full backup above first if you want to keep it. Device voices may need to be selected again on a different device.</p>
+      {cloudOwnerUid && backup.profile.cloudOwnerUid && backup.profile.cloudOwnerUid !== cloudOwnerUid && <p>This backup came from a different cloud account. Confirming transfers these records into the currently connected account; it does not sign in as the backup owner.</p>}
+      <label className="check-label"><input type="checkbox" checked={confirmed} disabled={busy} onChange={event => setConfirmed(event.target.checked)} />{cloudOwnerUid ? 'Merge this backup with the selected cloud child.' : 'Replace the selected profile with this backup.'}</label>
       <button className="button primary" disabled={busy || !confirmed} onClick={() => void operation(async () => {
         await onBeforeRestore();
         try { await repository.replaceSnapshot(backup); setBackup(null); setConfirmed(false); }
         finally { onAfterRestore(); }
         const restoredProfile = (await repository.load()).profile;
-        await onRefresh(); onRestored(restoredProfile); setStatus('Full backup restored. Your saved history, ship, and recordings are ready.');
-      }, true)}>Replace save with previewed backup</button>
+        await onRefresh(); onRestored(restoredProfile); setStatus(cloudOwnerUid ? 'Backup merged. Existing and imported earned progress are retained.' : 'Full backup restored. Your saved history, ship, and recordings are ready.');
+      }, true)}>{cloudOwnerUid ? 'Merge save with previewed backup' : 'Replace save with previewed backup'}</button>
     </div>}
     <p className="feedback" role="status">{status}</p>
   </section>;

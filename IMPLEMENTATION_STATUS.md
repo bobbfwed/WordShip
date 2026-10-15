@@ -1,8 +1,44 @@
 # Implementation status
 
-Date: October 12, 2026 (America/Los_Angeles). Authority: `Wordship_Game_Design.md`.
+Date: October 14, 2026 (America/Los_Angeles). Authority: `Wordship_Game_Design.md` and `Wordship_Cloud_Sync_Google_SignIn_Addendum.md`.
 
-## Current round: per-letter spelling timing and session-change review
+## Current round: Milestone 5 and optional Google cloud sync
+
+Three Luna agents worked concurrently in separate areas: production PWA support, IndexedDB/merge storage, and Firebase authentication/transport/rules. Root then reviewed and integrated their changes. The addendum changes the earlier backend/cloud deferral; the current question-count missions, multiple local children, Adventure Stars, Salvage and existing learning/audio rules remain authoritative. [The interaction map](docs/SYNC_BEHAVIOR.md) records those boundaries.
+
+Production builds now provide versioned asset caching, installation guidance, a storage-persistence request and explicit hangar-only updates. Root corrected authentication-helper cache exclusions and delayed-update callbacks, so a pending worker cannot reload a tab after it leaves the hangar. App caching does not establish selected-content speech readiness.
+
+Optional parent Google sign-in uses official GIS/FedCM plus a same-origin redirect fallback. A per-account IndexedDB namespace preserves guest and other-account saves. Schema 6 adds an immutable ledger and durable outbox; local practice, unique grants and outbox markers commit together. Field operations merge parent edits, individual loadout slots and scoped resets. Server-confirmed writes/reads acknowledge uploads; downloaded projections wait for idle menus and the existing play lock. Pending data survives sign-out. Uploaded audio, nicknames, profile images and device voice consent remain local.
+
+Root review added regression fixes for premature sync confirmation, durable-error retry loops, out-of-order field projections, session identity, canonical word aliases, reset balances, independent loadout slots, account changes, fresh-install recovery and preserving original immutable records through ZIP restore. Bootstrap state has logical priority zero, so opening a fresh installation cannot override an explicit existing parent edit. Guest exports remain ZIP v4; cloud ZIP v5 carries the original ledger. ZIP v1-v4 remain accepted.
+
+### Commands and evidence
+
+| Command | Result |
+| --- | --- |
+| `npm.cmd run typecheck` | Passed strict TypeScript checking. |
+| `npm.cmd test` | **184 passed across 23 files**, including inexpensive audio tests and repository convergence/recovery regressions. |
+| `npm.cmd run build` | Passed. The large Phaser chunk warning remains; Vite also reports the Firebase Auth module's mixed static/dynamic imports. |
+| `npm.cmd run test:firebase` | **10 passed across 2 files** on the demo-only Firestore emulator with portable Java 21; no production credentials. Tests cover ownership/immutability, generated repository records, collisions, wire round-trips and maximum-size/invalid nested payloads. |
+| `npm.cmd run test:e2e -- --output=test-results/milestone5-cloud-final` | **82 passed, 2 failed** in 11.5 minutes. Both failures were an obsolete saved-word label assertion, one per desktop/touch project. The app correctly said "7 words saved in this browser." |
+| `npm.cmd run test:e2e -- tests/browser/cloud-settings.spec.ts tests/browser/platform.spec.ts --output=test-results/cloud-platform-final` | **10 passed** in 47.8 seconds after correcting that assertion, including both affected platform cases and new wrong-account isolation cases. The main routine suite was not rerun in its entirety after this correction. |
+| `npm.cmd run test:e2e:audio -- --output=test-results/audio-cloud-final` | **30 passed** in 3.7 minutes, separately from routine browser verification. |
+| `npm.cmd run test:e2e:pwa` | **3 passed** in 16.6 seconds on a production build: offline math completion/local saving, deferred updates and auth/callback cache exclusion. |
+| `npm.cmd run test:e2e:pwa:audio` | **1 passed** in 8.8 seconds: bundled WAV bytes remain fetchable offline. This does not assess audible quality. |
+| `npm.cmd audit --omit=dev --fetch-retries=0 --fetch-timeout=15000` | **0 production vulnerabilities** after pinning patched `@grpc/grpc-js`. Separate development-tool transitive findings remain. |
+| `git diff --check`; `git diff --cached --check -- . ':(exclude)Wordship_Cloud_Sync_Google_SignIn_Addendum.md'` | Implementation changes passed. The supplied addendum retains four intentional Markdown hard-break trailing spaces; a staged check including it reports those four lines. Git also reports LF/CRLF conversion notices. |
+
+The routine browser suite excludes `@audio`; it did not verify voice/audio behavior. Browser speech fixtures verify sequencing/rates and media tests exercise playback, not audible pronunciation. Temporary implementation failures were corrected through focused regressions. PowerShell blocks `npm.ps1`, so commands used `npm.cmd`. No combined `test:e2e:full` run, deployment or push was requested/performed.
+
+### Implemented but unverified, and deferred
+
+No live Firebase/Google configuration was supplied. Real Google OAuth, provider/consent/domain setup, production rule deployment, PC/phone UID continuity and live multi-device reconnect remain unverified. The automated 100+20+15=135 convergence case uses two real repository instances and both upload orders; it is not physical PC/iPad evidence. Browser account-change checks use an adapter fixture rather than Google authentication.
+
+Physical Windows installation, iOS Safari/home-screen and Android Chrome/PWA installation/relaunch, storage eviction, actual airplane-mode speech, safe areas, interruptions/back navigation, audible effects/pronunciation, device performance and parent/child pacing remain release gates. Source asset provenance was reviewed; actual pronunciation and public redistribution clearance for the existing synthesized WAV pack remain open. Newly supplied root-level asset/handoff files were not integrated into shipped assets by this round.
+
+Native Android Credential Manager, native iOS Google Sign-In, native store packaging, cloud audio storage, guaranteed closed-app background uploads and an in-app public account-deletion flow are deferred. Private development deletion/export instructions are documented. No billing plan, paid bucket, Cloud Functions, Analytics or advertising was enabled. See [the test report](docs/SYNC_TEST_REPORT.md), [Firebase setup](docs/FIREBASE_SETUP.md) and [PWA release checklist](docs/PWA_RELEASE_CHECKLIST.md). Changes are committed locally; the user manages pushes.
+
+## Previous round: per-letter spelling timing and session-change review
 
 Spelling now allows 25 seconds for the first letter after prompt audio finishes, then resets the next-letter allowance to 15 seconds after each letter/punctuation press, including incorrect attempts. Backspace, unrelated keys and held-key repeats do not reset it. A timeout retry retains the prefix and receives 25 seconds when no letters are retained, or 15 seconds when continuing a prefix. Replay, Help, audio recovery, explicit/background/focus pauses and saving still suspend the spelling clock. Each completed spelling word adds two seconds to the configured combat burst, including the longest session burst (eight seconds becomes ten). Word recognition, sound and math combat retain their existing duration. Updated the UI, mission duration estimate, defaults, README and design/startup authority documents.
 

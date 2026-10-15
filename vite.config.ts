@@ -72,7 +72,7 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   // Auth callbacks and parameterized URLs are always network-only; never inspect or cache them.
-  if (url.search || /^\\/__(auth|firebase)(?:\\/|$)/i.test(url.pathname)) return;
+  if (url.search || /^\\/__\\/(?:auth|firebase)(?:\\/|$)/i.test(url.pathname)) return;
   const navigation = request.mode === 'navigate';
   if (!navigation && !PRECACHE_SET.has(url.href)) return;
   event.respondWith((async () => {

@@ -353,3 +353,5 @@ progress::-webkit-progress-value { background: #facb70; border-radius: 8px; }
 .builder-page > .fine-print { max-width: 900px; margin: 22px auto; text-align: center; }
 @media (max-width: 980px) { .builder-orbit-layout { grid-template-columns: repeat(2, minmax(0, 1fr)); } .builder-center { position: relative; top: auto; grid-column: 1 / -1; grid-row: 1; width: min(100%, 570px); min-height: 360px; justify-self: center; } .builder-side { align-content: start; } }
 @media (max-width: 620px) { .builder-shell { padding: 12px; } .builder-page-header { align-items: flex-start; } .builder-page-header .button { min-height: 46px; padding: 8px 10px; white-space: nowrap; } .builder-orbit-layout { grid-template-columns: minmax(0, 1fr); } .builder-center { min-height: 320px; } .builder-side { grid-template-columns: minmax(0, 1fr); } .builder-category { padding: 10px; } .part-card { grid-template-rows: 74px auto auto; min-height: 136px; } .part-preview { height: 72px; } }
+.cloud-menu-status { max-width: 1200px; margin: 0 auto; padding: 0.3rem 1.5rem; font-size: 0.8rem; color: #aabbd1; text-align: right; }
+.cloud-settings { margin-bottom: 1rem; }

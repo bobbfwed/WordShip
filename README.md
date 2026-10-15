@@ -2,6 +2,8 @@
 
 A family arcade learning game built with TypeScript, Phaser 4.2.1, React, and Vite. Milestones 2 and 3 are implemented; Milestone 4 is in progress. The October 11 requirements revision adds multiple child profiles, parent session reports and scoped progress controls, separate Adventure Star and Salvage reward tracks, and a standalone visual ship builder. Existing assembled-ship art can support some builder previews, but new or adapted part thumbnails will be needed wherever current art does not show a hull, wing, weapon pattern or other part clearly. **Milestone 5** covers PWA/release verification. Sounds requires actual parent-reviewed phoneme recordings; none are bundled. See [the game design](Wordship_Game_Design.md) and [implementation status](IMPLEMENTATION_STATUS.md).
 
+The [cloud sync addendum](Wordship_Cloud_Sync_Google_SignIn_Addendum.md) now authorizes optional parent Google sign-in and Firebase synchronization. Production builds include PWA caching and hangar-only updates. Local play needs no Firebase configuration. See [Firebase setup](docs/FIREBASE_SETUP.md), [save/sync interactions](docs/SYNC_BEHAVIOR.md), and the [verification report](docs/SYNC_TEST_REPORT.md) for configuration, test evidence and remaining release gates.
+
 ## Run locally
 
 Install **Node.js 24 LTS, version 24.20.0 or newer in the 24.x line**. npm is included. Git, Node.js, npm, project dependencies, and the Chromium test browser were installed during initial setup on this computer. Reopen your terminal after installing Node.js so Windows picks up its PATH changes.
@@ -58,7 +60,7 @@ Unlock availability derives from committed lifetime stars; the optional outfit i
 
 In the parent area, **Backups and manual transfer** exports a **word-list JSON** or **full backup ZIP**. JSON previews new words and conflicts, then merges with an explicit choice to keep existing dates/priorities/active settings or use those in the file. Existing IDs, creation dates, evidence, ship, and approvals are retained. Uploaded recordings travel only in full ZIP; newly imported device-voice words require pronunciation review.
 
-Full ZIP previews the pilot image, word/event/star counts and uploaded recordings. Export the selected profile’s current full save first if you want to keep it, then check **Replace the selected profile with this backup** to enable replacement. Restore validates versions, bounded sizes, paths, checksums, media types, references, assistance semantics and profile image format before any database write. The selected profile’s stores replace atomically; a failed write leaves the old save intact, and other child profiles remain saved. A mission running in another tab blocks transfers. Different devices still have separate progress; this is manual transfer, not synchronization. Voice availability and mobile download/file-picker behavior need device testing.
+Full ZIP previews the pilot image, word/event/star counts and uploaded recordings. Export the selected profile’s current full save first if you want to keep it, then check **Replace the selected profile with this backup** to enable replacement. Restore validates versions, bounded sizes, paths, checksums, media types, references, assistance semantics and profile image format before any database write. Guest profiles replace atomically; a failed write leaves the old save intact, and other child profiles remain saved. A mission running in another tab blocks transfers. Cloud-linked saves preserve immutable reward identity when importing. Google connection is configured separately in **Parent area → Cloud Sync**. Voice availability and mobile download/file-picker behavior need device testing.
 
 The archive uses pinned [fflate ZIP support](https://github.com/101arrowz/fflate/blob/master/README.md), with stored (uncompressed) entries for predictable import memory. Import accepts unmodified WordShip archives, not arbitrary ZIPs or repacked/compressed files. Limits are 5 MB for word-list JSON, 100 MB total for full ZIP, and 5 MB per recording. Built-in narration files are referenced by version/hash; user-uploaded bytes are included and checked. The parent word details also show the most frequent wrong choices among the last 30 eligible first picks and per-prompt replay totals. Guided retries, duplicates, and unanswered prompts do not become new first-pick confusions.
 
@@ -74,7 +76,7 @@ The word scheduler combines age, parent priority, recent first-choice difficulty
 
 In the parent area, each word shows **New**, **Practicing**, or **Ready for review**, its weighting factors, sample size, help/teaching counts, last practice date, and review date. Readiness requires five correct in the last six eligible first choices across three missions and two profile-local days. Reviews follow 1, 3, 7, then repeating 14-day intervals. Only an independent correct first choice on a due review in a later mission advances the interval, at most once per mission. Early practice leaves the due date unchanged; a wrong due review returns the word to practice and requires fresh readiness evidence. Help, teaching, and unanswered prompts do not advance reviews. These rules guide practice frequency; they are not a mastery assessment.
 
-Review state is reconstructed from saved word events. Schema 5 adds profile-scoped words/sounds, play logs and Salvage awards while preserving older saves and seeding only disabled sound metadata. Full ZIP format v4 includes spelling settings/events as well as profile images, subject settings, sound mappings/clips, histories and both reward tracks; v1/schema-3, v2/schema-4 and v3/schema-5 backups remain accepted. Re-pasting or editing age/priority retains history and review dates. Local calendar dates determine age and review boundaries, including daylight-saving changes.
+Review state is reconstructed from saved word events. Schema 6 preserves the earlier profile-scoped data and adds the sync ledger/outbox/metadata. Guest ZIP v4 includes spelling, profile images, subject settings, sound clips, history and both reward tracks. Connected-child ZIP v5 also preserves original immutable cloud records for safe restore; ZIP v1–v4 remain accepted. Re-pasting or editing age/priority retains history and review dates. Local calendar dates determine age and review boundaries, including daylight-saving changes.
 
 ## Installed packages
 
@@ -84,12 +86,13 @@ Review state is reconstructed from saved word events. Schema 5 adds profile-scop
 | React and React DOM | Menus and accessible HTML controls. |
 | idb | Typed IndexedDB access for local saves. |
 | fflate 0.8.3 | Portable ZIP backups with bounded, validated entries. |
+| Firebase 13.0.0 | Optional parent Google authentication and private Firestore transport. |
 | TypeScript | Strict type checking. |
 | Vite and its React plugin | Local development server and production build. |
 | Vitest and fake-indexeddb | Deterministic unit tests, including saved data. |
 | Playwright | Browser workflow tests. Its Chromium browser is a separate test download. |
 
-Every direct package is pinned exactly. `package-lock.json` records the resolved dependency tree. No backend, paid API, provider key, or native phone SDK is required for this phase.
+Every direct package is pinned exactly. `package-lock.json` records the resolved dependency tree. Local play needs no backend or provider configuration. Optional cloud sync uses Firebase Authentication and Firestore; public web configuration and a Google web client ID are required. No private credentials, paid service, or native phone SDK is required.
 
 ## Verification commands
 
@@ -100,7 +103,7 @@ npm run build
 npm run test:e2e
 ```
 
-`test:e2e` is the routine browser suite: it excludes voice/audio-focused tests tagged `@audio`. It currently selects 74 desktop/touch cases covering subject setup and math, keyboard spelling/timers/retries, profiles/images/resets, parent content/persistence, backups, review/Help evidence, answer integrity, concurrent missions, layout, controls, timing, separate reward tracks, Salvage retries, customization and queued powers. Some workflows still play short audio; routine verification is not completely silent and is not a full audio check.
+`test:e2e` is the routine browser suite: it excludes voice/audio-focused tests tagged `@audio`. Its desktop/touch cases cover subject setup and math, keyboard spelling/timers/retries, profiles/images/resets, parent content/persistence, backups, review/Help evidence, answer integrity, concurrent missions, layout, controls, timing, separate reward tracks, Salvage retries, customization, queued powers and cloud account isolation. Some workflows still play short audio; routine verification is not completely silent and is not a full audio check.
 
 Run voice/audio checks when changing narration, speech speed, playback, pronunciation assets, voice consent, or audio interruption/ownership:
 
@@ -114,7 +117,17 @@ When a full regression is explicitly requested, such as before a key release:
 npm run test:e2e:full
 ```
 
-The audio suite currently selects 30 cases; the full suite selects all 104. Spelling audio checks cover selected-voice prompts, Replay rates, real recorded-word playback, pitch preservation, recovery and error-tone generation. `npm test` retains all inexpensive unit tests, including audio safety. Use `-- --list` after any browser command to inspect selection without launching browsers. New tests dedicated to voice or audio should carry `@audio`; gameplay/persistence checks stay in the routine suite.
+Spelling audio checks cover selected-voice prompts, Replay rates, real recorded-word playback, pitch preservation, recovery and error-tone generation. `npm test` retains all inexpensive unit tests, including audio safety. Use `-- --list` after any browser command to inspect current selection without launching browsers. New tests dedicated to voice or audio should carry `@audio`; gameplay/persistence checks stay in the routine suite.
+
+PWA checks use a separate production server and include actual worker control/offline navigation; they are excluded from the development-server browser suites:
+
+```powershell
+npm run test:e2e:pwa
+npm run test:e2e:pwa:audio
+npm run test:firebase
+```
+
+The Firebase command uses the emulator, never production. Install Java 21 or newer and put it on `PATH` or set `JAVA_HOME`; see [Firebase setup](docs/FIREBASE_SETUP.md). The runner also recognizes an existing workspace portable runtime and keeps emulator/config caches under ignored `.tools`. The PWA audio case checks cached recording bytes; it does not assess pronunciation or sound quality.
 
 On a fresh computer, install the test browser before `test:e2e`:
 
@@ -146,6 +159,7 @@ For a phone on the same trusted network, `npm run dev -- --host 0.0.0.0` exposes
 - `src/platform/`: steering and reason-based active-time tracking.
 - `src/audio/`: cancellable previews, narration/effects, device consent, and synthesized-file provenance manifests.
 - `src/storage/`: versioned IndexedDB and atomic evidence/reward transactions.
+- `src/auth/`, `src/sync/`, `firebase/`: optional Google identity, immutable synchronization and private-owner authorization rules.
 - `tests/browser/`: desktop and touch browser workflows.
 - `public/assets/audio/`: synthesized word samples and short mission cues.
 - `public/assets/art/`: original grid-drawn pixel sprites and their provenance.
@@ -163,4 +177,4 @@ Each completed development round receives a descriptive local Git commit. **The 
 
 Mission ships, drones, and effects use original grid-drawn art, with animated exhaust and a scrolling Starfield. The optional flight check retains its simpler spike art. Audio files were synthesized locally with Microsoft David Desktop; they are not verified phonics clips or human recordings. Device speech still needs an audible real-device check. New or unreviewed words require pronunciation approval.
 
-Milestones 2 and 3 are implemented; the verified phoneme-content gate remains open until actual clips are supplied and reviewed. Optional CVC blending is deferred. Milestone 4 is in progress and now includes profiles, parent session reporting and controls, distinct Adventure Star and Salvage progression, and the standalone part-preview builder. Milestone 5 covers PWA/offline hardening and physical-device release verification. Cloud sync is outside v1. Browser storage is local and can be cleared; failed writes require retry before closing. The canvas is not claimed to be fully screen-reader accessible. Physical phones, Safari, offline operation, pronunciation, and parent/child playtesting need manual review. See [implementation status](IMPLEMENTATION_STATUS.md) for actual test evidence.
+Milestones 2 and 3 are implemented; the verified phoneme-content gate remains open until actual clips are supplied and reviewed. Optional CVC blending is deferred. Milestone 4 includes profiles, parent reporting and controls, separate reward tracks and the visual builder; its pacing still needs parent review. Milestone 5 and cloud sync now have implementation and automated verification work, with live deployment and physical-device release gates documented separately. Browser storage can be cleared; failed writes require retry before closing. The canvas is not claimed to be fully screen-reader accessible. Physical phones, Safari, pronunciation, and parent/child playtesting need manual review. See [implementation status](IMPLEMENTATION_STATUS.md) for actual test evidence.

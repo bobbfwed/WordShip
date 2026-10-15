@@ -2,13 +2,15 @@
 
 ## Implemented behavior
 
-- The production Vite build emits a versioned service worker whose install step downloads every built file, including the HTML shell, generated bundles, supplied public artwork, and shipped audio recordings. A partial download does not become the active offline version.
+- The production Vite build emits a versioned service worker whose install step downloads the HTML shell, generated bundles, supplied public artwork and shipped audio recordings. Authentication helpers and callback/query URLs bypass the cache. A partial download does not become the active offline version.
 - A newer worker waits while an older app is open. The UI must pass `canUpdate={true}` only in the hangar before enabling the explicit update action. Applying the update activates the staged cache and reloads that hangar tab. The worker does not claim other open tabs, so a mission tab is not reloaded by this update flow.
 - Recent cache versions are retained to support already-open tabs that may still request an older lazy-loaded file.
 - The manifest and icons support installation prompts where browsers provide them. The settings panel gives manual Add to Home Screen guidance for iOS and browser-menu guidance elsewhere.
 - The app asks the browser for persistent local storage and reports the browser's response and approximate storage estimate. This is best-effort; it cannot prevent the user from clearing site data or guarantee retention on every device.
 
 ## Asset and audio status
+
+Source review found the shipped artwork declares project-original grid-drawn provenance in `public/assets/art/provenance.json`; new PWA icons are reproducible original drawings from `scripts/generate-pwa-icons.mjs`. No mood-board image was added as a production asset. Firebase declares Apache-2.0 in its installed package metadata. Existing WAV manifests retain their Microsoft David Desktop synthesis provenance and required parent pronunciation review; this review does not establish audible quality or public redistribution approval.
 
 - **Bundled assets:** the production build precache includes files emitted to `dist`, including the shipped WAV recordings. A successful first online load is required before offline use.
 - **Imported recordings:** these remain in this browser's local IndexedDB profile data. They are not part of the service-worker cache or shared automatically with another device.
@@ -17,13 +19,14 @@
 
 ## Verification record
 
-Run the isolated production checks with:
+The October 14 production checks ran with:
 
 ```powershell
-npx playwright test --config=playwright.pwa.config.ts
+npm.cmd run test:e2e:pwa
+npm.cmd run test:e2e:pwa:audio
 ```
 
-Record the command and result here after running it. The production browser check covers a fresh online install, a controlled reload, and an offline app/audio fetch. It does not verify physical-device installation, eviction behavior, iOS audio interruptions, or Android back navigation.
+Results: **3 routine cases passed** (16.6 seconds), covering a fresh online install, controlled reload, offline math completion/local saving, deferred worker updates and authentication/callback cache exclusion. **1 audio cache case passed** (8.8 seconds), verifying bundled WAV bytes offline. These checks do not verify physical-device installation, eviction behavior, audible quality, iOS audio interruptions or Android back navigation. See `SYNC_TEST_REPORT.md` and `../IMPLEMENTATION_STATUS.md` for the integration verification record.
 
 Before release, check on real devices and record browser/model/OS:
 

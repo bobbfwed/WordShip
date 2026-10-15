@@ -13,6 +13,7 @@ import type { PhonicsItem } from '../learning/challenges';
 import { ProfilePanel } from './ProfilePanel';
 
 type Props = { repository: IndexedDBProfileRepository; profile: Profile; words: Word[]; assets: AudioAsset[];
+  cloudOwnerUid?: string;
   sounds: PhonicsItem[]; events: PracticeEvent[]; sessions: Session[]; playLogs: PlayLog[]; profiles: Profile[];
   stars: number; salvage: number; voices: SpeechSynthesisVoice[]; onRefresh: () => Promise<void>; onBack: () => void;
   onSelectProfile: (id: string) => Promise<void>; onCreateProfile: (name: string) => Promise<void>;
@@ -112,7 +113,7 @@ export function WordEditor(props: Props) {
       {props.words.map(word => <WordRow key={`${restoreGeneration}:${word.id}`} {...props} word={word} previewAudio={previewAudio} />)}
     </section>
     </fieldset>
-    <BackupPanel repository={props.repository} words={props.words} profile={props.profile} onRefresh={props.onRefresh}
+    <BackupPanel repository={props.repository} words={props.words} profile={props.profile} onRefresh={props.onRefresh} cloudOwnerUid={props.cloudOwnerUid}
       onBeforeRestore={props.onBeforeRestore} onAfterRestore={props.onAfterRestore}
       onBusy={setTransferBusy} onMerged={() => setRestoreGeneration(value => value + 1)}
       onRestored={profile => { setSettings(profile); setRestoreGeneration(value => value + 1); }} />

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import './pwa-settings.css';
 
 type InstallPromptEvent = Event & {
@@ -27,6 +27,9 @@ export type PwaStatus = {
 };
 
 export function usePwaStatus({ canUpdate }: { canUpdate: boolean }): PwaStatus {
+  const currentPermission = useRef(canUpdate), mounted = useRef(true);
+  currentPermission.current = canUpdate;
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const [supported, setSupported] = useState(false);
   const [controlled, setControlled] = useState(false);
   const [online, setOnline] = useState(navigator.onLine);
@@ -133,7 +136,7 @@ export function usePwaStatus({ canUpdate }: { canUpdate: boolean }): PwaStatus {
   }, []);
 
   const applyUpdate = useCallback(() => {
-    if (!canUpdate || !('serviceWorker' in navigator)) return;
+    if (!currentPermission.current || !('serviceWorker' in navigator)) return;
     if (!navigator.locks) {
       setUpdateMessage('This browser cannot check whether another tab has an active mission. Close other WordShip tabs before updating.');
       return;
@@ -159,8 +162,18 @@ export function usePwaStatus({ canUpdate }: { canUpdate: boolean }): PwaStatus {
           setUpdateReady(false); setUpdateMessage('The update is no longer waiting.'); resolve(); return;
         }
         setUpdateMessage('Preparing the update…');
+        if (!mounted.current || !currentPermission.current) {
+          navigator.serviceWorker.removeEventListener('message', onMessage); resolve(); return;
+        }
         registration.waiting.postMessage({ type: 'WORDSHIP_ACTIVATE_UPDATE' });
-        await Promise.race([activated, new Promise<void>(done => setTimeout(done, 15000))]);
+        let deadline: ReturnType<typeof setTimeout> | undefined;
+        await Promise.race([activated, new Promise<void>(done => { deadline = setTimeout(done, 15000); })]);
+        clearTimeout(deadline);
+        if (!didActivate) {
+          navigator.serviceWorker.removeEventListener('message', onMessage);
+          if (mounted.current) setUpdateMessage('Update activation was not confirmed. Try again from the hangar.');
+          resolve();
+        }
       }).catch(() => {
         navigator.serviceWorker.removeEventListener('message', onMessage);
         setUpdateMessage('Could not safely apply this update. Try again from the hangar.');
@@ -168,7 +181,7 @@ export function usePwaStatus({ canUpdate }: { canUpdate: boolean }): PwaStatus {
       });
     });
     void activated.then(() => {
-      if (didActivate && document.visibilityState === 'visible' && canUpdate && navigator.serviceWorker.controller) window.location.reload();
+      if (didActivate && mounted.current && currentPermission.current && document.visibilityState === 'visible' && navigator.serviceWorker.controller) window.location.reload();
     });
   }, [canUpdate]);
 

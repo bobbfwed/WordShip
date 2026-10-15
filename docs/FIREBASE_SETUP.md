@@ -19,11 +19,15 @@ The Firebase redirect fallback is allowed only when `authDomain` matches the app
 
 The PWA button is browser Google sign-in. It does not provide Android Credential Manager or native iOS Google Sign-In. Test desktop browsers, Android Chrome, iOS Safari, and installed PWAs on real devices before making platform availability claims. Sign-in may require network access; a signed-out or unconfigured app remains playable locally.
 
+`firebase.json` includes optional static Hosting preparation for `dist`, a SPA fallback, non-cached worker/HTML responses, and immutable hashed JS/CSS. Set the actual Hosting origin as `authDomain`, authorize that origin and its `/__/auth/handler` URI, then build with the real public configuration. A parent-managed deployment can use `npx firebase deploy --only hosting,firestore:rules,firestore:indexes --project YOUR_PROJECT_ID` after reviewing the project and rules. No Hosting deployment has been performed by this development task. Firebase's reserved auth-helper routes must remain network-only in the service worker.
+
 ## Emulator validation
 
-Install the pinned `firebase-tools` and `@firebase/rules-unit-testing` dependencies from the project lockfile, then run `npm run test:firebase`. The script uses the portable Java runtime provisioned for this workspace when available. The emulator tests exercise repository-generated records for each current sync kind as well as unauthenticated denial, owner isolation, create-only immutable records, and malformed writes.
+Install the pinned `firebase-tools` and `@firebase/rules-unit-testing` dependencies from the project lockfile. Install Java 21 or newer and make `java` available on `PATH`, or set `JAVA_HOME` to its directory, then run `npm run test:firebase`. The script also detects an existing portable runtime under `.tools/java21/*/bin`; the runtime provisioned in this workspace is ignored and is not included in a fresh checkout. The emulator tests exercise repository-generated records for each current sync kind as well as unauthenticated denial, owner isolation, create-only immutable records, and malformed writes.
 
 Inbound scans read only from Firestore's server and order records by `serverReceivedAt`, then document ID. They do not filter by device clocks. A remote-store instance keeps its scan cursor in memory after a page is committed locally; a fresh instance starts with a bounded full history rescan. Preview/count scans should use a separate `FirebaseRemoteStore` configured with `{ fullScan: true }`, so they cannot advance the live engine cursor. Local IndexedDB remains the record of which pages were actually applied.
+
+Mission compositions stay as ordered `{ subject, questions }` blocks in the local ledger. Firestore stores the reversible transport shape `{ subjects: string[], questions: number[] }` so Rules can validate enum values, matching lengths, each count, and the 100-question total within Firestore's expression budget. The remote adapter converts that shape back before local validation, immutable-content comparison, or inbound application.
 
 The equivalent direct command, when Java 21 is already on `PATH`, is:
 

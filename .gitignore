@@ -5,7 +5,12 @@ coverage/
 .vite/
 *.log
 test-results/
+test-results-pwa/
 playwright-report/
+.tools/
+.firebase/
+firebase-debug.log
+firestore-debug.log
 
 # Local secrets (safe example files may be committed)
 .env

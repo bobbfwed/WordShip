@@ -9,11 +9,12 @@ import starter from '../../starter-content.json';
 import { mathFacts, validatePhonics, type PhonicsItem } from '../learning/challenges';
 import { subjects, validComposition } from '../learning/subjects';
 import { validateAvatar } from '../profiles/avatars';
+import { canonicalSyncRecord, validateSyncRecord, type SyncRecord } from '../sync/types';
 
 export const JSON_LIMIT = 5 * 1024 * 1024, BACKUP_LIMIT = 100 * 1024 * 1024, AUDIO_LIMIT = 5 * 1024 * 1024;
 export const audioTypes = ['audio/wav', 'audio/x-wav', 'audio/mpeg', 'audio/mp4', 'audio/ogg', 'audio/webm'];
 export type SaveSnapshot = { profile: Profile; words: Word[]; events: PracticeEvent[]; grants: RewardGrant[];
-  sessions: Session[]; playLogs?: PlayLog[]; salvageAwards?: SalvageAward[]; inventory: Inventory; audio: AudioAsset[]; phonics: PhonicsItem[] };
+  sessions: Session[]; playLogs?: PlayLog[]; salvageAwards?: SalvageAward[]; inventory: Inventory; audio: AudioAsset[]; phonics: PhonicsItem[]; syncRecords?: SyncRecord[] };
 export type WordPack = { format: 'wordship-words'; version: 1; exportedAt: string; words: Word[] };
 type Obj = Record<string, any>;
 const fail = (message = 'The backup contains invalid or unsupported data.'): never => { throw new Error(message); };
@@ -80,9 +81,23 @@ export async function decodeWords(file: Blob, timezone: string): Promise<WordPac
 }
 
 function validateRecords(raw: Obj): Omit<SaveSnapshot, 'audio'> & { audio: Obj[] } {
-  shape(raw, 'profile words events grants sessions playLogs salvageAwards inventory audio phonics');
+  shape(raw, 'profile words events grants sessions playLogs salvageAwards inventory audio phonics syncRecords');
   const profile = object(raw.profile);
-  shape(profile, 'id nickname avatar createdAt timezone voiceURI remoteVoiceConsent sampleReviewed voiceReviewed cuesReviewed deviceId precision reducedEffects narrationVolume effectsVolume musicVolume missionMinutes missionComposition pageSpeech subjects subjectMode');
+  shape(profile, 'id nickname avatar createdAt timezone voiceURI remoteVoiceConsent sampleReviewed voiceReviewed cuesReviewed deviceId precision reducedEffects narrationVolume effectsVolume musicVolume missionMinutes missionComposition pageSpeech subjects subjectMode cloudOwnerUid cloudPlayerId');
+  if (profile.cloudOwnerUid !== undefined) { id(profile.cloudOwnerUid); if (profile.cloudOwnerUid.length > 128 || profile.cloudPlayerId !== 'primary') fail('Invalid cloud backup identity.'); }
+  if (profile.cloudPlayerId !== undefined && profile.cloudOwnerUid === undefined) fail('Missing cloud backup owner.');
+  let syncRecords: SyncRecord[] | undefined;
+  if (raw.syncRecords !== undefined) {
+    syncRecords = list(raw.syncRecords, 100000) as SyncRecord[];
+    const identities = new Map<string, string>();
+    for (const record of syncRecords) {
+      validateSyncRecord(record);
+      if (record.ownerUid !== profile.cloudOwnerUid || record.playerId !== profile.cloudPlayerId) fail('Cloud history belongs to a different backup owner.');
+      const key = `${record.kind}/${record.id}`, canonical = canonicalSyncRecord(record);
+      if (identities.has(key)) fail('Duplicate cloud record in backup.');
+      identities.set(key, canonical);
+    }
+  }
   if (profile.avatar !== undefined) profile.avatar = validateAvatar(profile.avatar);
   id(profile.id);
   text(profile.nickname, 30); stamp(profile.createdAt); text(profile.timezone, 100);
@@ -217,7 +232,8 @@ function validateRecords(raw: Obj): Omit<SaveSnapshot, 'audio'> & { audio: Obj[]
     const asset = audio.find(asset => asset.id === sound.audioRef && asset.wordId === sound.id);
     if (!asset || sound.approved && !asset.approved) fail('Missing or unapproved phonics recording.');
   }
-  return { profile, words, events, grants, sessions, playLogs, salvageAwards, inventory: migratedInventory, audio, phonics } as any;
+  return { profile, words, events, grants, sessions, playLogs, salvageAwards, inventory: migratedInventory, audio, phonics,
+    ...(syncRecords ? { syncRecords } : {}) } as any;
 }
 
 export async function encodeBackup(snapshot: SaveSnapshot): Promise<Blob> {
@@ -230,7 +246,7 @@ export async function encodeBackup(snapshot: SaveSnapshot): Promise<Blob> {
   }
   const data = { ...snapshot, audio }; validateRecords(data);
   files['save.json'] = strToU8(JSON.stringify(data));
-  files['manifest.json'] = strToU8(JSON.stringify({ format: 'wordship-backup', version: 4, databaseVersion: 5,
+  files['manifest.json'] = strToU8(JSON.stringify({ format: 'wordship-backup', version: snapshot.syncRecords ? 5 : 4, databaseVersion: snapshot.syncRecords ? 6 : 5,
     exportedAt: new Date().toISOString(), saveHash: await sha256(files['save.json']), bundledAudio: recordings.map(clip => ({ id: clip.id, hash: clip.sha256 })) }));
   if (Object.values(files).reduce((sum, bytes) => sum + bytes.length, 0) > BACKUP_LIMIT) fail('Full backups must be under 100 MB.');
   // Store entries without compression: predictable memory use and no decompression bombs.
@@ -251,7 +267,7 @@ export async function decodeBackup(file: Blob): Promise<SaveSnapshot> {
   } }); } catch (error) { throw new Error(error instanceof Error ? error.message : 'Could not read the ZIP backup.'); }
   if (!files['manifest.json'] || !files['save.json'] || files['manifest.json'].length > JSON_LIMIT) fail('Backup manifest is missing or too large.');
   const manifest = object(json(files['manifest.json'])); shape(manifest, 'format version databaseVersion exportedAt saveHash bundledAudio');
-  if (manifest.format !== 'wordship-backup' || !(manifest.version === 1 && manifest.databaseVersion === 3 || manifest.version === 2 && manifest.databaseVersion === 4 || [3, 4].includes(manifest.version) && manifest.databaseVersion === 5)) fail('Unsupported full backup version.');
+  if (manifest.format !== 'wordship-backup' || !(manifest.version === 1 && manifest.databaseVersion === 3 || manifest.version === 2 && manifest.databaseVersion === 4 || [3, 4].includes(manifest.version) && manifest.databaseVersion === 5 || manifest.version === 5 && manifest.databaseVersion === 6)) fail('Unsupported full backup version.');
   stamp(manifest.exportedAt);
   if (await sha256(files['save.json']) !== manifest.saveHash) fail('Backup data checksum failed.');
   for (const clip of list(manifest.bundledAudio, 100)) if (!recordings.some(known => known.id === clip.id && known.sha256 === clip.hash)) fail('This backup needs a different bundled audio pack.');
