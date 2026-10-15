@@ -23,14 +23,14 @@ async function fixture() {
 it('keeps both counts atomic and retains earned upgrades when a parent lowers the totals', async () => {
   const f = await fixture();
   try {
-    await f.repository.setCollectionCounts({ stars: 90, salvage: 30 });
-    await f.repository.equipLoadout({ ...resolveLoadout(undefined, 90, [], 30), hull: 'titan', weapon: 'prism', map: 'magma' });
+    await f.repository.setCollectionCounts({ stars: 100000, salvage: 100000 });
+    await f.repository.equipLoadout({ ...resolveLoadout(undefined, 100000, [], 100000), hull: 'hull.dart', weapon: 'weapon.prism-lance', map: 'map.magma-station' });
     const before = await f.repository.snapshot();
     await expect(f.repository.setCollectionCounts({ stars: 0, salvage: -1 })).rejects.toThrow('whole numbers');
     expect((await f.repository.snapshot()).inventory).toEqual(before.inventory);
     await f.repository.setCollectionCounts({ stars: 0, salvage: 0 });
     const lowered = await f.repository.snapshot(); expect(lowered.inventory.loadout).toEqual(before.inventory.loadout);
-    expect(lowered.inventory.ownedParts).toContain('map:magma'); expect(lowered.inventory.ownedCosmetics).toContain('hull:titan');
+    expect(lowered.inventory.ownedParts).toContain('map:map.magma-station'); expect(lowered.inventory.ownedCosmetics).toContain('hull:hull.dart');
     expect((await decodeBackup(await encodeBackup(lowered))).inventory.lifetimeStars).toBe(0);
   } finally { await f.cleanup(); }
 });
@@ -39,7 +39,7 @@ it('clears evidence and its ledger together while preserving ship, avatar, phoni
   const f = await fixture();
   try {
     await f.repository.setCollectionCounts({ stars: 90, salvage: 30 });
-    await f.repository.equipLoadout({ ...resolveLoadout(undefined, 90, [], 30), hull: 'titan' });
+    await f.repository.equipLoadout({ ...resolveLoadout(undefined, 90, [], 30), hull: 'hull.dart' });
     const before = await f.repository.snapshot(), sibling = await f.repository.createProfile('Sibling');
     await f.repository.resetProfile({ learningHistory: true });
     const reset = await f.repository.snapshot(); expect(reset.events).toEqual([]); expect(reset.grants).toEqual([]); expect(reset.sessions).toEqual([]);
@@ -57,15 +57,16 @@ it('clears evidence and its ledger together while preserving ship, avatar, phoni
 it('resets each reward track without clearing the other track or keeping legacy cosmetic unlocks', async () => {
   const f = await fixture();
   try {
-    const db = await openDB(f.name); await db.put('inventory', { profileId: f.profile.id, lifetimeStars: 100, progressionVersion: 2,
-      ownedParts: ['hull:comet', 'trail:gold', 'weapon:prism'], loadout: { ...resolveLoadout(undefined, 0), hull: 'comet', trail: 'gold', weapon: 'prism' } }); db.close();
+    const db = await openDB(f.name); await db.put('inventory', { profileId: f.profile.id, lifetimeStars: 100, progressionVersion: 4,
+      ownedParts: ['hull:comet', 'trail:gold', 'weapon:prism'], ownedCosmetics: ['hull:comet', 'trail:gold'],
+      loadout: { ...resolveLoadout(undefined, 0), hull: 'comet', trail: 'gold', weapon: 'prism' } }); db.close();
     await f.repository.resetProfile({ adventureProgress: true });
     const adventure = (await f.repository.snapshot()).inventory;
-    expect(adventure.lifetimeStars).toBe(0); expect(adventure.loadout).toMatchObject({ hull: 'comet', trail: 'gold', weapon: 'pulse' });
-    await f.repository.setAdventureStars(40); await f.repository.equipLoadout({ ...adventure.loadout!, weapon: 'prism' });
+    expect(adventure.lifetimeStars).toBe(0); expect(adventure.loadout).toMatchObject({ hull: 'hull.comet', trail: 'trail.solar-flare', weapon: 'weapon.pulse-blaster' });
+    await f.repository.setAdventureStars(40); await f.repository.equipLoadout({ ...adventure.loadout!, power: 'pulse.shock-ring' });
     await f.repository.resetProfile({ salvageProgress: true });
     const cosmetics = (await f.repository.snapshot()).inventory;
-    expect(cosmetics.loadout).toMatchObject({ hull: 'scout', trail: 'mint', weapon: 'prism' }); expect(cosmetics.lifetimeStars).toBe(40);
+    expect(cosmetics.loadout).toMatchObject({ hull: 'hull.scout', trail: 'trail.amber-jet', power: 'pulse.shock-ring' }); expect(cosmetics.lifetimeStars).toBe(40);
     await expect(encodeBackup(await f.repository.snapshot())).resolves.toBeInstanceOf(Blob);
   } finally { await f.cleanup(); }
 });

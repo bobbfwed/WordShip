@@ -4,6 +4,7 @@ import { deleteDoc, doc, getDocFromServer, serverTimestamp, setDoc, updateDoc, t
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import { FirebaseRemoteStore, ImmutableRecordCollisionError } from '../../src/sync/FirebaseRemoteStore';
 import type { SyncRecord } from '../../src/sync/types';
+import unlocks from '../../src/expansion/unlock-catalog.json';
 
 const projectId = 'demo-wordship-local';
 const owner = 'parent-owner-a';
@@ -155,6 +156,30 @@ describe('Firestore immutable family record rules', () => {
     await assertSucceeds(setDoc(doc(db, 'families', owner, 'phonicsOps', 'phonics-graphemes-max'), familyRecord(owner, 'phonics-graphemes-max', 'phonicsOps', {
       action: 'set', sound: { soundId: 'sound-a', parentLabel: 'Sound', allowedGraphemes, enabled: true, audioRef: null, approved: false },
     })));
+  });
+
+  it('accepts registered expanded loadout slots and ownership lists above the old limit', async () => {
+    const db = environment.authenticatedContext(owner).firestore();
+    const values: Record<string, string> = { canopy: 'canopy.glass-drop', nozzle: 'nozzle.single-jet', paintAccent: 'palette.firecracker' };
+    for (const [slot, value] of Object.entries(values)) {
+      await assertSucceeds(setDoc(doc(db, 'families', owner, 'loadoutOps', `expanded-${slot}`),
+        familyRecord(owner, `expanded-${slot}`, 'loadoutOps', { slot, value })));
+    }
+    const slots: Record<string, string> = { hull: 'hull', wing: 'wings', canopy: 'canopy', nozzle: 'nozzle', palette: 'paint', trail: 'trail' };
+    const byId = new Map(unlocks.entities.map(item => [item.id, item]));
+    const parts = unlocks.unlockOrder.cosmetic.map(({ id }) => `${slots[byId.get(id)!.category]}:${id}`);
+    parts.push('hull:titan', 'hull:hull.titan', 'decal:star', 'decal:decal.star', 'trail:gold', 'trail:trail.solar-flare');
+    expect(parts).toHaveLength(104);
+    await assertSucceeds(setDoc(doc(db, 'families', owner, 'inventoryOps', 'expanded-cosmetics'),
+      familyRecord(owner, 'expanded-cosmetics', 'inventoryOps', { field: 'ownedCosmetics', action: 'union', value: parts })));
+    const gameplaySlots: Record<string, string> = { weapon: 'weapon', pulse: 'power', map: 'map' };
+    const gameplay = unlocks.unlockOrder.gameplay.map(({ id }) => `${gameplaySlots[byId.get(id)!.category]}:${id}`);
+    expect(gameplay).toHaveLength(45);
+    // The 256-element wire bound is intentionally tested at capacity. Duplicate known IDs
+    // keep this boundary independent of the catalog size while every registered ID is present.
+    const maxInventory = [...gameplay, ...Array.from({ length: 256 - gameplay.length }, (_, index) => gameplay[index % gameplay.length])];
+    await assertSucceeds(setDoc(doc(db, 'families', owner, 'inventoryOps', 'expanded-gameplay-max-boundary'),
+      familyRecord(owner, 'expanded-gameplay-max-boundary', 'inventoryOps', { field: 'ownedParts', action: 'union', value: maxInventory })));
   });
 
   it('rejects malformed wire compositions', async () => {

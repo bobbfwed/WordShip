@@ -62,7 +62,7 @@ describe('practice and content transactions', () => {
     const name = `wordship-test-${crypto.randomUUID()}`, repository = new IndexedDBProfileRepository(name);
     const { profile, words } = await repository.load();
     const second = new IndexedDBProfileRepository(name);
-    const outfit = { ...resolveLoadout(undefined, 0), paint: 'sunrise' as const, trail: 'gold' as const };
+    const outfit = { ...resolveLoadout(undefined, 0), paint: 'palette.firecracker', trail: 'trail.ice-spray' };
     await expect(repository.equipLoadout(outfit)).rejects.toThrow('not unlocked');
     expect((await repository.progress()).inventory.lifetimeStars).toBe(0);
     const base: PracticeEvent = { eventId: 'reward', profileId: profile.id, deviceId: 'test', sessionId: 'mission',
@@ -84,7 +84,7 @@ describe('practice and content transactions', () => {
     const reopened = new IndexedDBProfileRepository(name);
     expect((await reopened.progress()).inventory).toEqual(snapshot.inventory);
     expect((await reopened.load()).profile.pageSpeech?.hangar).toBe(false);
-    await expect(reopened.equipLoadout({ ...outfit, weapon: 'prism' })).rejects.toThrow('not unlocked');
+    await expect(reopened.equipLoadout({ ...outfit, weapon: 'weapon.prism-lance' })).rejects.toThrow('not unlocked');
     expect((await reopened.progress()).inventory).toEqual(snapshot.inventory);
     await reopened.close(); await deleteDB(name);
   });

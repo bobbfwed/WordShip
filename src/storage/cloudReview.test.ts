@@ -136,11 +136,29 @@ it('combines separate hull and trail edits and validates equipment against newly
   const baseline = union(await pending(a), await pending(b));
   await a.syncReceive(uid, baseline); await b.syncReceive(uid, baseline); await acknowledge(a); await acknowledge(b);
   const inventoryA = (await a.progress()).inventory, inventoryB = (await b.progress()).inventory;
-  await a.equipLoadout({ ...resolveLoadout(inventoryA.loadout, 90, inventoryA.ownedParts, 30, inventoryA.ownedCosmetics), hull: 'comet' });
-  await b.equipLoadout({ ...resolveLoadout(inventoryB.loadout, 90, inventoryB.ownedParts, 30, inventoryB.ownedCosmetics), trail: 'gold' });
+  await a.equipLoadout({ ...resolveLoadout(inventoryA.loadout, 90, inventoryA.ownedParts, 30, inventoryA.ownedCosmetics), hull: 'hull.dart' });
+  await b.equipLoadout({ ...resolveLoadout(inventoryB.loadout, 90, inventoryB.ownedParts, 30, inventoryB.ownedCosmetics), trail: 'trail.ice-spray' });
   const edits = union(await pending(a), await pending(b));
   await a.syncReceive(uid, edits); await b.syncReceive(uid, edits.slice().reverse());
-  for (const repo of [a, b]) expect((await repo.progress()).inventory.loadout).toMatchObject({ hull: 'comet', trail: 'gold' });
+  for (const repo of [a, b]) expect((await repo.progress()).inventory.loadout).toMatchObject({ hull: 'hull.dart', trail: 'trail.ice-spray' });
+});
+
+it('merges primary paint and accent paint from different devices in either receive order', async () => {
+  const a = await client(), b = await client(); await a.syncBootstrap(); await b.syncBootstrap();
+  await a.setCollectionCounts({ stars: 100000, salvage: 100000 });
+  const baseline = union(await pending(a), await pending(b));
+  await a.syncReceive(uid, baseline); await b.syncReceive(uid, baseline);
+  await acknowledge(a); await acknowledge(b);
+  const inventoryA = (await a.progress()).inventory, inventoryB = (await b.progress()).inventory;
+  await a.equipLoadout({ ...resolveLoadout(inventoryA.loadout, inventoryA.lifetimeStars, inventoryA.ownedParts,
+    inventoryA.salvage, inventoryA.ownedCosmetics), paint: 'palette.firecracker', canopy: 'canopy.twin-canopy' });
+  await b.equipLoadout({ ...resolveLoadout(inventoryB.loadout, inventoryB.lifetimeStars, inventoryB.ownedParts,
+    inventoryB.salvage, inventoryB.ownedCosmetics), paintAccent: 'palette.mint-ranger', nozzle: 'nozzle.twin-jet' });
+  const edits = union(await pending(a), await pending(b));
+  await a.syncReceive(uid, edits); await b.syncReceive(uid, edits.slice().reverse());
+  for (const repo of [a, b]) expect((await repo.progress()).inventory.loadout).toMatchObject({
+    paint: 'palette.firecracker', paintAccent: 'palette.mint-ranger', canopy: 'canopy.twin-canopy', nozzle: 'nozzle.twin-jet',
+  });
 });
 
 it('synchronizes parent count reductions and explicit resets without reviving old awards', async () => {
@@ -151,7 +169,7 @@ it('synchronizes parent count reductions and explicit resets without reviving ol
   await a.setCollectionCounts({ stars: 2 });
   await b.syncReceive(uid, await pending(a));
   expect((await b.progress()).inventory).toMatchObject({ lifetimeStars: 2, salvage: 6 });
-  expect((await b.progress()).inventory.ownedParts).toContain('weapon:twin');
+  expect((await b.progress()).inventory.ownedParts).toContain('weapon:weapon.twin-needles');
   await a.resetProfile({ adventureProgress: true });
   await b.syncReceive(uid, await pending(a)); await b.syncReceive(uid, baseline);
   expect((await b.progress()).inventory).toMatchObject({ lifetimeStars: 0, salvage: 6 });

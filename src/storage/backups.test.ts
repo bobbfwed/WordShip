@@ -22,7 +22,8 @@ async function fixture() {
     outcome: 'modeled_completion', timestamp: now, activeMs: 234.56 };
   for (let i = 0; i < 5; i++) await repository.savePractice({ ...event, eventId: `event-${i}`, promptId: `prompt-${i}` }, true);
   await repository.setSalvage(6);
-  await repository.equipLoadout({ ...resolveLoadout(undefined, 5, [], 6), paint: 'sunrise' });
+  await repository.equipLoadout({ ...resolveLoadout(undefined, 5, [], 6), paint: 'palette.firecracker', paintAccent: 'palette.sky-pilot',
+    canopy: 'canopy.glass-drop', nozzle: 'nozzle.single-jet' });
   await repository.saveAudio(words[0], new Blob([new Uint8Array(32).fill(7)], { type: 'audio/wav' }));
   await repository.approveAudio((await repository.load()).words[0]);
   return { repository, name, event, cleanup: async () => { await repository.close(); await deleteDB(name); } };

@@ -7,7 +7,7 @@ Authority: `Wordship_Cloud_Sync_Google_SignIn_Addendum.md` together with the Oct
 | Existing behavior | Required interaction |
 | --- | --- |
 | IndexedDB practice events and unique grants | Commit outbox markers in the same transaction. Gameplay never waits for Firebase. |
-| Adventure Stars, Salvage, inventory version 4 | Union distinct earning records, preserve owned parts, and replay explicit parent count/reset operations. Never synchronize an overwritten total. |
+| Adventure Stars, Salvage, inventory version 5 | Union distinct earning records, preserve legacy and catalog part IDs, and replay explicit parent count/reset operations. Never synchronize an overwritten total. |
 | Parent words and subject preferences | Canonical English word identity and aliases preserve evidence. Independent field operations merge; deterministic logical ordering resolves contradictory fields. |
 | Ship builder | Synchronize individual slot selections; validate them against merged ownership. |
 | Multiple local children | The initial cloud account links one selected child as `primary`. Other local guest children remain separate. |

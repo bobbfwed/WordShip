@@ -1,3 +1,5 @@
+import { equipment, isKnownInventoryPart, isKnownLoadoutItem, type LoadoutSlot } from '../learning/progression';
+
 export const syncKinds = [
   'practiceEvents', 'rewardGrants', 'sessionEvents', 'wordOps', 'settingsOps', 'loadoutOps',
   'salvageAwards', 'collectionOps', 'inventoryOps', 'phonicsOps', 'profileOps', 'playLogs',
@@ -133,8 +135,8 @@ export function validateSyncPayload(kind: SyncKind, payload: Record<string, unkn
     const roots=['precision','reducedEffects','narrationVolume','effectsVolume','musicVolume','missionMinutes','missionComposition','subjectMode','timezone'];
     if (!hasShape(payload,['field','value'])||typeof field!=='string'||!safeSettingsField(field,roots)||!validSettingValue(field,value)) fail();
   } else if (kind==='loadoutOps') {
-    const slots:Record<string,string[]>={hull:['scout','comet','titan'],wings:['classic','swept'],trail:['mint','gold','flare'],paint:['silver','sunrise'],weapon:['pulse','twin','prism'],decal:['none','star'],map:['starfield','ice','magma'],power:['nova','shield','slow','magnet']};
-    if (!hasShape(payload,['slot','value'])||typeof payload.slot!=='string'||!slots[payload.slot]?.includes(String(payload.value))) fail();
+    if (!hasShape(payload,['slot','value'])||typeof payload.slot!=='string'||typeof payload.value!=='string'
+      ||!isKnownLoadoutItem(payload.slot as LoadoutSlot,payload.value)) fail();
   } else if(kind==='salvageAwards') {
     const a=payload.award;if(!hasShape(payload,['award'])||!hasShape(a,['id','createdAt','amount'])||!str(a.id,128)||!str(a.createdAt,40)||a.amount!==1)fail();
   } else if(kind==='collectionOps') {
@@ -146,9 +148,8 @@ export function validateSyncPayload(kind: SyncKind, payload: Record<string, unkn
     else if ((track==='learningHistory'||track==='wordCollection')&&action==='reset') { if(!hasShape(payload,['track','action']))fail(); }
     else fail();
   } else if(kind==='inventoryOps') {
-    const parts=new Set(['hull:scout','hull:comet','hull:titan','wings:classic','wings:swept','trail:mint','trail:gold','trail:flare','paint:silver','paint:sunrise','weapon:pulse','weapon:twin','weapon:prism','decal:none','decal:star','map:starfield','map:ice','map:magma','power:nova','power:shield','power:slow','power:magnet']);
-    const cosmetics=new Set(['hull:comet','hull:titan','wings:swept','trail:gold','trail:flare','paint:sunrise','decal:star']);
-    if(!oneOf(payload.field,['ownedParts','ownedCosmetics'])||!Array.isArray(payload.value)||payload.value.length>64||payload.value.some(x=>!str(x,40)||!(payload.field==='ownedParts'?parts:cosmetics).has(x))
+    if(!oneOf(payload.field,['ownedParts','ownedCosmetics'])||!Array.isArray(payload.value)||payload.value.length>256
+      ||payload.value.some(x=>!str(x,100)||!isKnownInventoryPart(payload.field as 'ownedParts'|'ownedCosmetics',x))
       ||(payload.action!==undefined&&!oneOf(payload.action,['union','reset']))||(payload.action==='reset'&&payload.value.length!==0)
       ||!hasShape(payload,payload.action===undefined?['field','value']:['field','action','value']))fail();
   } else if(kind==='phonicsOps') {

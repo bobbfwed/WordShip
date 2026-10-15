@@ -1,6 +1,6 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import type { AudioAsset, Inventory, PlayLog, PracticeEvent, RewardGrant, SalvageAward, Session } from '../learning/records';
-import { equipment, isCosmeticSlot, normalizeInventory, progressionVersion, validateLoadout, type LoadoutSlot } from '../learning/progression';
+import { isKnownInventoryPart, normalizeInventory, progressionVersion, validateLoadout } from '../learning/progression';
 import { parseWords } from '../learning/words';
 import { localDate } from '../learning/dates';
 import type { Profile, Word } from './repository';
@@ -189,18 +189,17 @@ function validateRecords(raw: Obj): Omit<SaveSnapshot, 'audio'> & { audio: Obj[]
   if (inventory.salvage !== undefined) number(inventory.salvage);
   if (inventory.progressionVersion !== undefined) { number(inventory.progressionVersion); if (inventory.progressionVersion > progressionVersion) fail('Unsupported ship progression version.'); }
   if (inventory.ownedParts !== undefined) {
-    const parts = list(inventory.ownedParts, 64), known = new Set((Object.keys(equipment) as LoadoutSlot[]).flatMap(slot => equipment[slot].map(item => `${slot}:${item.id}`))), seen = new Set<string>();
-    for (const part of parts) { text(part, 40); if (!known.has(part) || seen.has(part)) fail('Invalid owned ship part in backup.'); seen.add(part); }
+    const parts = list(inventory.ownedParts, 256), seen = new Set<string>();
+    for (const part of parts) { text(part, 100); if (!isKnownInventoryPart('ownedParts', part) || seen.has(part)) fail('Invalid owned ship part in backup.'); seen.add(part); }
   }
   if (inventory.ownedCosmetics !== undefined) {
-    const parts = list(inventory.ownedCosmetics, 64), seen = new Set<string>();
-    const known = new Set((Object.keys(equipment) as LoadoutSlot[]).filter(isCosmeticSlot).flatMap(slot => equipment[slot].map(item => `${slot}:${item.id}`)));
-    for (const part of parts) { text(part, 40); if (seen.has(part) || !known.has(part)) fail('Invalid cosmetic ownership in backup.'); seen.add(part); }
+    const parts = list(inventory.ownedCosmetics, 256), seen = new Set<string>();
+    for (const part of parts) { text(part, 100); if (seen.has(part) || !isKnownInventoryPart('ownedCosmetics', part)) fail('Invalid cosmetic ownership in backup.'); seen.add(part); }
   }
   if (inventory.progressionVersion === progressionVersion && (inventory.ownedParts === undefined || inventory.ownedCosmetics === undefined)) fail('Missing ship ownership in backup.');
   if (inventory.profileId !== profile.id) fail('Inventory does not match the backed-up profile.');
   const migratedInventory = normalizeInventory(inventory as Inventory);
-  if (inventory.loadout !== undefined) { const outfit = object(inventory.loadout); shape(outfit, 'hull wings trail paint weapon decal map power');
+  if (inventory.loadout !== undefined) { const outfit = object(inventory.loadout); shape(outfit, 'hull wings trail paint weapon decal map power canopy nozzle paintAccent');
     validateLoadout(outfit as any, migratedInventory.lifetimeStars, migratedInventory.ownedParts, migratedInventory.salvage, migratedInventory.ownedCosmetics); }
   const playLogs = list(raw.playLogs ?? [], 10000).map(object); unique(playLogs, 'id');
   for (const log of playLogs) {
