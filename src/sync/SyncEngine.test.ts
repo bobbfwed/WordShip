@@ -27,9 +27,12 @@ class FakeRepository implements SyncRepositoryPort {
     if (ownerUid !== uid) throw new Error('wrong owner namespace');
     this.pending = this.pending.filter(item => !ids.includes(item.id));
   }
-  async syncReceive(ownerUid: string, records: SyncRecord[]): Promise<void> {
+  async syncReceive(ownerUid: string, records: SyncRecord[]): Promise<number> {
     if (ownerUid !== uid) throw new Error('wrong owner namespace');
-    this.received.push(...records);
+    const known = new Set(this.received.map(item => item.id));
+    const added = records.filter(item => !known.has(item.id));
+    this.received.push(...added);
+    return added.length;
   }
   async syncStatus(ownerUid: string): Promise<SyncStatus> {
     if (ownerUid !== uid) throw new Error('wrong owner namespace');
@@ -117,6 +120,22 @@ describe('SyncEngine transport boundaries', () => {
     await engine.syncNow();
     expect(repository.received).toHaveLength(0);
     expect(engine.getStatus().status).toBe('attention');
+    engine.stop();
+  });
+
+  it('refreshes the app only when a received page adds new ledger records', async () => {
+    const repository = new FakeRepository();
+    let refreshes = 0;
+    const remote: RemoteStore = {
+      upload: async () => {},
+      scan: async (_owner, _signal, receivePage) => { await receivePage([record]); },
+    };
+    const engine = new SyncEngine({ ownerUid: uid, repository, remote, isSafeToReceive: () => true,
+      onReceived: () => { refreshes++; } });
+    await engine.syncNow();
+    await engine.syncNow();
+    expect(repository.received).toEqual([record]);
+    expect(refreshes).toBe(1);
     engine.stop();
   });
 });

@@ -6,7 +6,7 @@ export interface SyncRepositoryPort {
   syncBootstrap?(): Promise<void>;
   syncPending(ownerUid: string, limit?: number): Promise<SyncRecord[]>;
   syncAcknowledge(ownerUid: string, ids: string[]): Promise<void>;
-  syncReceive(ownerUid: string, records: SyncRecord[]): Promise<void>;
+  syncReceive(ownerUid: string, records: SyncRecord[]): Promise<void | number>;
   syncStatus(ownerUid: string): Promise<SyncStatus>;
   syncMarkComplete(ownerUid?: string): Promise<void>;
 }
@@ -155,12 +155,12 @@ export class SyncEngine {
             if (record.ownerUid !== this.options.ownerUid) throw new Error('Remote record belongs to a different account.');
           }
           if (!this.options.isSafeToReceive()) throw new SyncReceiveDeferredError();
-          await this.withPlayLock(async () => {
+          const locked = await this.withPlayLock(async () => {
             if (!this.options.isSafeToReceive()) throw new SyncReceiveDeferredError();
-            await this.options.repository.syncReceive(this.options.ownerUid, page);
+            return this.options.repository.syncReceive(this.options.ownerUid, page);
           });
           if (signal.aborted) return;
-          await this.options.onReceived?.(page);
+          if (locked.value !== 0) await this.options.onReceived?.(page);
         });
         this.waitingForSafeReceive = false;
         inboundConfirmed = true;
@@ -221,18 +221,16 @@ export class SyncEngine {
     return result ?? 0;
   }
 
-  private async withPlayLock(action: () => Promise<void>): Promise<void> {
+  private async withPlayLock<T>(action: () => Promise<T>): Promise<{ acquired: true; value: T }> {
     if (typeof navigator !== 'undefined' && navigator.locks) {
-      const acquired = await navigator.locks.request('wordship-play', { mode: 'exclusive', ifAvailable: true }, async lock => {
-        if (!lock) return false;
-        await action();
-        return true;
+      const result = await navigator.locks.request('wordship-play', { mode: 'exclusive', ifAvailable: true }, async lock => {
+        return lock ? { acquired: true as const, value: await action() } : null;
       });
-      if (!acquired) throw new SyncReceiveDeferredError();
-      return;
+      if (!result) throw new SyncReceiveDeferredError();
+      return result;
     }
     if (!this.options.isSafeToReceive()) throw new SyncReceiveDeferredError();
-    await action();
+    return { acquired: true, value: await action() };
   }
 
   stop(): void {

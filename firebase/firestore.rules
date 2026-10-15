@@ -13,42 +13,92 @@ service cloud.firestore {
       return value is map && value.keys().hasAll(required) && value.keys().hasOnly(allowed);
     }
 
+    function validStringList(values, maxItems, maxLength) {
+      let count = values.size();
+      let pattern = maxLength == 80 ? '^[\\s\\S]{1,80}$' : '^[\\s\\S]{1,40}$';
+      return values is list && (maxItems == 20 || maxItems == 30) && (maxLength == 40 || maxLength == 80)
+        && count <= maxItems
+        && (count <= 0 || values[0].matches(pattern))
+        && (count <= 1 || values[1].matches(pattern))
+        && (count <= 2 || values[2].matches(pattern))
+        && (count <= 3 || values[3].matches(pattern))
+        && (count <= 4 || values[4].matches(pattern))
+        && (count <= 5 || values[5].matches(pattern))
+        && (count <= 6 || values[6].matches(pattern))
+        && (count <= 7 || values[7].matches(pattern))
+        && (count <= 8 || values[8].matches(pattern))
+        && (count <= 9 || values[9].matches(pattern))
+        && (count <= 10 || values[10].matches(pattern))
+        && (count <= 11 || values[11].matches(pattern))
+        && (count <= 12 || values[12].matches(pattern))
+        && (count <= 13 || values[13].matches(pattern))
+        && (count <= 14 || values[14].matches(pattern))
+        && (count <= 15 || values[15].matches(pattern))
+        && (count <= 16 || values[16].matches(pattern))
+        && (count <= 17 || values[17].matches(pattern))
+        && (count <= 18 || values[18].matches(pattern))
+        && (count <= 19 || values[19].matches(pattern))
+        && (maxItems != 30 || count <= 20 || values[20].matches(pattern))
+        && (maxItems != 30 || count <= 21 || values[21].matches(pattern))
+        && (maxItems != 30 || count <= 22 || values[22].matches(pattern))
+        && (maxItems != 30 || count <= 23 || values[23].matches(pattern))
+        && (maxItems != 30 || count <= 24 || values[24].matches(pattern))
+        && (maxItems != 30 || count <= 25 || values[25].matches(pattern))
+        && (maxItems != 30 || count <= 26 || values[26].matches(pattern))
+        && (maxItems != 30 || count <= 27 || values[27].matches(pattern))
+        && (maxItems != 30 || count <= 28 || values[28].matches(pattern))
+        && (maxItems != 30 || count <= 29 || values[29].matches(pattern));
+    }
+
+    function missionWithinLimit(value) {
+      let padded = value.concat([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+      return padded[0] + padded[1] + padded[2] + padded[3] + padded[4]
+        + padded[5] + padded[6] + padded[7] + padded[8] + padded[9]
+        + padded[10] + padded[11] + padded[12] + padded[13] + padded[14]
+        + padded[15] + padded[16] + padded[17] + padded[18] + padded[19] <= 100;
+    }
+    function validMissionComposition(value) {
+      return keyShape(value, ['subjects', 'questions'], ['subjects', 'questions'])
+        && value.subjects is list && value.questions is list
+        && value.subjects.size() > 0 && value.subjects.size() <= 20
+        && value.questions.size() == value.subjects.size()
+        && value.subjects.toSet().hasOnly(['words', 'phonics', 'math', 'spelling'])
+        && value.questions.toSet().hasOnly([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50])
+        && missionWithinLimit(value.questions);
+    }
+
     function validEnvelope(uid, kind, id) {
       let data = request.resource.data;
-      return keyShape(data,
-          ['schemaVersion', 'ownerUid', 'playerId', 'deviceId', 'id', 'deviceSequence', 'logicalTime', 'clientCreatedAt', 'kind', 'payload', 'serverReceivedAt'],
-          ['schemaVersion', 'ownerUid', 'playerId', 'deviceId', 'id', 'deviceSequence', 'logicalTime', 'clientCreatedAt', 'kind', 'payload', 'serverReceivedAt'])
+      return data.size() == 11
+        && data.keys().hasOnly(['schemaVersion', 'ownerUid', 'playerId', 'deviceId', 'id', 'deviceSequence', 'logicalTime', 'clientCreatedAt', 'kind', 'payload', 'serverReceivedAt'])
         && data.schemaVersion == 1
         && data.ownerUid == uid
-        && shortString(data.ownerUid, 128)
-        && shortString(data.playerId, 128)
+        && data.playerId == 'primary'
         && shortString(data.deviceId, 128)
         && data.id == id
         && shortString(data.id, 512)
         && data.deviceSequence is int && data.deviceSequence > 0 && data.deviceSequence <= 9007199254740991
         && data.logicalTime is int && data.logicalTime >= 0 && data.logicalTime <= 9007199254740991
         && shortString(data.clientCreatedAt, 40)
-        && data.clientCreatedAt.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}T.*Z$')
         && data.kind == kind
         && data.payload is map
-        && data.payload.keys().size() <= 20
         && data.serverReceivedAt == request.time
         && payloadValid(kind, data.payload);
     }
 
     function payloadValid(kind, payload) {
-      return (kind == 'practiceEvents' && validPractice(payload))
-        || (kind == 'rewardGrants' && validReward(payload))
-        || (kind == 'sessionEvents' && validSession(payload))
-        || (kind == 'wordOps' && validWordOp(payload))
-        || (kind == 'settingsOps' && validFieldOp(payload, ['precision', 'reducedEffects', 'narrationVolume', 'effectsVolume', 'musicVolume', 'missionMinutes', 'missionComposition', 'subjects', 'subjectMode', 'pageSpeech', 'remoteVoiceConsent', 'timezone']))
-        || (kind == 'loadoutOps' && validLoadout(payload))
-        || (kind == 'salvageAwards' && validSalvageAward(payload))
-        || (kind == 'collectionOps' && validCollection(payload))
-        || (kind == 'inventoryOps' && validInventory(payload))
-        || (kind == 'phonicsOps' && validPhonics(payload))
-        || (kind == 'profileOps' && validFieldOp(payload, ['timezone', 'precision', 'reducedEffects', 'narrationVolume', 'effectsVolume', 'musicVolume', 'missionMinutes', 'missionComposition', 'subjects', 'subjectMode', 'pageSpeech']))
-        || (kind == 'playLogs' && validPlayLog(payload));
+      return kind == 'practiceEvents' ? validPractice(payload)
+        : kind == 'rewardGrants' ? validReward(payload)
+        : kind == 'sessionEvents' ? validSession(payload)
+        : kind == 'wordOps' ? validWordOp(payload)
+        : kind == 'settingsOps' ? validFieldOp(payload, ['precision', 'reducedEffects', 'narrationVolume', 'effectsVolume', 'musicVolume', 'missionMinutes', 'missionComposition', 'subjectMode', 'timezone'])
+        : kind == 'loadoutOps' ? validLoadout(payload)
+        : kind == 'salvageAwards' ? validSalvageAward(payload)
+        : kind == 'collectionOps' ? validCollection(payload)
+        : kind == 'inventoryOps' ? validInventory(payload)
+        : kind == 'phonicsOps' ? validPhonics(payload)
+        : kind == 'profileOps' ? validFieldOp(payload, ['timezone', 'precision', 'reducedEffects', 'narrationVolume', 'effectsVolume', 'musicVolume', 'missionMinutes', 'missionComposition', 'subjectMode'])
+        : kind == 'playLogs' ? validPlayLog(payload) : false;
     }
 
     function validPractice(payload) {
@@ -95,12 +145,14 @@ service cloud.firestore {
         && session is map
         && session.keys().hasAll(['id', 'seed', 'plannedSubjects', 'activeDurationMs', 'startedAt', 'endedAt', 'endReason', 'completedPromptCount'])
         && session.keys().hasOnly(['id', 'seed', 'plannedSubjects', 'activeDurationMs', 'playSessionId', 'plannedDurationMs', 'plannedQuestionCount', 'plannedComposition', 'startedAt', 'endedAt', 'endReason', 'completedPromptCount'])
-        && shortString(session.id, 512) && session.seed is int
+        && shortString(session.id, 512) && session.seed is int && session.seed >= 0 && session.seed <= 9007199254740991
         && session.plannedSubjects is list && session.plannedSubjects.size() <= 4
+        && session.plannedSubjects.toSet().hasOnly(['words', 'phonics', 'math', 'spelling'])
+        && (!('playSessionId' in session) || shortString(session.playSessionId, 128))
         && nonnegativeNumber(session.activeDurationMs, 86400000)
         && (!('plannedDurationMs' in session) || (session.plannedDurationMs is int && session.plannedDurationMs >= 0 && session.plannedDurationMs <= 86400000))
         && (!('plannedQuestionCount' in session) || (session.plannedQuestionCount is int && session.plannedQuestionCount >= 0 && session.plannedQuestionCount <= 1000))
-        && (!('plannedComposition' in session) || (session.plannedComposition is list && session.plannedComposition.size() <= 20))
+        && (!('plannedComposition' in session) || validMissionComposition(session.plannedComposition))
         && session.completedPromptCount is int && session.completedPromptCount >= 0 && session.completedPromptCount <= 1000
         && shortString(session.startedAt, 40)
         && (session.endedAt == null || shortString(session.endedAt, 40))
@@ -109,10 +161,10 @@ service cloud.firestore {
 
     function validWordOp(payload) {
       return payload.action in ['create', 'set', 'archive', 'reactivate']
-        && shortString(payload.wordKey, 256)
+        && payload.wordKey is string && payload.wordKey.matches('^word\\|[A-Za-z0-9-]{2,40}\\|.{1,40}$')
         && ((payload.action == 'create'
           && keyShape(payload, ['action', 'wordKey', 'word', 'aliases'], ['action', 'wordKey', 'word', 'aliases'])
-          && validWord(payload.word) && payload.aliases is list && payload.aliases.size() <= 100)
+          && validWord(payload.word) && payload.aliases is list && payload.aliases.size() == 1 && shortString(payload.aliases[0], 128))
           || (payload.action == 'set'
             && keyShape(payload, ['action', 'wordKey', 'field', 'value'], ['action', 'wordKey', 'field', 'value'])
             && validWordField(payload.field, payload.value))
@@ -125,30 +177,33 @@ service cloud.firestore {
           ['id', 'normalizedText', 'displayText', 'locale', 'introducedDate', 'createdAt', 'updatedAt', 'priority', 'active', 'source', 'tags', 'audioRef', 'audioStatus', 'pronunciationOverride', 'phonicsMetadataRef'])
         && (!('id' in word) || shortString(word.id, 128))
         && (!('locale' in word) || shortString(word.locale, 40))
-        && shortString(word.normalizedText, 40) && shortString(word.displayText, 40)
-        && shortString(word.introducedDate, 40) && shortString(word.createdAt, 40)
+        && shortString(word.normalizedText, 12) && shortString(word.displayText, 12)
+        && shortString(word.introducedDate, 10) && shortString(word.createdAt, 40)
         && (!('updatedAt' in word) || shortString(word.updatedAt, 40))
         && word.priority in ['rare', 'normal', 'focus', 'paused'] && word.active is bool
-        && (!('source' in word) || shortString(word.source, 100)) && word.tags is list && word.tags.size() <= 32
-        && (!('audioRef' in word) || word.audioRef == null) && shortString(word.audioStatus, 60)
-        && (word.pronunciationOverride == null || shortString(word.pronunciationOverride, 100))
-        && (word.phonicsMetadataRef == null || shortString(word.phonicsMetadataRef, 128));
+        && (!('source' in word) || shortString(word.source, 200)) && validStringList(word.tags, 30, 80)
+        && (!('audioRef' in word) || word.audioRef == null) && word.audioStatus in ['needs_preview_or_approved_clip', 'missing_recording', 'approved_recording']
+        && (!('pronunciationOverride' in word) || word.pronunciationOverride == null || shortString(word.pronunciationOverride, 80))
+        && (!('phonicsMetadataRef' in word) || word.phonicsMetadataRef == null || shortString(word.phonicsMetadataRef, 128));
     }
 
     function validWordField(field, value) {
-      return (field == 'displayText' && shortString(value, 40))
-        || (field == 'introducedDate' && (value == null || shortString(value, 40)))
+      return (field == 'displayText' && shortString(value, 12))
+        || (field == 'introducedDate' && (value == null || shortString(value, 10)))
         || (field == 'priority' && value in ['rare', 'normal', 'focus', 'paused'])
         || (field == 'active' && value is bool)
-        || (field == 'tags' && value is list && value.size() <= 32)
-        || (field == 'pronunciationOverride' && (value == null || shortString(value, 100)))
-        || (field == 'audioStatus' && shortString(value, 60))
+        || (field == 'tags' && validStringList(value, 30, 80))
+        || (field == 'pronunciationOverride' && (value == null || shortString(value, 80)))
+        || (field == 'audioStatus' && value in ['needs_preview_or_approved_clip', 'missing_recording', 'approved_recording'])
         || (field == 'phonicsMetadataRef' && (value == null || shortString(value, 128)));
     }
 
     function validFieldOp(payload, fields) {
       return keyShape(payload, ['field', 'value'], ['field', 'value'])
-        && payload.field is string && fieldAllowed(payload.field, fields) && fieldValueValid(payload.field, payload.value);
+        && payload.field is string
+        && (payload.field == 'missionComposition'
+          ? validMissionComposition(payload.value)
+          : fieldAllowed(payload.field, fields) && fieldValueValid(payload.field, payload.value));
     }
 
     function fieldAllowed(field, fields) {
@@ -159,14 +214,12 @@ service cloud.firestore {
     }
 
     function fieldValueValid(field, value) {
-      return (field in ['precision', 'reducedEffects', 'remoteVoiceConsent'] && value is bool)
+      return field == 'missionComposition' ? validMissionComposition(value)
+        : (field in ['precision', 'reducedEffects'] && value is bool)
         || (field in ['narrationVolume', 'effectsVolume', 'musicVolume'] && (value is int || value is float) && value >= 0 && value <= 1)
         || (field == 'missionMinutes' && value is int && value >= 1 && value <= 5)
         || (field == 'subjectMode' && value in ['mixed', 'words', 'phonics', 'math', 'spelling'])
         || (field == 'timezone' && shortString(value, 100))
-        || (field == 'missionComposition' && value is list && value.size() <= 20)
-        || (field == 'subjects' && value is map && value.keys().size() <= 12)
-        || (field == 'pageSpeech' && value is map && value.keys().size() <= 8)
         || (field.matches('^subjects\\.enabled\\.(words|phonics|math|spelling)$') && value is bool)
         || (field.matches('^subjects\\.weights\\.(words|phonics|math|spelling)$') && (value is int || value is float) && value >= 0 && value <= 100)
         || (field == 'subjects.mathMax' && value in [5, 10])
@@ -215,7 +268,9 @@ service cloud.firestore {
         && ((!('action' in payload) && keyShape(payload, ['field', 'value'], ['field', 'value']))
           || (keyShape(payload, ['field', 'action', 'value'], ['field', 'action', 'value'])
             && payload.action in ['union', 'reset']))
-        && payload.value is list && payload.value.size() <= 200
+        && payload.value is list && payload.value.size() <= 64
+        && ((payload.field == 'ownedParts' && payload.value.toSet().hasOnly(['hull:scout', 'hull:comet', 'hull:titan', 'wings:classic', 'wings:swept', 'trail:mint', 'trail:gold', 'trail:flare', 'paint:silver', 'paint:sunrise', 'weapon:pulse', 'weapon:twin', 'weapon:prism', 'decal:none', 'decal:star', 'map:starfield', 'map:ice', 'map:magma', 'power:nova', 'power:shield', 'power:slow', 'power:magnet']))
+          || (payload.field == 'ownedCosmetics' && payload.value.toSet().hasOnly(['hull:comet', 'hull:titan', 'wings:swept', 'trail:gold', 'trail:flare', 'paint:sunrise', 'decal:star'])) )
         && (!('action' in payload) || payload.action != 'reset' || payload.value.size() == 0);
     }
 
@@ -226,7 +281,7 @@ service cloud.firestore {
         && payload.sound.keys().hasOnly(['id', 'soundId', 'parentLabel', 'allowedGraphemes', 'enabled', 'audioRef', 'approved'])
         && (!('id' in payload.sound) || shortString(payload.sound.id, 128)) && shortString(payload.sound.soundId, 80)
         && shortString(payload.sound.parentLabel, 100)
-        && payload.sound.allowedGraphemes is list && payload.sound.allowedGraphemes.size() <= 20
+        && validStringList(payload.sound.allowedGraphemes, 20, 40)
         && payload.sound.enabled is bool && payload.sound.approved is bool
         && payload.sound.audioRef == null;
     }
@@ -241,6 +296,7 @@ service cloud.firestore {
         && log.keys().hasAll(['id', 'startedAt', 'updatedAt', 'endedAt', 'menuDurationMs', 'missionDurationMs', 'missionCount'])
         && log.keys().hasOnly(['id', 'playSessionId', 'startedAt', 'updatedAt', 'endedAt', 'menuDurationMs', 'missionDurationMs', 'salvageDurationMs', 'missionCount'])
         && shortString(log.id, 256) && shortString(log.startedAt, 40) && shortString(log.updatedAt, 40)
+        && (!('playSessionId' in log) || shortString(log.playSessionId, 128))
         && (log.endedAt == null || shortString(log.endedAt, 40))
         && nonnegativeNumber(log.menuDurationMs, 31536000000)
         && nonnegativeNumber(log.missionDurationMs, 31536000000)

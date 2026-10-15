@@ -102,9 +102,10 @@ export function validateSyncPayload(kind: SyncKind, payload: Record<string, unkn
     const s=payload.session;
     if (!hasShape(payload,['session']) || !hasShape(s,['id','seed','plannedSubjects','activeDurationMs','startedAt','endedAt','endReason','completedPromptCount'],
       ['id','seed','plannedSubjects','activeDurationMs','playSessionId','plannedDurationMs','plannedQuestionCount','plannedComposition','startedAt','endedAt','endReason','completedPromptCount'])
-      || !str(s.id,512) || !int(s.seed) || !Array.isArray(s.plannedSubjects) || s.plannedSubjects.length>4 || s.plannedSubjects.some(x=>!oneOf(x,['words','phonics','math','spelling']))
+      || !str(s.id,512) || !int(s.seed) || (s.seed as number)<0 || !Array.isArray(s.plannedSubjects) || s.plannedSubjects.length>4 || s.plannedSubjects.some(x=>!oneOf(x,['words','phonics','math','spelling']))
       || !num(s.activeDurationMs,86400000) || (s.plannedDurationMs!==undefined&&!int(s.plannedDurationMs,86400000))
       || (s.plannedQuestionCount!==undefined&&!int(s.plannedQuestionCount,1000)) || (s.plannedComposition!==undefined&&!validComposition(s.plannedComposition))
+      || (s.playSessionId!==undefined&&!str(s.playSessionId,128))
       || !int(s.completedPromptCount,1000) || !str(s.startedAt,40) || !(s.endedAt===null||str(s.endedAt,40)) || !(s.endReason===null||str(s.endReason,80))) fail();
   } else if (kind === 'wordOps') {
     const action=payload.action, key=payload.wordKey;
@@ -159,7 +160,7 @@ export function validateSyncPayload(kind: SyncKind, payload: Record<string, unkn
     const l=payload.log??payload.delta;
     if(!hasShape(payload,['log'])&&!hasShape(payload,['delta']))fail();
     if(!hasShape(l,['id','startedAt','updatedAt','endedAt','menuDurationMs','missionDurationMs','missionCount'],['id','playSessionId','startedAt','updatedAt','endedAt','menuDurationMs','missionDurationMs','salvageDurationMs','missionCount'])
-      ||!str(l.id,256)||!str(l.startedAt,40)||!str(l.updatedAt,40)||!(l.endedAt===null||str(l.endedAt,40))||!num(l.menuDurationMs,31536000000)
+      ||!str(l.id,256)||(l.playSessionId!==undefined&&!str(l.playSessionId,128))||!str(l.startedAt,40)||!str(l.updatedAt,40)||!(l.endedAt===null||str(l.endedAt,40))||!num(l.menuDurationMs,31536000000)
       ||!num(l.missionDurationMs,31536000000)||(l.salvageDurationMs!==undefined&&!num(l.salvageDurationMs,31536000000))||!int(l.missionCount,100000))fail();
   }
 }

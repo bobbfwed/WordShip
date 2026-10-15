@@ -30,8 +30,56 @@ export interface FirebaseRemoteStoreOptions {
 function assertActive(signal: AbortSignal): void { if (signal.aborted) throw new DOMException('Sync cancelled.', 'AbortError'); }
 function firestoreRecord(data: DocumentData, kind: SyncKind, id: string): SyncRecord {
   const { serverReceivedAt: _serverReceivedAt, ...record } = data;
-  validateSyncRecord(record);
-  if (record.kind !== kind || record.id !== id) throw new Error(`Malformed cloud record at ${kind}/${id}.`);
+  const local = fromFirestoreComposition(record as SyncRecord);
+  validateSyncRecord(local);
+  if (local.kind !== kind || local.id !== id) throw new Error(`Malformed cloud record at ${kind}/${id}.`);
+  return local;
+}
+
+function encodeComposition(value: unknown): unknown {
+  if (!Array.isArray(value)) return value;
+  return {
+    subjects: value.map(block => (block as Record<string, unknown>)?.subject),
+    questions: value.map(block => (block as Record<string, unknown>)?.questions),
+  };
+}
+
+function decodeComposition(value: unknown): unknown {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Malformed cloud mission composition.');
+  const wire = value as Record<string, unknown>;
+  const subjects = wire.subjects;
+  const questions = wire.questions;
+  if (Object.keys(wire).length !== 2 || !Object.hasOwn(wire, 'subjects') || !Object.hasOwn(wire, 'questions')
+    || !Array.isArray(subjects) || !Array.isArray(questions) || subjects.length < 1 || subjects.length > 20
+    || subjects.length !== questions.length) throw new Error('Malformed cloud mission composition.');
+  return subjects.map((subject, index) => ({ subject, questions: questions[index] }));
+}
+
+function withFirestoreComposition(record: SyncRecord): SyncRecord {
+  const payload = record.payload;
+  if ((record.kind === 'settingsOps' || record.kind === 'profileOps') && payload.field === 'missionComposition') {
+    return { ...record, payload: { ...payload, value: encodeComposition(payload.value) } };
+  }
+  if (record.kind === 'sessionEvents' && payload.session && typeof payload.session === 'object') {
+    const session = payload.session as Record<string, unknown>;
+    if (session.plannedComposition !== undefined) {
+      return { ...record, payload: { ...payload, session: { ...session, plannedComposition: encodeComposition(session.plannedComposition) } } };
+    }
+  }
+  return record;
+}
+
+function fromFirestoreComposition(record: SyncRecord): SyncRecord {
+  const payload = record.payload;
+  if ((record.kind === 'settingsOps' || record.kind === 'profileOps') && payload.field === 'missionComposition') {
+    return { ...record, payload: { ...payload, value: decodeComposition(payload.value) } };
+  }
+  if (record.kind === 'sessionEvents' && payload.session && typeof payload.session === 'object') {
+    const session = payload.session as Record<string, unknown>;
+    if (session.plannedComposition !== undefined) {
+      return { ...record, payload: { ...payload, session: { ...session, plannedComposition: decodeComposition(session.plannedComposition) } } };
+    }
+  }
   return record;
 }
 
@@ -70,7 +118,8 @@ export class FirebaseRemoteStore implements RemoteStore {
     }
 
     try {
-      await setDoc(reference, { ...omitUndefined(record) as SyncRecord, serverReceivedAt: serverTimestamp() });
+      const transport = withFirestoreComposition(record);
+      await setDoc(reference, { ...omitUndefined(transport) as SyncRecord, serverReceivedAt: serverTimestamp() });
       assertActive(signal); // setDoc resolves only after the server accepted the write.
     } catch (writeError) {
       if (signal.aborted) throw new DOMException('Sync cancelled.', 'AbortError');

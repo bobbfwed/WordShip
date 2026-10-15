@@ -92,16 +92,20 @@ export class WebGoogleAuthProvider implements AuthProviderAdapter {
 
   async renderGoogleButton(container: HTMLElement, options: GoogleButtonOptions = {}): Promise<() => void> {
     if (!googleWebClientId) throw new Error('Set VITE_GOOGLE_WEB_CLIENT_ID to enable Google sign-in.');
-    const session = await getFirebaseAuthSession();
-    if (!session) throw new Error('Set the VITE_FIREBASE_* values to enable cloud sync. Local play remains available.');
-    this.update({ ...this.state, status: 'initializing', error: null });
+    let active = true;
     try {
+      const session = await getFirebaseAuthSession();
+      if (!active || this.disposed || !container.isConnected) return () => {};
+      if (!session) throw new Error('Set the VITE_FIREBASE_* values to enable cloud sync. Local play remains available.');
+      this.update({ ...this.state, status: 'initializing', error: null });
       const google = await loadGoogleIdentity();
+      if (!active || this.disposed || !container.isConnected) return () => {};
       google.initialize({
         client_id: googleWebClientId,
         use_fedcm_for_button: true,
         button_auto_select: false,
         callback: response => {
+          if (!active || this.disposed || !container.isConnected) return;
           if (!response.credential) {
             if (response.error) this.update({ status: 'error', currentUser: this.state.currentUser, error: response.error });
             return;
@@ -114,9 +118,11 @@ export class WebGoogleAuthProvider implements AuthProviderAdapter {
         type: 'standard', theme: options.theme ?? 'outline', size: options.size ?? 'large',
         text: options.text ?? 'continue_with', shape: options.shape ?? 'rectangular', ...(options.width ? { width: options.width } : {}),
       });
+      if (!active || this.disposed || !container.isConnected) { google.cancel(); return () => {}; }
       if (!this.state.currentUser) this.update({ status: 'signedOut', currentUser: null, error: null });
-      return () => { container.replaceChildren(); google.cancel(); };
+      return () => { active = false; container.replaceChildren(); google.cancel(); };
     } catch (error) {
+      if (!active || this.disposed) return () => {};
       this.update({ status: 'error', currentUser: this.state.currentUser, error: error instanceof Error ? error.message : 'Google sign-in is unavailable.' });
       throw error;
     }
