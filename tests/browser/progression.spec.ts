@@ -79,9 +79,9 @@ test('standalone builder shows accurate locked previews and live effects on desk
   await expect(page.locator('.builder-tabs button[data-slot="hull"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.part-grid button[data-item-id="hull.comet"]')).toBeDisabled();
   await expect(page.locator('.part-grid button[data-item-id="weapon.twin-needles"]')).toHaveCount(0);
-  await expect(page.locator('.part-card')).toHaveCount(21); // One category is rendered at a time; Titan remains in the legacy catalog.
+  await expect(page.locator('.part-card')).toHaveCount(20); // One category is rendered at a time; unowned legacy Titan stays hidden on a fresh v5 save.
   expect(await page.locator('.part-card').evaluateAll(cards => cards.every(card => !!card.querySelector('.part-preview')))).toBe(true);
-  await expect(page.locator('.part-card canvas.modular-ship')).toHaveCount(21);
+  await expect(page.locator('.part-card canvas.modular-ship')).toHaveCount(20);
   expect(await page.locator('.part-card canvas.modular-ship').evaluateAll(canvases => canvases.every(canvas => (canvas as HTMLCanvasElement).width === 96 && (canvas as HTMLCanvasElement).height === 96))).toBe(true);
   await expect.poll(() => page.locator('.part-card canvas.modular-ship').first().evaluate(canvas => {
     const context = (canvas as HTMLCanvasElement).getContext('2d');
