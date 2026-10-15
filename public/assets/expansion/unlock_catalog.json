@@ -1,0 +1,2678 @@
+{
+  "schemaVersion": 1,
+  "description": "Wordship: unlock order and asset identity, NOT costs/thresholds.",
+  "collectibleTracks": {
+    "gameplay": {
+      "rewardCategories": [
+        "weapon",
+        "map",
+        "pulse"
+      ],
+      "usesExistingEarningAndThresholdRules": true
+    },
+    "cosmetic": {
+      "rewardCategories": [
+        "hull",
+        "wing",
+        "palette",
+        "trail",
+        "canopy",
+        "nozzle"
+      ],
+      "usesExistingEarningAndThresholdRules": true
+    }
+  },
+  "costPolicy": "NONE DEFINED; query Codex project existing two-currency threshold/economy system.",
+  "starterItemIds": [
+    "hull.scout",
+    "wing.stub-fins",
+    "canopy.glass-drop",
+    "nozzle.single-jet",
+    "palette.sky-pilot",
+    "trail.amber-jet",
+    "weapon.pulse-blaster",
+    "pulse.nova-burst",
+    "map.starfield"
+  ],
+  "entities": [
+    {
+      "id": "hull.scout",
+      "category": "hull",
+      "track": "cosmetic",
+      "name": "Scout",
+      "detail": "compact balanced capsule",
+      "isStarter": true,
+      "asset": "assets/ships/hulls/scout.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "hull.dart",
+      "category": "hull",
+      "track": "cosmetic",
+      "name": "Dart",
+      "detail": "extra-long needle nose",
+      "isStarter": false,
+      "asset": "assets/ships/hulls/dart.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "hull.comet",
+      "category": "hull",
+      "track": "cosmetic",
+      "name": "Comet",
+      "detail": "swept shoulders and tapered tail",
+      "isStarter": false,
+      "asset": "assets/ships/hulls/comet.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "hull.bulwark",
+      "category": "hull",
+      "track": "cosmetic",
+      "name": "Bulwark",
+      "detail": "wide armored shoulders",
+      "isStarter": false,
+      "asset": "assets/ships/hulls/bulwark.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "hull.stingray",
+      "category": "hull",
+      "track": "cosmetic",
+      "name": "Stingray",
+      "detail": "squat wedge nose",
+      "isStarter": false,
+      "asset": "assets/ships/hulls/stingray.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "hull.arrowhead",
+      "category": "hull",
+      "track": "cosmetic",
+      "name": "Arrowhead",
+      "detail": "sharp long chevron body",
+      "isStarter": false,
+      "asset": "assets/ships/hulls/arrowhead.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "hull.cicada",
+      "category": "hull",
+      "track": "cosmetic",
+      "name": "Cicada",
+      "detail": "rounded segmented body",
+      "isStarter": false,
+      "asset": "assets/ships/hulls/cicada.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "hull.hammerhead",
+      "category": "hull",
+      "track": "cosmetic",
+      "name": "Hammerhead",
+      "detail": "horizontal forward shoulders",
+      "isStarter": false,
+      "asset": "assets/ships/hulls/hammerhead.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "hull.falcon",
+      "category": "hull",
+      "track": "cosmetic",
+      "name": "Falcon",
+      "detail": "stepped stealth nose",
+      "isStarter": false,
+      "asset": "assets/ships/hulls/falcon.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "hull.scorpion",
+      "category": "hull",
+      "track": "cosmetic",
+      "name": "Scorpion",
+      "detail": "narrow waist and pointed tail",
+      "isStarter": false,
+      "asset": "assets/ships/hulls/scorpion.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "hull.saucer",
+      "category": "hull",
+      "track": "cosmetic",
+      "name": "Saucer",
+      "detail": "rounded disk body",
+      "isStarter": false,
+      "asset": "assets/ships/hulls/saucer.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "hull.atlas",
+      "category": "hull",
+      "track": "cosmetic",
+      "name": "Atlas",
+      "detail": "long cargo-block silhouette",
+      "isStarter": false,
+      "asset": "assets/ships/hulls/atlas.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "hull.mantis",
+      "category": "hull",
+      "track": "cosmetic",
+      "name": "Mantis",
+      "detail": "slim torso and broad head",
+      "isStarter": false,
+      "asset": "assets/ships/hulls/mantis.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "hull.blade",
+      "category": "hull",
+      "track": "cosmetic",
+      "name": "Blade",
+      "detail": "razor profile and fin channels",
+      "isStarter": false,
+      "asset": "assets/ships/hulls/blade.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "hull.beetle",
+      "category": "hull",
+      "track": "cosmetic",
+      "name": "Beetle",
+      "detail": "armored oval shell",
+      "isStarter": false,
+      "asset": "assets/ships/hulls/beetle.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "hull.trident",
+      "category": "hull",
+      "track": "cosmetic",
+      "name": "Trident",
+      "detail": "three-pronged prow",
+      "isStarter": false,
+      "asset": "assets/ships/hulls/trident.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "hull.phoenix",
+      "category": "hull",
+      "track": "cosmetic",
+      "name": "Phoenix",
+      "detail": "flared flame-shaped armor",
+      "isStarter": false,
+      "asset": "assets/ships/hulls/phoenix.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "hull.monolith",
+      "category": "hull",
+      "track": "cosmetic",
+      "name": "Monolith",
+      "detail": "angular tower fuselage",
+      "isStarter": false,
+      "asset": "assets/ships/hulls/monolith.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "hull.crown",
+      "category": "hull",
+      "track": "cosmetic",
+      "name": "Crown",
+      "detail": "ceremonial triple point nose",
+      "isStarter": false,
+      "asset": "assets/ships/hulls/crown.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "hull.voidrunner",
+      "category": "hull",
+      "track": "cosmetic",
+      "name": "Voidrunner",
+      "detail": "notched black-ops body",
+      "isStarter": false,
+      "asset": "assets/ships/hulls/voidrunner.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "wing.stub-fins",
+      "category": "wing",
+      "track": "cosmetic",
+      "name": "Stub Fins",
+      "detail": "short friendly starter fins",
+      "isStarter": true,
+      "asset": "assets/ships/wings/stub-fins.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "wing.swept-delta",
+      "category": "wing",
+      "track": "cosmetic",
+      "name": "Swept Delta",
+      "detail": "long backwards triangular wings",
+      "isStarter": false,
+      "asset": "assets/ships/wings/swept-delta.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "wing.forked",
+      "category": "wing",
+      "track": "cosmetic",
+      "name": "Forked Tips",
+      "detail": "two-pronged fork winglets",
+      "isStarter": false,
+      "asset": "assets/ships/wings/forked.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "wing.batwing",
+      "category": "wing",
+      "track": "cosmetic",
+      "name": "Batwing",
+      "detail": "scalloped angular sweep",
+      "isStarter": false,
+      "asset": "assets/ships/wings/batwing.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "wing.saber",
+      "category": "wing",
+      "track": "cosmetic",
+      "name": "Saber",
+      "detail": "slim hooked sword fins",
+      "isStarter": false,
+      "asset": "assets/ships/wings/saber.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "wing.butterfly",
+      "category": "wing",
+      "track": "cosmetic",
+      "name": "Butterfly",
+      "detail": "double forward and aft lobes",
+      "isStarter": false,
+      "asset": "assets/ships/wings/butterfly.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "wing.box",
+      "category": "wing",
+      "track": "cosmetic",
+      "name": "Box Frame",
+      "detail": "squared racing wing frame",
+      "isStarter": false,
+      "asset": "assets/ships/wings/box.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "wing.crescent",
+      "category": "wing",
+      "track": "cosmetic",
+      "name": "Crescent",
+      "detail": "sickle-shaped outer edge",
+      "isStarter": false,
+      "asset": "assets/ships/wings/crescent.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "wing.lightning",
+      "category": "wing",
+      "track": "cosmetic",
+      "name": "Lightning",
+      "detail": "stepped lightning edges",
+      "isStarter": false,
+      "asset": "assets/ships/wings/lightning.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "wing.twin-blades",
+      "category": "wing",
+      "track": "cosmetic",
+      "name": "Twin Blades",
+      "detail": "two separated narrow fins",
+      "isStarter": false,
+      "asset": "assets/ships/wings/twin-blades.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "wing.glider",
+      "category": "wing",
+      "track": "cosmetic",
+      "name": "Glider",
+      "detail": "maximum-span smooth wings",
+      "isStarter": false,
+      "asset": "assets/ships/wings/glider.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "wing.sawtooth",
+      "category": "wing",
+      "track": "cosmetic",
+      "name": "Sawtooth",
+      "detail": "repeated serrated wing tips",
+      "isStarter": false,
+      "asset": "assets/ships/wings/sawtooth.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "wing.petal",
+      "category": "wing",
+      "track": "cosmetic",
+      "name": "Petal",
+      "detail": "rounded flowerlike lobes",
+      "isStarter": false,
+      "asset": "assets/ships/wings/petal.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "wing.mantis",
+      "category": "wing",
+      "track": "cosmetic",
+      "name": "Mantis Arms",
+      "detail": "forward-pointing hooked prongs",
+      "isStarter": false,
+      "asset": "assets/ships/wings/mantis.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "wing.ring",
+      "category": "wing",
+      "track": "cosmetic",
+      "name": "Ring Wing",
+      "detail": "open enclosed ring sections",
+      "isStarter": false,
+      "asset": "assets/ships/wings/ring.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "wing.dragonfly",
+      "category": "wing",
+      "track": "cosmetic",
+      "name": "Dragonfly",
+      "detail": "four narrow transparent-look wings",
+      "isStarter": false,
+      "asset": "assets/ships/wings/dragonfly.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "wing.kite",
+      "category": "wing",
+      "track": "cosmetic",
+      "name": "Kite",
+      "detail": "tall geometric diamonds",
+      "isStarter": false,
+      "asset": "assets/ships/wings/kite.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "wing.rocket",
+      "category": "wing",
+      "track": "cosmetic",
+      "name": "Rocket Fins",
+      "detail": "aft thrust-vectoring fins",
+      "isStarter": false,
+      "asset": "assets/ships/wings/rocket.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "wing.royal",
+      "category": "wing",
+      "track": "cosmetic",
+      "name": "Royal",
+      "detail": "ornate layered triple blades",
+      "isStarter": false,
+      "asset": "assets/ships/wings/royal.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "wing.specter",
+      "category": "wing",
+      "track": "cosmetic",
+      "name": "Specter",
+      "detail": "split swept stealth wings",
+      "isStarter": false,
+      "asset": "assets/ships/wings/specter.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "canopy.glass-drop",
+      "category": "canopy",
+      "track": "cosmetic",
+      "name": "Glass Drop",
+      "detail": "single blue teardrop",
+      "isStarter": true,
+      "asset": "assets/ships/canopies/glass-drop.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "canopy.twin-canopy",
+      "category": "canopy",
+      "track": "cosmetic",
+      "name": "Twin Canopy",
+      "detail": "two glowing pilot windows",
+      "isStarter": false,
+      "asset": "assets/ships/canopies/twin-canopy.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "canopy.diamond",
+      "category": "canopy",
+      "track": "cosmetic",
+      "name": "Diamond",
+      "detail": "pointed diamond glass",
+      "isStarter": false,
+      "asset": "assets/ships/canopies/diamond.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "canopy.hex-dome",
+      "category": "canopy",
+      "track": "cosmetic",
+      "name": "Hex Dome",
+      "detail": "wide hexagonal observation dome",
+      "isStarter": false,
+      "asset": "assets/ships/canopies/hex-dome.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "canopy.visor",
+      "category": "canopy",
+      "track": "cosmetic",
+      "name": "Visor",
+      "detail": "horizontal glowing eye stripe",
+      "isStarter": false,
+      "asset": "assets/ships/canopies/visor.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "canopy.bubble-pair",
+      "category": "canopy",
+      "track": "cosmetic",
+      "name": "Bubble Pair",
+      "detail": "two rounded glass bubbles",
+      "isStarter": false,
+      "asset": "assets/ships/canopies/bubble-pair.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "canopy.star-window",
+      "category": "canopy",
+      "track": "cosmetic",
+      "name": "Star Window",
+      "detail": "star-shaped cockpit",
+      "isStarter": false,
+      "asset": "assets/ships/canopies/star-window.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "canopy.crystal-core",
+      "category": "canopy",
+      "track": "cosmetic",
+      "name": "Crystal Core",
+      "detail": "faceted crystal cockpit",
+      "isStarter": false,
+      "asset": "assets/ships/canopies/crystal-core.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "canopy.split-lens",
+      "category": "canopy",
+      "track": "cosmetic",
+      "name": "Split Lens",
+      "detail": "vertical twin slits",
+      "isStarter": false,
+      "asset": "assets/ships/canopies/split-lens.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "canopy.halo-eye",
+      "category": "canopy",
+      "track": "cosmetic",
+      "name": "Halo Eye",
+      "detail": "illuminated eye ring",
+      "isStarter": false,
+      "asset": "assets/ships/canopies/halo-eye.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "nozzle.single-jet",
+      "category": "nozzle",
+      "track": "cosmetic",
+      "name": "Single Jet",
+      "detail": "one round rear exhaust",
+      "isStarter": true,
+      "asset": "assets/ships/nozzles/single-jet.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "nozzle.twin-jet",
+      "category": "nozzle",
+      "track": "cosmetic",
+      "name": "Twin Jet",
+      "detail": "two parallel exhausts",
+      "isStarter": false,
+      "asset": "assets/ships/nozzles/twin-jet.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "nozzle.tri-jet",
+      "category": "nozzle",
+      "track": "cosmetic",
+      "name": "Tri-Jet",
+      "detail": "three separated thrusters",
+      "isStarter": false,
+      "asset": "assets/ships/nozzles/tri-jet.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "nozzle.wide-jet",
+      "category": "nozzle",
+      "track": "cosmetic",
+      "name": "Wide Jet",
+      "detail": "one broad rectangular engine",
+      "isStarter": false,
+      "asset": "assets/ships/nozzles/wide-jet.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "nozzle.side-turbines",
+      "category": "nozzle",
+      "track": "cosmetic",
+      "name": "Side Turbines",
+      "detail": "two outer vector thrusters",
+      "isStarter": false,
+      "asset": "assets/ships/nozzles/side-turbines.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "nozzle.ring-drive",
+      "category": "nozzle",
+      "track": "cosmetic",
+      "name": "Ring Drive",
+      "detail": "hollow circular engine",
+      "isStarter": false,
+      "asset": "assets/ships/nozzles/ring-drive.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "nozzle.square-drive",
+      "category": "nozzle",
+      "track": "cosmetic",
+      "name": "Square Drive",
+      "detail": "boxy square engine",
+      "isStarter": false,
+      "asset": "assets/ships/nozzles/square-drive.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "nozzle.canted-jet",
+      "category": "nozzle",
+      "track": "cosmetic",
+      "name": "Canted Jets",
+      "detail": "outward-tilted exhausts",
+      "isStarter": false,
+      "asset": "assets/ships/nozzles/canted-jet.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "nozzle.rotor-drive",
+      "category": "nozzle",
+      "track": "cosmetic",
+      "name": "Rotor Drive",
+      "detail": "mechanical triple-fin exhaust",
+      "isStarter": false,
+      "asset": "assets/ships/nozzles/rotor-drive.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "nozzle.royal-engine",
+      "category": "nozzle",
+      "track": "cosmetic",
+      "name": "Royal Engine",
+      "detail": "large ornate rear boosters",
+      "isStarter": false,
+      "asset": "assets/ships/nozzles/royal-engine.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "palette.sky-pilot",
+      "category": "palette",
+      "track": "cosmetic",
+      "name": "Sky Pilot",
+      "detail": "ship primary / accent palette",
+      "isStarter": true,
+      "primary": "#4eb4f9",
+      "accent": "#f7f2ff",
+      "glass": "#9aebff",
+      "asset": "assets/palettes/sky-pilot.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "palette.firecracker",
+      "category": "palette",
+      "track": "cosmetic",
+      "name": "Firecracker",
+      "detail": "ship primary / accent palette",
+      "isStarter": false,
+      "primary": "#fc5360",
+      "accent": "#ffd057",
+      "glass": "#ffb0c1",
+      "asset": "assets/palettes/firecracker.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "palette.mint-ranger",
+      "category": "palette",
+      "track": "cosmetic",
+      "name": "Mint Ranger",
+      "detail": "ship primary / accent palette",
+      "isStarter": false,
+      "primary": "#34d399",
+      "accent": "#fff0a6",
+      "glass": "#b9ffe1",
+      "asset": "assets/palettes/mint-ranger.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "palette.royal-violet",
+      "category": "palette",
+      "track": "cosmetic",
+      "name": "Royal Violet",
+      "detail": "ship primary / accent palette",
+      "isStarter": false,
+      "primary": "#9867ee",
+      "accent": "#83f1ff",
+      "glass": "#e7ccff",
+      "asset": "assets/palettes/royal-violet.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "palette.solar-gold",
+      "category": "palette",
+      "track": "cosmetic",
+      "name": "Solar Gold",
+      "detail": "ship primary / accent palette",
+      "isStarter": false,
+      "primary": "#f7bd4a",
+      "accent": "#ff6d75",
+      "glass": "#fff0a1",
+      "asset": "assets/palettes/solar-gold.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "palette.bubblegum",
+      "category": "palette",
+      "track": "cosmetic",
+      "name": "Bubblegum",
+      "detail": "ship primary / accent palette",
+      "isStarter": false,
+      "primary": "#ff7fcf",
+      "accent": "#70e6f5",
+      "glass": "#ffe4fa",
+      "asset": "assets/palettes/bubblegum.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "palette.ocean-depth",
+      "category": "palette",
+      "track": "cosmetic",
+      "name": "Ocean Depth",
+      "detail": "ship primary / accent palette",
+      "isStarter": false,
+      "primary": "#1b87ab",
+      "accent": "#a9fcdd",
+      "glass": "#a0eaff",
+      "asset": "assets/palettes/ocean-depth.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "palette.lizard-lime",
+      "category": "palette",
+      "track": "cosmetic",
+      "name": "Lizard Lime",
+      "detail": "ship primary / accent palette",
+      "isStarter": false,
+      "primary": "#b2e458",
+      "accent": "#315d62",
+      "glass": "#f0ffb3",
+      "asset": "assets/palettes/lizard-lime.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "palette.cobalt-knight",
+      "category": "palette",
+      "track": "cosmetic",
+      "name": "Cobalt Knight",
+      "detail": "ship primary / accent palette",
+      "isStarter": false,
+      "primary": "#4460de",
+      "accent": "#ffc95b",
+      "glass": "#9caefe",
+      "asset": "assets/palettes/cobalt-knight.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "palette.copper-bolt",
+      "category": "palette",
+      "track": "cosmetic",
+      "name": "Copper Bolt",
+      "detail": "ship primary / accent palette",
+      "isStarter": false,
+      "primary": "#cf754a",
+      "accent": "#e8f0fc",
+      "glass": "#ffdbb1",
+      "asset": "assets/palettes/copper-bolt.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "palette.ruby-guard",
+      "category": "palette",
+      "track": "cosmetic",
+      "name": "Ruby Guard",
+      "detail": "ship primary / accent palette",
+      "isStarter": false,
+      "primary": "#cc2549",
+      "accent": "#60e2ed",
+      "glass": "#f899b0",
+      "asset": "assets/palettes/ruby-guard.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "palette.ghost-pearl",
+      "category": "palette",
+      "track": "cosmetic",
+      "name": "Ghost Pearl",
+      "detail": "ship primary / accent palette",
+      "isStarter": false,
+      "primary": "#d9e0e8",
+      "accent": "#84a8cf",
+      "glass": "#f3ffff",
+      "asset": "assets/palettes/ghost-pearl.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "palette.toxic-pop",
+      "category": "palette",
+      "track": "cosmetic",
+      "name": "Toxic Pop",
+      "detail": "ship primary / accent palette",
+      "isStarter": false,
+      "primary": "#77fa36",
+      "accent": "#e958f4",
+      "glass": "#eaffb1",
+      "asset": "assets/palettes/toxic-pop.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "palette.sunset-sorbet",
+      "category": "palette",
+      "track": "cosmetic",
+      "name": "Sunset Sorbet",
+      "detail": "ship primary / accent palette",
+      "isStarter": false,
+      "primary": "#fa8863",
+      "accent": "#a65ef8",
+      "glass": "#ffe3bb",
+      "asset": "assets/palettes/sunset-sorbet.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "palette.arctic-blue",
+      "category": "palette",
+      "track": "cosmetic",
+      "name": "Arctic Blue",
+      "detail": "ship primary / accent palette",
+      "isStarter": false,
+      "primary": "#91eaff",
+      "accent": "#216ed4",
+      "glass": "#f5ffff",
+      "asset": "assets/palettes/arctic-blue.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "palette.midnight-gold",
+      "category": "palette",
+      "track": "cosmetic",
+      "name": "Midnight Gold",
+      "detail": "ship primary / accent palette",
+      "isStarter": false,
+      "primary": "#39486f",
+      "accent": "#f5cb63",
+      "glass": "#9eeefa",
+      "asset": "assets/palettes/midnight-gold.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "palette.pumpkin-jet",
+      "category": "palette",
+      "track": "cosmetic",
+      "name": "Pumpkin Jet",
+      "detail": "ship primary / accent palette",
+      "isStarter": false,
+      "primary": "#ee8834",
+      "accent": "#f7e5c8",
+      "glass": "#ffca6f",
+      "asset": "assets/palettes/pumpkin-jet.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "palette.neon-peach",
+      "category": "palette",
+      "track": "cosmetic",
+      "name": "Neon Peach",
+      "detail": "ship primary / accent palette",
+      "isStarter": false,
+      "primary": "#ffb696",
+      "accent": "#ff4eaf",
+      "glass": "#fff1e5",
+      "asset": "assets/palettes/neon-peach.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "palette.plasma-purple",
+      "category": "palette",
+      "track": "cosmetic",
+      "name": "Plasma Purple",
+      "detail": "ship primary / accent palette",
+      "isStarter": false,
+      "primary": "#643ad1",
+      "accent": "#ec6eff",
+      "glass": "#b5eafa",
+      "asset": "assets/palettes/plasma-purple.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "palette.emerald-armor",
+      "category": "palette",
+      "track": "cosmetic",
+      "name": "Emerald Armor",
+      "detail": "ship primary / accent palette",
+      "isStarter": false,
+      "primary": "#14664c",
+      "accent": "#83e48b",
+      "glass": "#91ffe3",
+      "asset": "assets/palettes/emerald-armor.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "palette.laser-lemon",
+      "category": "palette",
+      "track": "cosmetic",
+      "name": "Laser Lemon",
+      "detail": "ship primary / accent palette",
+      "isStarter": false,
+      "primary": "#fff065",
+      "accent": "#3649aa",
+      "glass": "#fdffcf",
+      "asset": "assets/palettes/laser-lemon.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "palette.rose-steel",
+      "category": "palette",
+      "track": "cosmetic",
+      "name": "Rose Steel",
+      "detail": "ship primary / accent palette",
+      "isStarter": false,
+      "primary": "#b66b8c",
+      "accent": "#b1d6ff",
+      "glass": "#ffe2eb",
+      "asset": "assets/palettes/rose-steel.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "palette.black-opal",
+      "category": "palette",
+      "track": "cosmetic",
+      "name": "Black Opal",
+      "detail": "ship primary / accent palette",
+      "isStarter": false,
+      "primary": "#2f354d",
+      "accent": "#d9f37d",
+      "glass": "#a7caff",
+      "asset": "assets/palettes/black-opal.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "palette.galaxy-pride",
+      "category": "palette",
+      "track": "cosmetic",
+      "name": "Galaxy Prism",
+      "detail": "ship primary / accent palette",
+      "isStarter": false,
+      "primary": "#7158e7",
+      "accent": "#ff8cce",
+      "glass": "#cfbaff",
+      "asset": "assets/palettes/galaxy-pride.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "trail.amber-jet",
+      "category": "trail",
+      "track": "cosmetic",
+      "name": "Amber Jet",
+      "detail": "compact orange pixel flame",
+      "isStarter": true,
+      "style": "flame",
+      "particleColor": "#ffae47",
+      "asset": "assets/trails/particles/amber-jet.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "trail.ice-spray",
+      "category": "trail",
+      "track": "cosmetic",
+      "name": "Ice Spray",
+      "detail": "pale cyan snow motes",
+      "isStarter": false,
+      "style": "snow",
+      "particleColor": "#8befff",
+      "asset": "assets/trails/particles/ice-spray.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "trail.plasma-ribbon",
+      "category": "trail",
+      "track": "cosmetic",
+      "name": "Plasma Ribbon",
+      "detail": "continuous magenta ribbon",
+      "isStarter": false,
+      "style": "ribbon",
+      "particleColor": "#eb68ff",
+      "asset": "assets/trails/particles/plasma-ribbon.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "trail.comet-pair",
+      "category": "trail",
+      "track": "cosmetic",
+      "name": "Twin Comets",
+      "detail": "paired blue-orange sparks",
+      "isStarter": false,
+      "style": "double",
+      "particleColor": "#85d8ff",
+      "asset": "assets/trails/particles/comet-pair.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "trail.mint-bubbles",
+      "category": "trail",
+      "track": "cosmetic",
+      "name": "Mint Bubbles",
+      "detail": "round mint bubble stream",
+      "isStarter": false,
+      "style": "bubble",
+      "particleColor": "#83ffcb",
+      "asset": "assets/trails/particles/mint-bubbles.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "trail.neon-sparks",
+      "category": "trail",
+      "track": "cosmetic",
+      "name": "Neon Sparks",
+      "detail": "sharp electric yellow sparks",
+      "isStarter": false,
+      "style": "spark",
+      "particleColor": "#fcf36f",
+      "asset": "assets/trails/particles/neon-sparks.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "trail.violet-smoke",
+      "category": "trail",
+      "track": "cosmetic",
+      "name": "Violet Smoke",
+      "detail": "soft purple pixel puffs",
+      "isStarter": false,
+      "style": "smoke",
+      "particleColor": "#bba0ff",
+      "asset": "assets/trails/particles/violet-smoke.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "trail.rainbow-dash",
+      "category": "trail",
+      "track": "cosmetic",
+      "name": "Rainbow Dash",
+      "detail": "multicolor dashed segments",
+      "isStarter": false,
+      "style": "rainbow",
+      "particleColor": "#ff82c9",
+      "asset": "assets/trails/particles/rainbow-dash.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "trail.ember-cinders",
+      "category": "trail",
+      "track": "cosmetic",
+      "name": "Ember Cinders",
+      "detail": "rising ember squares",
+      "isStarter": false,
+      "style": "cinders",
+      "particleColor": "#ff683e",
+      "asset": "assets/trails/particles/ember-cinders.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "trail.heart-pixels",
+      "category": "trail",
+      "track": "cosmetic",
+      "name": "Pixel Hearts",
+      "detail": "little glowing hearts",
+      "isStarter": false,
+      "style": "heart",
+      "particleColor": "#ff83ad",
+      "asset": "assets/trails/particles/heart-pixels.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "trail.prism-shards",
+      "category": "trail",
+      "track": "cosmetic",
+      "name": "Prism Shards",
+      "detail": "spinning faceted crystals",
+      "isStarter": false,
+      "style": "crystal",
+      "particleColor": "#a6faff",
+      "asset": "assets/trails/particles/prism-shards.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "trail.lightning-tail",
+      "category": "trail",
+      "track": "cosmetic",
+      "name": "Lightning Tail",
+      "detail": "connected blue zigzags",
+      "isStarter": false,
+      "style": "lightning",
+      "particleColor": "#78c7ff",
+      "asset": "assets/trails/particles/lightning-tail.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "trail.ghost-doubles",
+      "category": "trail",
+      "track": "cosmetic",
+      "name": "Ghost Doubles",
+      "detail": "translucent ship afterimages",
+      "isStarter": false,
+      "style": "afterimage",
+      "particleColor": "#c7b2ff",
+      "asset": "assets/trails/particles/ghost-doubles.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "trail.cosmic-feathers",
+      "category": "trail",
+      "track": "cosmetic",
+      "name": "Cosmic Feathers",
+      "detail": "wide graceful paired plumes",
+      "isStarter": false,
+      "style": "feather",
+      "particleColor": "#f7b6ff",
+      "asset": "assets/trails/particles/cosmic-feathers.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "trail.asteroid-dust",
+      "category": "trail",
+      "track": "cosmetic",
+      "name": "Asteroid Dust",
+      "detail": "chunky tumbling pebbles",
+      "isStarter": false,
+      "style": "rock",
+      "particleColor": "#c4a897",
+      "asset": "assets/trails/particles/asteroid-dust.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "trail.digital-rain",
+      "category": "trail",
+      "track": "cosmetic",
+      "name": "Digital Rain",
+      "detail": "descending cyan pixel digits",
+      "isStarter": false,
+      "style": "digits",
+      "particleColor": "#75e4df",
+      "asset": "assets/trails/particles/digital-rain.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "trail.solar-flare",
+      "category": "trail",
+      "track": "cosmetic",
+      "name": "Solar Flare",
+      "detail": "radiating gold fire particles",
+      "isStarter": false,
+      "style": "sun",
+      "particleColor": "#ffe46c",
+      "asset": "assets/trails/particles/solar-flare.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "trail.clockwork",
+      "category": "trail",
+      "track": "cosmetic",
+      "name": "Clockwork",
+      "detail": "tiny rotating cog fragments",
+      "isStarter": false,
+      "style": "gear",
+      "particleColor": "#ffca79",
+      "asset": "assets/trails/particles/clockwork.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "trail.aurora-weave",
+      "category": "trail",
+      "track": "cosmetic",
+      "name": "Aurora Weave",
+      "detail": "twisted mint-purple streamers",
+      "isStarter": false,
+      "style": "aurora",
+      "particleColor": "#8afec5",
+      "asset": "assets/trails/particles/aurora-weave.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "trail.void-motes",
+      "category": "trail",
+      "track": "cosmetic",
+      "name": "Void Motes",
+      "detail": "dark motes with bright outlines",
+      "isStarter": false,
+      "style": "void",
+      "particleColor": "#877eea",
+      "asset": "assets/trails/particles/void-motes.png",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "weapon.pulse-blaster",
+      "category": "weapon",
+      "track": "gameplay",
+      "name": "Pulse Blaster",
+      "detail": "single",
+      "isStarter": true,
+      "pattern": "single",
+      "visualDescription": "starter upward rhythm",
+      "projectileColor": "#72e8ff",
+      "projectileTag": "combat-only",
+      "asset": "assets/weapons/icons/pulse-blaster.png",
+      "projectileAsset": "assets/weapons/projectiles/pulse-blaster.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "weapon.twin-needles",
+      "category": "weapon",
+      "track": "gameplay",
+      "name": "Twin Needles",
+      "detail": "double",
+      "isStarter": false,
+      "pattern": "double",
+      "visualDescription": "twin needle columns",
+      "projectileColor": "#7bcaff",
+      "projectileTag": "combat-only",
+      "asset": "assets/weapons/icons/twin-needles.png",
+      "projectileAsset": "assets/weapons/projectiles/twin-needles.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "weapon.triple-spear",
+      "category": "weapon",
+      "track": "gameplay",
+      "name": "Triple Spear",
+      "detail": "triple",
+      "isStarter": false,
+      "pattern": "triple",
+      "visualDescription": "triangular cyan darts",
+      "projectileColor": "#aaffc4",
+      "projectileTag": "combat-only",
+      "asset": "assets/weapons/icons/triple-spear.png",
+      "projectileAsset": "assets/weapons/projectiles/triple-spear.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "weapon.quad-rail",
+      "category": "weapon",
+      "track": "gameplay",
+      "name": "Quad Rail",
+      "detail": "quad",
+      "isStarter": false,
+      "pattern": "quad",
+      "visualDescription": "four blue rectangular bolts",
+      "projectileColor": "#8f9cff",
+      "projectileTag": "combat-only",
+      "asset": "assets/weapons/icons/quad-rail.png",
+      "projectileAsset": "assets/weapons/projectiles/quad-rail.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "weapon.fivefold-fan",
+      "category": "weapon",
+      "track": "gameplay",
+      "name": "Fivefold Fan",
+      "detail": "five",
+      "isStarter": false,
+      "pattern": "five",
+      "visualDescription": "five amber fan pellets",
+      "projectileColor": "#f7c46a",
+      "projectileTag": "combat-only",
+      "asset": "assets/weapons/icons/fivefold-fan.png",
+      "projectileAsset": "assets/weapons/projectiles/fivefold-fan.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "weapon.stream-laser",
+      "category": "weapon",
+      "track": "gameplay",
+      "name": "Stream Laser",
+      "detail": "beam",
+      "isStarter": false,
+      "pattern": "beam",
+      "visualDescription": "one long magenta beam",
+      "projectileColor": "#ff7de0",
+      "projectileTag": "combat-only",
+      "asset": "assets/weapons/icons/stream-laser.png",
+      "projectileAsset": "assets/weapons/projectiles/stream-laser.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "weapon.hookcaster",
+      "category": "weapon",
+      "track": "gameplay",
+      "name": "Hookcaster",
+      "detail": "hook",
+      "isStarter": false,
+      "pattern": "hook",
+      "visualDescription": "blue fishhook arcs",
+      "projectileColor": "#72ebf7",
+      "projectileTag": "combat-only",
+      "asset": "assets/weapons/icons/hookcaster.png",
+      "projectileAsset": "assets/weapons/projectiles/hookcaster.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "weapon.boomerang-discs",
+      "category": "weapon",
+      "track": "gameplay",
+      "name": "Boomerang Discs",
+      "detail": "return",
+      "isStarter": false,
+      "pattern": "return",
+      "visualDescription": "paired spinning violet crescents",
+      "projectileColor": "#bf9dfc",
+      "projectileTag": "combat-only",
+      "asset": "assets/weapons/icons/boomerang-discs.png",
+      "projectileAsset": "assets/weapons/projectiles/boomerang-discs.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "weapon.zigzag-volt",
+      "category": "weapon",
+      "track": "gameplay",
+      "name": "Zigzag Volt",
+      "detail": "zigzag",
+      "isStarter": false,
+      "pattern": "zigzag",
+      "visualDescription": "electrical crooked bolts",
+      "projectileColor": "#ffe275",
+      "projectileTag": "combat-only",
+      "asset": "assets/weapons/icons/zigzag-volt.png",
+      "projectileAsset": "assets/weapons/projectiles/zigzag-volt.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "weapon.prism-lance",
+      "category": "weapon",
+      "track": "gameplay",
+      "name": "Prism Lance",
+      "detail": "pierce",
+      "isStarter": false,
+      "pattern": "pierce",
+      "visualDescription": "faceted piercing purple spear",
+      "projectileColor": "#dda1ff",
+      "projectileTag": "combat-only",
+      "asset": "assets/weapons/icons/prism-lance.png",
+      "projectileAsset": "assets/weapons/projectiles/prism-lance.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "weapon.meteor-mortar",
+      "category": "weapon",
+      "track": "gameplay",
+      "name": "Meteor Mortar",
+      "detail": "lob",
+      "isStarter": false,
+      "pattern": "lob",
+      "visualDescription": "bulky flaming meteor balls",
+      "projectileColor": "#ff9155",
+      "projectileTag": "combat-only",
+      "asset": "assets/weapons/icons/meteor-mortar.png",
+      "projectileAsset": "assets/weapons/projectiles/meteor-mortar.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "weapon.helix-coils",
+      "category": "weapon",
+      "track": "gameplay",
+      "name": "Helix Coils",
+      "detail": "helix",
+      "isStarter": false,
+      "pattern": "helix",
+      "visualDescription": "two corkscrew plasma spirals",
+      "projectileColor": "#a9ffa2",
+      "projectileTag": "combat-only",
+      "asset": "assets/weapons/icons/helix-coils.png",
+      "projectileAsset": "assets/weapons/projectiles/helix-coils.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "weapon.sidewinder",
+      "category": "weapon",
+      "track": "gameplay",
+      "name": "Sidewinder",
+      "detail": "sidewind",
+      "isStarter": false,
+      "pattern": "sidewind",
+      "visualDescription": "snaking teal torpedoes",
+      "projectileColor": "#70ffe0",
+      "projectileTag": "combat-only",
+      "asset": "assets/weapons/icons/sidewinder.png",
+      "projectileAsset": "assets/weapons/projectiles/sidewinder.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "weapon.crossfire",
+      "category": "weapon",
+      "track": "gameplay",
+      "name": "Crossfire",
+      "detail": "cross",
+      "isStarter": false,
+      "pattern": "cross",
+      "visualDescription": "crossing red-orange beams",
+      "projectileColor": "#ff927d",
+      "projectileTag": "combat-only",
+      "asset": "assets/weapons/icons/crossfire.png",
+      "projectileAsset": "assets/weapons/projectiles/crossfire.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "weapon.seeker-drones",
+      "category": "weapon",
+      "track": "gameplay",
+      "name": "Seeker Drones",
+      "detail": "seek",
+      "isStarter": false,
+      "pattern": "seek",
+      "visualDescription": "bee-like golden seeker orbs",
+      "projectileColor": "#ffe18c",
+      "projectileTag": "combat-only",
+      "asset": "assets/weapons/icons/seeker-drones.png",
+      "projectileAsset": "assets/weapons/projectiles/seeker-drones.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "weapon.orbit-blades",
+      "category": "weapon",
+      "track": "gameplay",
+      "name": "Orbit Blades",
+      "detail": "orbit",
+      "isStarter": false,
+      "pattern": "orbit",
+      "visualDescription": "round silver orbiting blades",
+      "projectileColor": "#d1d8fa",
+      "projectileTag": "combat-only",
+      "asset": "assets/weapons/icons/orbit-blades.png",
+      "projectileAsset": "assets/weapons/projectiles/orbit-blades.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "weapon.ricochet-pins",
+      "category": "weapon",
+      "track": "gameplay",
+      "name": "Ricochet Pins",
+      "detail": "bounce",
+      "isStarter": false,
+      "pattern": "bounce",
+      "visualDescription": "green pinball beams",
+      "projectileColor": "#96ffb4",
+      "projectileTag": "combat-only",
+      "asset": "assets/weapons/icons/ricochet-pins.png",
+      "projectileAsset": "assets/weapons/projectiles/ricochet-pins.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "weapon.frost-lattice",
+      "category": "weapon",
+      "track": "gameplay",
+      "name": "Frost Lattice",
+      "detail": "lattice",
+      "isStarter": false,
+      "pattern": "lattice",
+      "visualDescription": "white blue frozen diamond grid",
+      "projectileColor": "#a9f5ff",
+      "projectileTag": "combat-only",
+      "asset": "assets/weapons/icons/frost-lattice.png",
+      "projectileAsset": "assets/weapons/projectiles/frost-lattice.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "weapon.chain-spark",
+      "category": "weapon",
+      "track": "gameplay",
+      "name": "Chain Spark",
+      "detail": "chain",
+      "isStarter": false,
+      "pattern": "chain",
+      "visualDescription": "white-gold lightning forks",
+      "projectileColor": "#fff58b",
+      "projectileTag": "combat-only",
+      "asset": "assets/weapons/icons/chain-spark.png",
+      "projectileAsset": "assets/weapons/projectiles/chain-spark.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "weapon.firefly-swarm",
+      "category": "weapon",
+      "track": "gameplay",
+      "name": "Firefly Swarm",
+      "detail": "swarm",
+      "isStarter": false,
+      "pattern": "swarm",
+      "visualDescription": "little green luminous bugs",
+      "projectileColor": "#8ffc96",
+      "projectileTag": "combat-only",
+      "asset": "assets/weapons/icons/firefly-swarm.png",
+      "projectileAsset": "assets/weapons/projectiles/firefly-swarm.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "weapon.burst-cannon",
+      "category": "weapon",
+      "track": "gameplay",
+      "name": "Burst Cannon",
+      "detail": "burst",
+      "isStarter": false,
+      "pattern": "burst",
+      "visualDescription": "heavy orange impulse shells",
+      "projectileColor": "#ffae6c",
+      "projectileTag": "combat-only",
+      "asset": "assets/weapons/icons/burst-cannon.png",
+      "projectileAsset": "assets/weapons/projectiles/burst-cannon.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "weapon.saw-discs",
+      "category": "weapon",
+      "track": "gameplay",
+      "name": "Saw Discs",
+      "detail": "saw",
+      "isStarter": false,
+      "pattern": "saw",
+      "visualDescription": "large mint gear wheels",
+      "projectileColor": "#7ff5ce",
+      "projectileTag": "combat-only",
+      "asset": "assets/weapons/icons/saw-discs.png",
+      "projectileAsset": "assets/weapons/projectiles/saw-discs.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "weapon.wave-repeater",
+      "category": "weapon",
+      "track": "gameplay",
+      "name": "Wave Repeater",
+      "detail": "wave",
+      "isStarter": false,
+      "pattern": "wave",
+      "visualDescription": "wide glowing aqua wave crest",
+      "projectileColor": "#8ae9ff",
+      "projectileTag": "combat-only",
+      "asset": "assets/weapons/icons/wave-repeater.png",
+      "projectileAsset": "assets/weapons/projectiles/wave-repeater.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "weapon.comet-lance",
+      "category": "weapon",
+      "track": "gameplay",
+      "name": "Comet Lance",
+      "detail": "charge",
+      "isStarter": false,
+      "pattern": "charge",
+      "visualDescription": "sunlit massive comet spear",
+      "projectileColor": "#ffd56d",
+      "projectileTag": "combat-only",
+      "asset": "assets/weapons/icons/comet-lance.png",
+      "projectileAsset": "assets/weapons/projectiles/comet-lance.png",
+      "visibleSilhouetteCheckRequired": true
+    },
+    {
+      "id": "pulse.nova-burst",
+      "category": "pulse",
+      "track": "gameplay",
+      "name": "Nova Burst",
+      "detail": "radial",
+      "isStarter": true,
+      "effect": "radial",
+      "effectColor": "#ffd866",
+      "targetPolicy": "combat-enemies-and-scrap-only",
+      "asset": "assets/pulses/icons/nova-burst.png",
+      "animationPrefix": "assets/pulses/frames/nova-burst-",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "pulse.shock-ring",
+      "category": "pulse",
+      "track": "gameplay",
+      "name": "Shock Ring",
+      "detail": "ring",
+      "isStarter": false,
+      "effect": "ring",
+      "effectColor": "#7acaf9",
+      "targetPolicy": "combat-enemies-and-scrap-only",
+      "asset": "assets/pulses/icons/shock-ring.png",
+      "animationPrefix": "assets/pulses/frames/shock-ring-",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "pulse.frost-time",
+      "category": "pulse",
+      "track": "gameplay",
+      "name": "Frost Time",
+      "detail": "freeze",
+      "isStarter": false,
+      "effect": "freeze",
+      "effectColor": "#adf7ff",
+      "targetPolicy": "combat-enemies-and-scrap-only",
+      "asset": "assets/pulses/icons/frost-time.png",
+      "animationPrefix": "assets/pulses/frames/frost-time-",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "pulse.chain-thunder",
+      "category": "pulse",
+      "track": "gameplay",
+      "name": "Chain Thunder",
+      "detail": "chain",
+      "isStarter": false,
+      "effect": "chain",
+      "effectColor": "#fff29a",
+      "targetPolicy": "combat-enemies-and-scrap-only",
+      "asset": "assets/pulses/icons/chain-thunder.png",
+      "animationPrefix": "assets/pulses/frames/chain-thunder-",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "pulse.comet-rain",
+      "category": "pulse",
+      "track": "gameplay",
+      "name": "Comet Rain",
+      "detail": "comets",
+      "isStarter": false,
+      "effect": "comets",
+      "effectColor": "#ff946e",
+      "targetPolicy": "combat-enemies-and-scrap-only",
+      "asset": "assets/pulses/icons/comet-rain.png",
+      "animationPrefix": "assets/pulses/frames/comet-rain-",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "pulse.gravity-well",
+      "category": "pulse",
+      "track": "gameplay",
+      "name": "Gravity Well",
+      "detail": "vortex",
+      "isStarter": false,
+      "effect": "vortex",
+      "effectColor": "#ba94ff",
+      "targetPolicy": "combat-enemies-and-scrap-only",
+      "asset": "assets/pulses/icons/gravity-well.png",
+      "animationPrefix": "assets/pulses/frames/gravity-well-",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "pulse.prism-blossom",
+      "category": "pulse",
+      "track": "gameplay",
+      "name": "Prism Blossom",
+      "detail": "prism",
+      "isStarter": false,
+      "effect": "prism",
+      "effectColor": "#ffa9e5",
+      "targetPolicy": "combat-enemies-and-scrap-only",
+      "asset": "assets/pulses/icons/prism-blossom.png",
+      "animationPrefix": "assets/pulses/frames/prism-blossom-",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "pulse.twin-guardian",
+      "category": "pulse",
+      "track": "gameplay",
+      "name": "Twin Guardian",
+      "detail": "drones",
+      "isStarter": false,
+      "effect": "drones",
+      "effectColor": "#8cffa3",
+      "targetPolicy": "combat-enemies-and-scrap-only",
+      "asset": "assets/pulses/icons/twin-guardian.png",
+      "animationPrefix": "assets/pulses/frames/twin-guardian-",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "pulse.solar-wall",
+      "category": "pulse",
+      "track": "gameplay",
+      "name": "Solar Wall",
+      "detail": "wall",
+      "isStarter": false,
+      "effect": "wall",
+      "effectColor": "#ffe28a",
+      "targetPolicy": "combat-enemies-and-scrap-only",
+      "asset": "assets/pulses/icons/solar-wall.png",
+      "animationPrefix": "assets/pulses/frames/solar-wall-",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "pulse.chrono-echo",
+      "category": "pulse",
+      "track": "gameplay",
+      "name": "Chrono Echo",
+      "detail": "echo",
+      "isStarter": false,
+      "effect": "echo",
+      "effectColor": "#9dbaff",
+      "targetPolicy": "combat-enemies-and-scrap-only",
+      "asset": "assets/pulses/icons/chrono-echo.png",
+      "animationPrefix": "assets/pulses/frames/chrono-echo-",
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "map.starfield",
+      "category": "map",
+      "track": "gameplay",
+      "name": "Starfield",
+      "detail": "straight drones; no environmental hazard",
+      "isStarter": true,
+      "backgroundColor": "#0c1535",
+      "highlightColor": "#426acb",
+      "artMotif": "stars",
+      "hazardPhase": "post-answer-combat-only",
+      "asset": "assets/maps/starfield/far.png",
+      "layerAssets": [
+        "assets/maps/starfield/far.png",
+        "assets/maps/starfield/mid.png",
+        "assets/maps/starfield/near.png"
+      ],
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "map.ice-ring",
+      "category": "map",
+      "track": "gameplay",
+      "name": "Ice Ring",
+      "detail": "gentle curved drones; crystalline field arcs outside labels",
+      "isStarter": false,
+      "backgroundColor": "#10244b",
+      "highlightColor": "#8de9ff",
+      "artMotif": "ice",
+      "hazardPhase": "post-answer-combat-only",
+      "asset": "assets/maps/ice-ring/far.png",
+      "layerAssets": [
+        "assets/maps/ice-ring/far.png",
+        "assets/maps/ice-ring/mid.png",
+        "assets/maps/ice-ring/near.png"
+      ],
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "map.magma-station",
+      "category": "map",
+      "track": "gameplay",
+      "name": "Magma Station",
+      "detail": "telegraphed moving gates during combat",
+      "isStarter": false,
+      "backgroundColor": "#371624",
+      "highlightColor": "#ff9850",
+      "artMotif": "magma",
+      "hazardPhase": "post-answer-combat-only",
+      "asset": "assets/maps/magma-station/far.png",
+      "layerAssets": [
+        "assets/maps/magma-station/far.png",
+        "assets/maps/magma-station/mid.png",
+        "assets/maps/magma-station/near.png"
+      ],
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "map.nebula-garden",
+      "category": "map",
+      "track": "gameplay",
+      "name": "Nebula Garden",
+      "detail": "flower-shaped drone formations; floating spores",
+      "isStarter": false,
+      "backgroundColor": "#241540",
+      "highlightColor": "#e48cff",
+      "artMotif": "nebula",
+      "hazardPhase": "post-answer-combat-only",
+      "asset": "assets/maps/nebula-garden/far.png",
+      "layerAssets": [
+        "assets/maps/nebula-garden/far.png",
+        "assets/maps/nebula-garden/mid.png",
+        "assets/maps/nebula-garden/near.png"
+      ],
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "map.neon-megacity",
+      "category": "map",
+      "track": "gameplay",
+      "name": "Neon Megacity",
+      "detail": "moving billboard drones outside answer lanes",
+      "isStarter": false,
+      "backgroundColor": "#0c2440",
+      "highlightColor": "#52e9ee",
+      "artMotif": "city",
+      "hazardPhase": "post-answer-combat-only",
+      "asset": "assets/maps/neon-megacity/far.png",
+      "layerAssets": [
+        "assets/maps/neon-megacity/far.png",
+        "assets/maps/neon-megacity/mid.png",
+        "assets/maps/neon-megacity/near.png"
+      ],
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "map.derelict-fleet",
+      "category": "map",
+      "track": "gameplay",
+      "name": "Derelict Fleet",
+      "detail": "slow drifting wreck parts only in combat",
+      "isStarter": false,
+      "backgroundColor": "#192333",
+      "highlightColor": "#a7b6ca",
+      "artMotif": "fleet",
+      "hazardPhase": "post-answer-combat-only",
+      "asset": "assets/maps/derelict-fleet/far.png",
+      "layerAssets": [
+        "assets/maps/derelict-fleet/far.png",
+        "assets/maps/derelict-fleet/mid.png",
+        "assets/maps/derelict-fleet/near.png"
+      ],
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "map.asteroid-quarry",
+      "category": "map",
+      "track": "gameplay",
+      "name": "Asteroid Quarry",
+      "detail": "chunky destructible rocks in combat bursts",
+      "isStarter": false,
+      "backgroundColor": "#302434",
+      "highlightColor": "#ffcb76",
+      "artMotif": "quarry",
+      "hazardPhase": "post-answer-combat-only",
+      "asset": "assets/maps/asteroid-quarry/far.png",
+      "layerAssets": [
+        "assets/maps/asteroid-quarry/far.png",
+        "assets/maps/asteroid-quarry/mid.png",
+        "assets/maps/asteroid-quarry/near.png"
+      ],
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "map.coral-moon",
+      "category": "map",
+      "track": "gameplay",
+      "name": "Coral Moon",
+      "detail": "curvy coral-like enemy waves; nothing obscures text",
+      "isStarter": false,
+      "backgroundColor": "#0c3940",
+      "highlightColor": "#84ffd2",
+      "artMotif": "coral",
+      "hazardPhase": "post-answer-combat-only",
+      "asset": "assets/maps/coral-moon/far.png",
+      "layerAssets": [
+        "assets/maps/coral-moon/far.png",
+        "assets/maps/coral-moon/mid.png",
+        "assets/maps/coral-moon/near.png"
+      ],
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "map.prism-rift",
+      "category": "map",
+      "track": "gameplay",
+      "name": "Prism Rift",
+      "detail": "mirrored drone formations; reflected ambience only",
+      "isStarter": false,
+      "backgroundColor": "#26173f",
+      "highlightColor": "#d9abff",
+      "artMotif": "prism",
+      "hazardPhase": "post-answer-combat-only",
+      "asset": "assets/maps/prism-rift/far.png",
+      "layerAssets": [
+        "assets/maps/prism-rift/far.png",
+        "assets/maps/prism-rift/mid.png",
+        "assets/maps/prism-rift/near.png"
+      ],
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "map.thunder-belt",
+      "category": "map",
+      "track": "gameplay",
+      "name": "Thunder Belt",
+      "detail": "telegraphed lightning obstacles in combat only",
+      "isStarter": false,
+      "backgroundColor": "#15183f",
+      "highlightColor": "#e8dc62",
+      "artMotif": "thunder",
+      "hazardPhase": "post-answer-combat-only",
+      "asset": "assets/maps/thunder-belt/far.png",
+      "layerAssets": [
+        "assets/maps/thunder-belt/far.png",
+        "assets/maps/thunder-belt/mid.png",
+        "assets/maps/thunder-belt/near.png"
+      ],
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "map.clockwork-orbit",
+      "category": "map",
+      "track": "gameplay",
+      "name": "Clockwork Orbit",
+      "detail": "rotating gear drones with clear safe lanes",
+      "isStarter": false,
+      "backgroundColor": "#25223d",
+      "highlightColor": "#ffc579",
+      "artMotif": "clock",
+      "hazardPhase": "post-answer-combat-only",
+      "asset": "assets/maps/clockwork-orbit/far.png",
+      "layerAssets": [
+        "assets/maps/clockwork-orbit/far.png",
+        "assets/maps/clockwork-orbit/mid.png",
+        "assets/maps/clockwork-orbit/near.png"
+      ],
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "map.event-horizon",
+      "category": "map",
+      "track": "gameplay",
+      "name": "Event Horizon",
+      "detail": "slow orbital enemy paths; no pull on player",
+      "isStarter": false,
+      "backgroundColor": "#0b102a",
+      "highlightColor": "#9b8bff",
+      "artMotif": "horizon",
+      "hazardPhase": "post-answer-combat-only",
+      "asset": "assets/maps/event-horizon/far.png",
+      "layerAssets": [
+        "assets/maps/event-horizon/far.png",
+        "assets/maps/event-horizon/mid.png",
+        "assets/maps/event-horizon/near.png"
+      ],
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "map.rainbow-reactor",
+      "category": "map",
+      "track": "gameplay",
+      "name": "Rainbow Reactor",
+      "detail": "multicolored grid drones, not answer-coded",
+      "isStarter": false,
+      "backgroundColor": "#1e2746",
+      "highlightColor": "#ff8acc",
+      "artMotif": "reactor",
+      "hazardPhase": "post-answer-combat-only",
+      "asset": "assets/maps/rainbow-reactor/far.png",
+      "layerAssets": [
+        "assets/maps/rainbow-reactor/far.png",
+        "assets/maps/rainbow-reactor/mid.png",
+        "assets/maps/rainbow-reactor/near.png"
+      ],
+      "visibleSilhouetteCheckRequired": false
+    },
+    {
+      "id": "map.solar-crown",
+      "category": "map",
+      "track": "gameplay",
+      "name": "Solar Crown",
+      "detail": "wide solar-wing enemy formation and gold flares",
+      "isStarter": false,
+      "backgroundColor": "#452536",
+      "highlightColor": "#ffe38b",
+      "artMotif": "solar",
+      "hazardPhase": "post-answer-combat-only",
+      "asset": "assets/maps/solar-crown/far.png",
+      "layerAssets": [
+        "assets/maps/solar-crown/far.png",
+        "assets/maps/solar-crown/mid.png",
+        "assets/maps/solar-crown/near.png"
+      ],
+      "visibleSilhouetteCheckRequired": false
+    }
+  ],
+  "unlockOrder": {
+    "gameplay": [
+      {
+        "order": 1,
+        "id": "weapon.twin-needles",
+        "tier": "I · Discovery"
+      },
+      {
+        "order": 2,
+        "id": "map.ice-ring",
+        "tier": "I · Discovery"
+      },
+      {
+        "order": 3,
+        "id": "weapon.triple-spear",
+        "tier": "I · Discovery"
+      },
+      {
+        "order": 4,
+        "id": "pulse.shock-ring",
+        "tier": "I · Discovery"
+      },
+      {
+        "order": 5,
+        "id": "weapon.quad-rail",
+        "tier": "I · Discovery"
+      },
+      {
+        "order": 6,
+        "id": "map.magma-station",
+        "tier": "I · Discovery"
+      },
+      {
+        "order": 7,
+        "id": "weapon.fivefold-fan",
+        "tier": "I · Discovery"
+      },
+      {
+        "order": 8,
+        "id": "weapon.stream-laser",
+        "tier": "I · Discovery"
+      },
+      {
+        "order": 9,
+        "id": "pulse.frost-time",
+        "tier": "I · Discovery"
+      },
+      {
+        "order": 10,
+        "id": "map.nebula-garden",
+        "tier": "I · Discovery"
+      },
+      {
+        "order": 11,
+        "id": "weapon.hookcaster",
+        "tier": "I · Discovery"
+      },
+      {
+        "order": 12,
+        "id": "map.neon-megacity",
+        "tier": "I · Discovery"
+      },
+      {
+        "order": 13,
+        "id": "weapon.boomerang-discs",
+        "tier": "II · Explorer"
+      },
+      {
+        "order": 14,
+        "id": "pulse.chain-thunder",
+        "tier": "II · Explorer"
+      },
+      {
+        "order": 15,
+        "id": "weapon.zigzag-volt",
+        "tier": "II · Explorer"
+      },
+      {
+        "order": 16,
+        "id": "map.derelict-fleet",
+        "tier": "II · Explorer"
+      },
+      {
+        "order": 17,
+        "id": "weapon.prism-lance",
+        "tier": "II · Explorer"
+      },
+      {
+        "order": 18,
+        "id": "weapon.meteor-mortar",
+        "tier": "II · Explorer"
+      },
+      {
+        "order": 19,
+        "id": "pulse.comet-rain",
+        "tier": "II · Explorer"
+      },
+      {
+        "order": 20,
+        "id": "map.asteroid-quarry",
+        "tier": "II · Explorer"
+      },
+      {
+        "order": 21,
+        "id": "weapon.helix-coils",
+        "tier": "II · Explorer"
+      },
+      {
+        "order": 22,
+        "id": "map.coral-moon",
+        "tier": "II · Explorer"
+      },
+      {
+        "order": 23,
+        "id": "weapon.sidewinder",
+        "tier": "II · Explorer"
+      },
+      {
+        "order": 24,
+        "id": "pulse.gravity-well",
+        "tier": "III · Ace"
+      },
+      {
+        "order": 25,
+        "id": "weapon.crossfire",
+        "tier": "III · Ace"
+      },
+      {
+        "order": 26,
+        "id": "map.prism-rift",
+        "tier": "III · Ace"
+      },
+      {
+        "order": 27,
+        "id": "weapon.seeker-drones",
+        "tier": "III · Ace"
+      },
+      {
+        "order": 28,
+        "id": "weapon.orbit-blades",
+        "tier": "III · Ace"
+      },
+      {
+        "order": 29,
+        "id": "pulse.prism-blossom",
+        "tier": "III · Ace"
+      },
+      {
+        "order": 30,
+        "id": "map.thunder-belt",
+        "tier": "III · Ace"
+      },
+      {
+        "order": 31,
+        "id": "weapon.ricochet-pins",
+        "tier": "III · Ace"
+      },
+      {
+        "order": 32,
+        "id": "weapon.frost-lattice",
+        "tier": "III · Ace"
+      },
+      {
+        "order": 33,
+        "id": "map.clockwork-orbit",
+        "tier": "III · Ace"
+      },
+      {
+        "order": 34,
+        "id": "pulse.twin-guardian",
+        "tier": "III · Ace"
+      },
+      {
+        "order": 35,
+        "id": "weapon.chain-spark",
+        "tier": "IV · Legendary"
+      },
+      {
+        "order": 36,
+        "id": "map.event-horizon",
+        "tier": "IV · Legendary"
+      },
+      {
+        "order": 37,
+        "id": "weapon.firefly-swarm",
+        "tier": "IV · Legendary"
+      },
+      {
+        "order": 38,
+        "id": "pulse.solar-wall",
+        "tier": "IV · Legendary"
+      },
+      {
+        "order": 39,
+        "id": "weapon.burst-cannon",
+        "tier": "IV · Legendary"
+      },
+      {
+        "order": 40,
+        "id": "map.rainbow-reactor",
+        "tier": "IV · Legendary"
+      },
+      {
+        "order": 41,
+        "id": "weapon.saw-discs",
+        "tier": "IV · Legendary"
+      },
+      {
+        "order": 42,
+        "id": "weapon.wave-repeater",
+        "tier": "IV · Legendary"
+      },
+      {
+        "order": 43,
+        "id": "map.solar-crown",
+        "tier": "IV · Legendary"
+      },
+      {
+        "order": 44,
+        "id": "pulse.chrono-echo",
+        "tier": "IV · Legendary"
+      },
+      {
+        "order": 45,
+        "id": "weapon.comet-lance",
+        "tier": "IV · Legendary"
+      }
+    ],
+    "cosmetic": [
+      {
+        "order": 1,
+        "id": "palette.firecracker",
+        "tier": "I · Discovery"
+      },
+      {
+        "order": 2,
+        "id": "trail.ice-spray",
+        "tier": "I · Discovery"
+      },
+      {
+        "order": 3,
+        "id": "wing.swept-delta",
+        "tier": "I · Discovery"
+      },
+      {
+        "order": 4,
+        "id": "canopy.twin-canopy",
+        "tier": "I · Discovery"
+      },
+      {
+        "order": 5,
+        "id": "hull.dart",
+        "tier": "I · Discovery"
+      },
+      {
+        "order": 6,
+        "id": "nozzle.twin-jet",
+        "tier": "I · Discovery"
+      },
+      {
+        "order": 7,
+        "id": "palette.mint-ranger",
+        "tier": "I · Discovery"
+      },
+      {
+        "order": 8,
+        "id": "trail.plasma-ribbon",
+        "tier": "I · Discovery"
+      },
+      {
+        "order": 9,
+        "id": "wing.forked",
+        "tier": "I · Discovery"
+      },
+      {
+        "order": 10,
+        "id": "hull.comet",
+        "tier": "I · Discovery"
+      },
+      {
+        "order": 11,
+        "id": "palette.royal-violet",
+        "tier": "I · Discovery"
+      },
+      {
+        "order": 12,
+        "id": "trail.comet-pair",
+        "tier": "I · Discovery"
+      },
+      {
+        "order": 13,
+        "id": "wing.batwing",
+        "tier": "I · Discovery"
+      },
+      {
+        "order": 14,
+        "id": "canopy.diamond",
+        "tier": "I · Discovery"
+      },
+      {
+        "order": 15,
+        "id": "hull.bulwark",
+        "tier": "I · Discovery"
+      },
+      {
+        "order": 16,
+        "id": "nozzle.tri-jet",
+        "tier": "I · Discovery"
+      },
+      {
+        "order": 17,
+        "id": "palette.solar-gold",
+        "tier": "I · Discovery"
+      },
+      {
+        "order": 18,
+        "id": "trail.mint-bubbles",
+        "tier": "I · Discovery"
+      },
+      {
+        "order": 19,
+        "id": "wing.saber",
+        "tier": "I · Discovery"
+      },
+      {
+        "order": 20,
+        "id": "hull.stingray",
+        "tier": "I · Discovery"
+      },
+      {
+        "order": 21,
+        "id": "palette.bubblegum",
+        "tier": "I · Discovery"
+      },
+      {
+        "order": 22,
+        "id": "trail.neon-sparks",
+        "tier": "I · Discovery"
+      },
+      {
+        "order": 23,
+        "id": "wing.butterfly",
+        "tier": "I · Discovery"
+      },
+      {
+        "order": 24,
+        "id": "canopy.hex-dome",
+        "tier": "I · Discovery"
+      },
+      {
+        "order": 25,
+        "id": "hull.arrowhead",
+        "tier": "I · Discovery"
+      },
+      {
+        "order": 26,
+        "id": "nozzle.wide-jet",
+        "tier": "II · Explorer"
+      },
+      {
+        "order": 27,
+        "id": "palette.ocean-depth",
+        "tier": "II · Explorer"
+      },
+      {
+        "order": 28,
+        "id": "trail.violet-smoke",
+        "tier": "II · Explorer"
+      },
+      {
+        "order": 29,
+        "id": "wing.box",
+        "tier": "II · Explorer"
+      },
+      {
+        "order": 30,
+        "id": "hull.cicada",
+        "tier": "II · Explorer"
+      },
+      {
+        "order": 31,
+        "id": "palette.lizard-lime",
+        "tier": "II · Explorer"
+      },
+      {
+        "order": 32,
+        "id": "trail.rainbow-dash",
+        "tier": "II · Explorer"
+      },
+      {
+        "order": 33,
+        "id": "wing.crescent",
+        "tier": "II · Explorer"
+      },
+      {
+        "order": 34,
+        "id": "canopy.visor",
+        "tier": "II · Explorer"
+      },
+      {
+        "order": 35,
+        "id": "hull.hammerhead",
+        "tier": "II · Explorer"
+      },
+      {
+        "order": 36,
+        "id": "nozzle.side-turbines",
+        "tier": "II · Explorer"
+      },
+      {
+        "order": 37,
+        "id": "palette.cobalt-knight",
+        "tier": "II · Explorer"
+      },
+      {
+        "order": 38,
+        "id": "trail.ember-cinders",
+        "tier": "II · Explorer"
+      },
+      {
+        "order": 39,
+        "id": "wing.lightning",
+        "tier": "II · Explorer"
+      },
+      {
+        "order": 40,
+        "id": "hull.falcon",
+        "tier": "II · Explorer"
+      },
+      {
+        "order": 41,
+        "id": "palette.copper-bolt",
+        "tier": "II · Explorer"
+      },
+      {
+        "order": 42,
+        "id": "trail.heart-pixels",
+        "tier": "II · Explorer"
+      },
+      {
+        "order": 43,
+        "id": "wing.twin-blades",
+        "tier": "II · Explorer"
+      },
+      {
+        "order": 44,
+        "id": "canopy.bubble-pair",
+        "tier": "II · Explorer"
+      },
+      {
+        "order": 45,
+        "id": "hull.scorpion",
+        "tier": "II · Explorer"
+      },
+      {
+        "order": 46,
+        "id": "nozzle.ring-drive",
+        "tier": "II · Explorer"
+      },
+      {
+        "order": 47,
+        "id": "palette.ruby-guard",
+        "tier": "II · Explorer"
+      },
+      {
+        "order": 48,
+        "id": "trail.prism-shards",
+        "tier": "II · Explorer"
+      },
+      {
+        "order": 49,
+        "id": "wing.glider",
+        "tier": "II · Explorer"
+      },
+      {
+        "order": 50,
+        "id": "hull.saucer",
+        "tier": "III · Ace"
+      },
+      {
+        "order": 51,
+        "id": "palette.ghost-pearl",
+        "tier": "III · Ace"
+      },
+      {
+        "order": 52,
+        "id": "trail.lightning-tail",
+        "tier": "III · Ace"
+      },
+      {
+        "order": 53,
+        "id": "wing.sawtooth",
+        "tier": "III · Ace"
+      },
+      {
+        "order": 54,
+        "id": "canopy.star-window",
+        "tier": "III · Ace"
+      },
+      {
+        "order": 55,
+        "id": "hull.atlas",
+        "tier": "III · Ace"
+      },
+      {
+        "order": 56,
+        "id": "nozzle.square-drive",
+        "tier": "III · Ace"
+      },
+      {
+        "order": 57,
+        "id": "palette.toxic-pop",
+        "tier": "III · Ace"
+      },
+      {
+        "order": 58,
+        "id": "trail.ghost-doubles",
+        "tier": "III · Ace"
+      },
+      {
+        "order": 59,
+        "id": "wing.petal",
+        "tier": "III · Ace"
+      },
+      {
+        "order": 60,
+        "id": "hull.mantis",
+        "tier": "III · Ace"
+      },
+      {
+        "order": 61,
+        "id": "palette.sunset-sorbet",
+        "tier": "III · Ace"
+      },
+      {
+        "order": 62,
+        "id": "trail.cosmic-feathers",
+        "tier": "III · Ace"
+      },
+      {
+        "order": 63,
+        "id": "wing.mantis",
+        "tier": "III · Ace"
+      },
+      {
+        "order": 64,
+        "id": "canopy.crystal-core",
+        "tier": "III · Ace"
+      },
+      {
+        "order": 65,
+        "id": "hull.blade",
+        "tier": "III · Ace"
+      },
+      {
+        "order": 66,
+        "id": "nozzle.canted-jet",
+        "tier": "III · Ace"
+      },
+      {
+        "order": 67,
+        "id": "palette.arctic-blue",
+        "tier": "III · Ace"
+      },
+      {
+        "order": 68,
+        "id": "trail.asteroid-dust",
+        "tier": "III · Ace"
+      },
+      {
+        "order": 69,
+        "id": "wing.ring",
+        "tier": "III · Ace"
+      },
+      {
+        "order": 70,
+        "id": "hull.beetle",
+        "tier": "III · Ace"
+      },
+      {
+        "order": 71,
+        "id": "palette.midnight-gold",
+        "tier": "III · Ace"
+      },
+      {
+        "order": 72,
+        "id": "trail.digital-rain",
+        "tier": "III · Ace"
+      },
+      {
+        "order": 73,
+        "id": "wing.dragonfly",
+        "tier": "III · Ace"
+      },
+      {
+        "order": 74,
+        "id": "canopy.split-lens",
+        "tier": "III · Ace"
+      },
+      {
+        "order": 75,
+        "id": "hull.trident",
+        "tier": "IV · Legendary"
+      },
+      {
+        "order": 76,
+        "id": "nozzle.rotor-drive",
+        "tier": "IV · Legendary"
+      },
+      {
+        "order": 77,
+        "id": "palette.pumpkin-jet",
+        "tier": "IV · Legendary"
+      },
+      {
+        "order": 78,
+        "id": "trail.solar-flare",
+        "tier": "IV · Legendary"
+      },
+      {
+        "order": 79,
+        "id": "wing.kite",
+        "tier": "IV · Legendary"
+      },
+      {
+        "order": 80,
+        "id": "hull.phoenix",
+        "tier": "IV · Legendary"
+      },
+      {
+        "order": 81,
+        "id": "palette.neon-peach",
+        "tier": "IV · Legendary"
+      },
+      {
+        "order": 82,
+        "id": "trail.clockwork",
+        "tier": "IV · Legendary"
+      },
+      {
+        "order": 83,
+        "id": "wing.rocket",
+        "tier": "IV · Legendary"
+      },
+      {
+        "order": 84,
+        "id": "canopy.halo-eye",
+        "tier": "IV · Legendary"
+      },
+      {
+        "order": 85,
+        "id": "hull.monolith",
+        "tier": "IV · Legendary"
+      },
+      {
+        "order": 86,
+        "id": "nozzle.royal-engine",
+        "tier": "IV · Legendary"
+      },
+      {
+        "order": 87,
+        "id": "palette.plasma-purple",
+        "tier": "IV · Legendary"
+      },
+      {
+        "order": 88,
+        "id": "trail.aurora-weave",
+        "tier": "IV · Legendary"
+      },
+      {
+        "order": 89,
+        "id": "wing.royal",
+        "tier": "IV · Legendary"
+      },
+      {
+        "order": 90,
+        "id": "hull.crown",
+        "tier": "IV · Legendary"
+      },
+      {
+        "order": 91,
+        "id": "palette.emerald-armor",
+        "tier": "IV · Legendary"
+      },
+      {
+        "order": 92,
+        "id": "trail.void-motes",
+        "tier": "IV · Legendary"
+      },
+      {
+        "order": 93,
+        "id": "wing.specter",
+        "tier": "IV · Legendary"
+      },
+      {
+        "order": 94,
+        "id": "hull.voidrunner",
+        "tier": "IV · Legendary"
+      },
+      {
+        "order": 95,
+        "id": "palette.laser-lemon",
+        "tier": "IV · Legendary"
+      },
+      {
+        "order": 96,
+        "id": "palette.rose-steel",
+        "tier": "IV · Legendary"
+      },
+      {
+        "order": 97,
+        "id": "palette.black-opal",
+        "tier": "IV · Legendary"
+      },
+      {
+        "order": 98,
+        "id": "palette.galaxy-pride",
+        "tier": "IV · Legendary"
+      }
+    ]
+  }
+}

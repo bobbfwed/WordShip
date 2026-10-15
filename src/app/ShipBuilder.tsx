@@ -1,24 +1,56 @@
-import { useEffect, useRef, useState } from 'react';
-import { equipment, isPartUnlocked, mapName, nextCosmetic, nextReward, shipArt, shipName, type Loadout, type LoadoutSlot } from '../learning/progression';
-import { PartPreview } from './PartPreview';
+﻿import { useEffect, useMemo, useRef, useState } from 'react';
+import { equipment, equipmentSlotOrder, isPartUnlocked, isCosmeticSlot, mapName, requirementForOrdinal, shipName, catalogSlotForItem, catalogSlotNames, type Loadout, type LoadoutSlot } from '../learning/progression';
+import { catalogById, catalogEntities, cosmeticUnlockIds, gameplayUnlockIds, type CatalogTrack, type CatalogCategory } from '../expansion/catalog';
+import { PartPreview, TrailPreview } from './PartPreview';
+import { ModularShip, MapPreview } from '../expansion/ModularShip';
+import { AudioPreview } from '../audio/preview';
+import '../expansion/expansion-builder.css';
 
-const labels: Record<LoadoutSlot, string> = { hull: 'Hull', wings: 'Wings', trail: 'Engine trail', paint: 'Paint', weapon: 'Weapon pattern', decal: 'Cockpit decal', map: 'Adventure map', power: 'Burst ability' };
-const icons: Record<LoadoutSlot, string> = { hull: '◈', wings: '⌁', trail: '✦', paint: '◉', weapon: '↟', decal: '✧', map: '◎', power: '✺' };
-const description: Partial<Record<LoadoutSlot, string>> = { weapon: 'Fires only after an answer is collected.', power: 'Used in the safe post-answer battle.' };
+const icons: Partial<Record<LoadoutSlot, string>> = { hull: '◈', wings: '⌁', trail: '✦', paint: '◉', paintAccent: '✧', weapon: '↟', decal: '✳', map: '◌', power: '✺', canopy: '◇', nozzle: '⌁' };
+const descriptions: Partial<Record<LoadoutSlot, string>> = {
+  weapon: 'Fires during the short battle after an answer is collected.', power: 'A special effect for post-answer battles.', map: 'Changes the battle scenery. It does not change learning choices.',
+  trail: 'Visual only. Engine trails do not affect movement or answers.', paint: 'Pick a primary ship color. Mix it with any owned accent.', paintAccent: 'Pick an accent independently from your primary color.',
+  hull: 'Cosmetic silhouette; ship hitbox and movement stay the same.', wings: 'Cosmetic silhouette; ship hitbox and movement stay the same.',
+};
+const slots = equipmentSlotOrder.filter(slot => equipment[slot]?.length) as LoadoutSlot[];
+const slotTitle = (slot: LoadoutSlot) => { if (slot === 'decal') return 'Cockpit decal'; if (slot === 'paint') return 'Primary palette'; if (slot === 'paintAccent') return 'Accent palette'; const category: CatalogCategory = slot === 'wings' ? 'wing' : slot === 'power' ? 'pulse' : slot; return catalogSlotNames[category]; };
+const requirements = (track: CatalogTrack) => (track === 'gameplay' ? gameplayUnlockIds : cosmeticUnlockIds)
+  .map(id => catalogById.get(id)).filter((item): item is NonNullable<typeof item> => Boolean(item));
 
-export function ProgressRail({ stars, ownedParts = [], salvage = 0, ownedCosmetics = [], loadout = { hull: 'scout', wings: 'classic', paint: 'silver', trail: 'mint', weapon: 'pulse', decal: 'none', map: 'starfield', power: 'nova' } }: { stars: number; ownedParts?: string[]; salvage?: number; ownedCosmetics?: string[]; loadout?: Loadout }) {
-  const reward = nextReward(stars, ownedParts), cosmetic = nextCosmetic(salvage, ownedCosmetics);
+export function ProgressRail({ stars, ownedParts = [], salvage = 0, ownedCosmetics = [], loadout = defaultLoadout, reduced = false }: { stars: number; ownedParts?: string[]; salvage?: number; ownedCosmetics?: string[]; loadout?: Loadout; reduced?: boolean }) {
   return <section className="progress-rails" aria-label="Hangar unlock progress">
-    <ProgressTrack title="NEXT ADVENTURE UPGRADE" value={stars} currency="Adventure Stars" reward={reward?.name ?? 'Every adventure upgrade unlocked!'} threshold={reward?.stars} slot={reward?.parts[0]?.split(':')[0] as LoadoutSlot | undefined} id={reward?.parts[0]?.split(':')[1]} loadout={loadout} />
-    <ProgressTrack title="NEXT SHIP COSMETIC" value={salvage} currency="Salvage" reward={cosmetic?.name ?? 'Every cosmetic unlocked!'} threshold={cosmetic?.salvage} slot={cosmetic?.slot} id={cosmetic?.id} loadout={loadout} />
+    <ProgressTrack title="NEXT ADVENTURE UPGRADE" balance={stars} currency="Adventure Stars" track="gameplay" owned={ownedParts} loadout={loadout} reduced={reduced} />
+    <ProgressTrack title="NEXT SHIP COSMETIC" balance={salvage} currency="Salvage" track="cosmetic" owned={ownedCosmetics} loadout={loadout} reduced={reduced} />
   </section>;
 }
 
-function ProgressTrack({ title, value, currency, reward, threshold, slot, id, loadout }: { title: string; value: number; currency: string; reward: string; threshold?: number; slot?: LoadoutSlot; id?: string; loadout: Loadout }) {
+function ProgressTrack({ title, balance, currency, track, owned, loadout, reduced }: { title: string; balance: number; currency: string; track: CatalogTrack; owned: string[]; loadout: Loadout; reduced: boolean }) {
+  const items = requirements(track), firstUnowned = items.findIndex(item => {
+    const slot = catalogSlotForItem(item.id); return Boolean(slot && !isPartUnlocked(slot, item.id, track === 'gameplay' ? balance : 0, track === 'gameplay' ? owned : [], track === 'cosmetic' ? balance : 0, track === 'cosmetic' ? owned : []));
+  });
+  const selectedIndex = firstUnowned < 0 ? items.length : firstUnowned;
+  const current = items[selectedIndex], ordinal = selectedIndex + 1;
+  const requirement = current ? requirementForOrdinal(track, ordinal) : undefined;
+  const slot = current ? catalogSlotForItem(current.id) : undefined;
+  const configured = requirement?.available && Number.isFinite(requirement.amount);
+  const complete = !current;
+  const nextItems = items.slice(selectedIndex, selectedIndex + 3);
+  const currentLoadout = current && slot ? { ...loadout, [slot]: current.id } as Loadout : loadout;
   return <div className="progress-rail">
-    <div className="progress-art">{slot && id ? <PartPreview slot={slot} id={id} loadout={{ ...loadout, [slot]: id } as Loadout} /> : <span aria-hidden="true">✓</span>}</div>
-    <div><span className="eyebrow">{title}</span><strong>{reward}</strong>
-      {threshold !== undefined ? <><progress aria-label={`Progress toward ${reward}`} value={Math.min(value, threshold)} max={threshold} /><span>{value} / {threshold} {currency} · {Math.max(0, threshold - value)} to go</span></> : <span>{value} {currency} collected · your collection is ready</span>}
+    <div className="progress-art">{slot && current ? <PartPreview slot={slot} id={current.id} loadout={currentLoadout} reduced={reduced} /> : <span aria-hidden="true">✓</span>}</div>
+    <div className="progress-track-copy"><span className="eyebrow">{title}</span><strong>{complete ? `${currency} collection configured` : current!.name}</strong>
+      {complete ? <span>{balance} {currency} collected. All catalog rewards are owned.</span>
+        : configured ? <><progress aria-label={`Progress toward ${current!.name}`} value={Math.min(balance, requirement!.amount)} max={requirement!.amount} /><span>{balance} / {requirement!.amount} {currency} · {Math.max(0, requirement!.amount - balance)} to go</span></>
+          : <span className="pending-requirement">Unlock amount awaits parent playtesting. {balance} {currency} collected.</span>}
+      {nextItems.length > 0 && <div className="builder-nexthints" aria-label={`Next ${nextItems.length} ${track} rewards`}>
+        {nextItems.map((item, index) => {
+          const nextSlot = catalogSlotForItem(item.id), nextRequirement = requirementForOrdinal(track, selectedIndex + index + 1);
+          return <div className="builder-nexthint" key={item.id}>
+            {nextSlot && <PartPreview slot={nextSlot} id={item.id} loadout={{ ...loadout, [nextSlot]: item.id } as Loadout} reduced={reduced} />}
+            <strong>{item.name}</strong><span>{nextRequirement.available ? `${nextRequirement.amount} ${currency}` : 'Amount not set'}</span>
+          </div>;
+        })}
+      </div>}
     </div>
   </div>;
 }
@@ -28,8 +60,10 @@ export function ShipBuilder({ loadout, stars, ownedParts, salvage = 0, ownedCosm
   onEquip: (loadout: Loadout) => Promise<void>;
   onBack: () => void;
 }) {
-  const [draft, setDraft] = useState(loadout), [saving, setSaving] = useState(false), [error, setError] = useState('');
+  const [draft, setDraft] = useState(loadout), [saving, setSaving] = useState(false), [error, setError] = useState(''), [activeSlot, setActiveSlot] = useState<LoadoutSlot>('hull');
   const queue = useRef<Promise<void>>(Promise.resolve());
+  const previewAudio = useMemo(() => new AudioPreview(), []);
+  useEffect(() => () => previewAudio.cancel(), [previewAudio]);
   useEffect(() => { setDraft(loadout); }, [loadout]);
 
   function select(slot: LoadoutSlot, id: string) {
@@ -43,7 +77,6 @@ export function ShipBuilder({ loadout, stars, ownedParts, salvage = 0, ownedCosm
       catch (reason) { setError(reason instanceof Error ? reason.message : 'Could not save this choice. Retry when ready.'); }
     }).finally(() => setSaving(false));
   }
-
   async function retry() {
     setSaving(true);
     queue.current = queue.current.catch(() => {}).then(async () => {
@@ -51,41 +84,64 @@ export function ShipBuilder({ loadout, stars, ownedParts, salvage = 0, ownedCosm
       catch (reason) { setError(reason instanceof Error ? reason.message : 'Could not save this ship. Try again.'); }
     }).finally(() => setSaving(false));
   }
+  function tryEffect(slot: LoadoutSlot, id: string) {
+    const kind = slot === 'power' ? 'pulses' : 'weapons', slug = id.slice(id.indexOf('.') + 1);
+    if (previewAudio.otherAudioActive) { setError('Wait until the spoken prompt or reading finishes before trying an effect.'); return; }
+    void previewAudio.playFile(`/assets/expansion/audio/${kind}/${slug}.wav`, .22).catch(() => setError('Audio preview is unavailable on this device.'));
+  }
+  const slotItems = equipment[activeSlot] ?? [];
+  const selectedItem = useMemo(() => equipment[activeSlot]?.find(item => item.id === draft[activeSlot]), [activeSlot, draft]);
+  const previewLabel = `${shipName(draft)} ship. ${mapName(draft)} map.`;
 
-  const slots = Object.keys(equipment) as LoadoutSlot[], leftSlots = slots.slice(0, 4), rightSlots = slots.slice(4);
-  const categories = (group: LoadoutSlot[]) => group.map(slot => <section className="builder-category" key={slot} aria-label={labels[slot]}>
-    <h2><span aria-hidden="true">{icons[slot]}</span> {labels[slot]}</h2>
-    {description[slot] && <p>{description[slot]}</p>}
-    <div className="part-grid">{equipment[slot].map(item => {
-      const locked = !isPartUnlocked(slot, item.id, stars, ownedParts, salvage, ownedCosmetics), selected = draft[slot] === item.id;
-      const previewLoadout = { ...draft, [slot]: item.id } as Loadout;
-      return <button key={item.id} className={`part-card ${selected ? 'selected' : ''} ${locked ? 'locked' : ''}`} aria-pressed={selected}
-        aria-label={`${item.name}, ${locked ? isCosmetic(slot) ? `locked, ${item.salvage - salvage} Salvage remaining` : `locked, ${item.stars - stars} Adventure Stars remaining` : selected ? 'equipped' : 'available'}`}
-        disabled={locked || !ready || saving} onClick={() => select(slot, item.id)}>
-        <PartPreview slot={slot} id={item.id} loadout={previewLoadout} />
-        <strong>{item.name}</strong>
-        <small>{locked ? isCosmetic(slot) ? `Unlock at ${item.salvage} Salvage · ${Math.max(0, item.salvage - salvage)} to go` : `Unlock at ${item.stars} Adventure Stars · ${Math.max(0, item.stars - stars)} to go` : selected ? 'Equipped' : 'Available'}</small>
-      </button>;
-    })}</div>
-  </section>);
-
-  return <main className="builder-page">
-    <header className="builder-page-header"><div><p className="eyebrow">SHIPYARD / PROFILE COLLECTION</p><h1 id="builder-heading">Build your ship</h1><p>Choose a part to equip it right away. Locked upgrades show what you need to collect.</p></div><button className="button secondary" disabled={saving} onClick={onBack}>Back to hangar</button></header>
+  return <main className={`builder-page ${reduced ? 'reduced-preview' : ''}`}>
+    <header className="builder-page-header"><div><p className="eyebrow">SHIPYARD / PROFILE COLLECTION</p><h1 id="builder-heading">Build your ship</h1><p>Choose a part to equip it right away. Every locked part shows its collection progress.</p></div><button className="button secondary" disabled={saving} onClick={onBack}>Back to hangar</button></header>
     <p className="feedback builder-save-status" role="status">{saving ? 'Saving your ship…' : error || `${stars} Adventure Stars · ${salvage} Salvage`}</p>
     {error && <button className="button secondary retry-save" disabled={!ready || saving} onClick={() => void retry()}>Retry save</button>}
+    <ProgressRail stars={stars} ownedParts={ownedParts} salvage={salvage} ownedCosmetics={ownedCosmetics} loadout={draft} reduced={reduced} />
+    <nav className="builder-tabs" aria-label="Ship part categories">{slots.map(slot => <button key={slot} type="button" data-slot={slot} aria-pressed={activeSlot === slot} onClick={() => setActiveSlot(slot)}>{slotTitle(slot)} <span>{equipment[slot].length}</span></button>)}</nav>
     <div className="builder-orbit-layout">
-      <div className="builder-side builder-side-left">{categories(leftSlots)}</div>
-      <section className={`builder-center builder-map-${draft.map} ${reduced ? 'reduced-preview' : ''}`} aria-label="Current ship preview" data-testid="builder-preview" data-loadout={JSON.stringify(draft)}>
-        <span className={`builder-aura power-${draft.power ?? 'nova'}`} aria-hidden="true" />
-        <span className={`weapon-preview builder-weapon always-firing ${draft.weapon}`} aria-hidden="true" />
-        <span className={`trail-preview trail-${draft.trail}`} aria-hidden="true" />
-        <img src={shipArt(draft)} alt={`Your ${shipName(draft)} ship, with ${draft.wings} wings, ${draft.paint} paint, ${draft.weapon} weapon and ${draft.decal} decal`} />
-        <div className="builder-caption"><strong>{shipName(draft)}</strong><span>{mapName(draft)} · {equipment.weapon.find(item => item.id === draft.weapon)?.name} · {equipment.power.find(item => item.id === draft.power)?.name}</span></div>
+      <section className="builder-category builder-items" aria-label={`${slotTitle(activeSlot)} options`}>
+        <h2><span aria-hidden="true">{icons[activeSlot]}</span>{activeSlot === 'paintAccent' ? 'Accent palette' : slotTitle(activeSlot)}</h2>
+        {descriptions[activeSlot] && <p>{descriptions[activeSlot]}</p>}
+        <div className="part-grid">{slotItems.map(item => {
+          const locked = !isPartUnlocked(activeSlot, item.id, stars, ownedParts, salvage, ownedCosmetics), selected = draft[activeSlot] === item.id;
+          const previewLoadout = { ...draft, [activeSlot]: item.id } as Loadout;
+          const cost = isCosmeticSlot(activeSlot) ? item.salvage : item.stars, currency = isCosmeticSlot(activeSlot) ? 'Salvage' : 'Adventure Stars';
+          const configured = Number.isFinite(cost);
+          return <article key={item.id} className={`part-card ${selected ? 'selected' : ''} ${locked ? 'locked' : ''}`}>
+            <button type="button" data-item-id={item.id} aria-pressed={selected} aria-label={`${item.name}, ${locked ? configured ? `locked, ${Math.max(0, cost - (isCosmeticSlot(activeSlot) ? salvage : stars))} ${currency} remaining` : 'locked, unlock amount not configured' : selected ? 'equipped' : 'available'}`}
+              disabled={locked || !ready || saving} onClick={() => select(activeSlot, item.id)}>
+              <PartPreview slot={activeSlot} id={item.id} loadout={previewLoadout} reduced={reduced} />
+              <strong>{item.name}</strong>
+              <small>{locked ? configured ? `${Math.max(0, cost - (isCosmeticSlot(activeSlot) ? salvage : stars))} ${currency} to go` : 'Unlock amount not set' : selected ? 'Equipped' : 'Available'}</small>
+            </button>
+            {(activeSlot === 'weapon' || (activeSlot === 'power' && item.id.startsWith('pulse.'))) && <button type="button" className="button secondary try-effect" onClick={() => tryEffect(activeSlot, item.id)} aria-label={`Try ${item.name} audio effect`}>Try effect · audio</button>}
+          </article>;
+        })}</div>
       </section>
-      <div className="builder-side builder-side-right">{categories(rightSlots)}</div>
+      <section className={`builder-center builder-map-${draft.map} ${reduced ? 'reduced-preview' : ''}`} aria-label="Current ship preview" data-testid="builder-preview" data-loadout={JSON.stringify(draft)}>
+        <div className="builder-map-art"><MapPreview id={draft.map} /></div>
+        <span className={`builder-aura power-${draft.power ?? 'pulse.nova-burst'}`} aria-hidden="true" />
+        <WeaponPreviewForBuilder loadout={draft} reduced={reduced} />
+        <TrailPreview id={draft.trail} reduced={reduced} />
+        <ModularShip loadout={draft} label={previewLabel} />
+        <div className="builder-caption"><strong>{shipName(draft)}</strong><span>{mapName(draft)} · {selectedItem?.name ?? 'Ship ready'}</span></div>
+      </section>
     </div>
-    <p className="fine-print">Adventure upgrades change maps, weapons or burst abilities. Salvage unlocks visual ship cosmetics. Weapons and Magnet never affect answer pods.</p>
+    <p className="fine-print">Adventure Stars unlock weapon patterns, maps and Pulse abilities. Salvage unlocks visual ship parts. Cosmetics keep the same hitbox. Weapons and Pulse effects only run in post-answer combat.</p>
   </main>;
 }
 
-function isCosmetic(slot: LoadoutSlot): boolean { return ['hull', 'wings', 'trail', 'paint', 'decal'].includes(slot); }
+function WeaponPreviewForBuilder({ loadout, reduced }: { loadout: Loadout; reduced: boolean }) {
+  return <div className={`builder-effect builder-effect-${loadout.weapon} ${reduced ? 'effect-reduced' : ''}`} aria-hidden="true"><PartPreview slot="weapon" id={loadout.weapon} loadout={loadout} reduced={reduced} /></div>;
+}
+
+const defaultLoadout: Loadout = { hull: 'hull.scout', wings: 'wing.stub-fins', trail: 'trail.amber-jet', paint: 'palette.sky-pilot', paintAccent: 'palette.sky-pilot', weapon: 'weapon.pulse-blaster', decal: 'decal.none', map: 'map.starfield', power: 'pulse.nova-burst', canopy: 'canopy.glass-drop', nozzle: 'nozzle.single-jet' };
+
+
+
+
+
+
+
+

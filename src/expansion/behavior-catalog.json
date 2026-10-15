@@ -1,0 +1,1722 @@
+{
+  "schemaVersion": 1,
+  "currencyCosts": "NOT SPECIFIED",
+  "allGameplayPatternsOnlyDuringPostAnswerCombat": true,
+  "answerPodsGloballyImmune": true,
+  "shotCoordinates": "logical screen pixels, ship faces negative Y, offsets relative to centered ship",
+  "optimizationNotes": "object pooling; cap live projectiles/particles by device quality; cap beam/tick damage; max 3-second normal combat bursts",
+  "weapons": {
+    "weapon.pulse-blaster": {
+      "id": "weapon.pulse-blaster",
+      "name": "Pulse Blaster",
+      "visualIdentity": "short cyan square muzzle flare",
+      "motionAlgorithm": "straight-bolt",
+      "params": {
+        "originX": [
+          0
+        ],
+        "anglesDeg": [
+          0
+        ],
+        "volleys": 1
+      },
+      "cadenceClass": "steady",
+      "projectileSprite": "assets/weapons/projectiles/pulse-blaster.png",
+      "icon": "assets/weapons/icons/pulse-blaster.png",
+      "soundAsset": "assets/audio/weapons/pulse-blaster.wav",
+      "allowedState": "resolved-answer-combat-only",
+      "validDamageLayers": [
+        "combat_enemy",
+        "scrap_obstacle"
+      ],
+      "excludedLayers": [
+        "unresolved_answer",
+        "answer_label",
+        "learning_hint"
+      ],
+      "timeToLive": "must be bounded",
+      "damageTuning": "approximately equal useful damage-per-combat-burst; tune wide/multishot output, no raw upgrade power creep",
+      "soundCue": "distinct short single arcade synth tone, rate-limited"
+    },
+    "weapon.twin-needles": {
+      "id": "weapon.twin-needles",
+      "name": "Twin Needles",
+      "visualIdentity": "pair of narrow blue sparks",
+      "motionAlgorithm": "parallel-streams",
+      "params": {
+        "originX": [
+          -14,
+          14
+        ],
+        "anglesDeg": [
+          0,
+          0
+        ],
+        "volleys": 1
+      },
+      "cadenceClass": "steady",
+      "projectileSprite": "assets/weapons/projectiles/twin-needles.png",
+      "icon": "assets/weapons/icons/twin-needles.png",
+      "soundAsset": "assets/audio/weapons/twin-needles.wav",
+      "allowedState": "resolved-answer-combat-only",
+      "validDamageLayers": [
+        "combat_enemy",
+        "scrap_obstacle"
+      ],
+      "excludedLayers": [
+        "unresolved_answer",
+        "answer_label",
+        "learning_hint"
+      ],
+      "timeToLive": "must be bounded",
+      "damageTuning": "approximately equal useful damage-per-combat-burst; tune wide/multishot output, no raw upgrade power creep",
+      "soundCue": "distinct short double arcade synth tone, rate-limited"
+    },
+    "weapon.triple-spear": {
+      "id": "weapon.triple-spear",
+      "name": "Triple Spear",
+      "visualIdentity": "three emerald spear streaks",
+      "motionAlgorithm": "fan",
+      "params": {
+        "originX": [
+          -12,
+          0,
+          12
+        ],
+        "anglesDeg": [
+          -13,
+          0,
+          13
+        ],
+        "volleys": 1
+      },
+      "cadenceClass": "steady",
+      "projectileSprite": "assets/weapons/projectiles/triple-spear.png",
+      "icon": "assets/weapons/icons/triple-spear.png",
+      "soundAsset": "assets/audio/weapons/triple-spear.wav",
+      "allowedState": "resolved-answer-combat-only",
+      "validDamageLayers": [
+        "combat_enemy",
+        "scrap_obstacle"
+      ],
+      "excludedLayers": [
+        "unresolved_answer",
+        "answer_label",
+        "learning_hint"
+      ],
+      "timeToLive": "must be bounded",
+      "damageTuning": "approximately equal useful damage-per-combat-burst; tune wide/multishot output, no raw upgrade power creep",
+      "soundCue": "distinct short triple arcade synth tone, rate-limited"
+    },
+    "weapon.quad-rail": {
+      "id": "weapon.quad-rail",
+      "name": "Quad Rail",
+      "visualIdentity": "four vertical indigo bars",
+      "motionAlgorithm": "parallel-streams",
+      "params": {
+        "originX": [
+          -21,
+          -7,
+          7,
+          21
+        ],
+        "anglesDeg": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "volleys": 1
+      },
+      "cadenceClass": "steady",
+      "projectileSprite": "assets/weapons/projectiles/quad-rail.png",
+      "icon": "assets/weapons/icons/quad-rail.png",
+      "soundAsset": "assets/audio/weapons/quad-rail.wav",
+      "allowedState": "resolved-answer-combat-only",
+      "validDamageLayers": [
+        "combat_enemy",
+        "scrap_obstacle"
+      ],
+      "excludedLayers": [
+        "unresolved_answer",
+        "answer_label",
+        "learning_hint"
+      ],
+      "timeToLive": "must be bounded",
+      "damageTuning": "approximately equal useful damage-per-combat-burst; tune wide/multishot output, no raw upgrade power creep",
+      "soundCue": "distinct short quad arcade synth tone, rate-limited"
+    },
+    "weapon.fivefold-fan": {
+      "id": "weapon.fivefold-fan",
+      "name": "Fivefold Fan",
+      "visualIdentity": "amber fan spread with five separated flashes",
+      "motionAlgorithm": "fan",
+      "params": {
+        "originX": [
+          -20,
+          -10,
+          0,
+          10,
+          20
+        ],
+        "anglesDeg": [
+          -26,
+          -13,
+          0,
+          13,
+          26
+        ],
+        "volleys": 1
+      },
+      "cadenceClass": "moderate",
+      "projectileSprite": "assets/weapons/projectiles/fivefold-fan.png",
+      "icon": "assets/weapons/icons/fivefold-fan.png",
+      "soundAsset": "assets/audio/weapons/fivefold-fan.wav",
+      "allowedState": "resolved-answer-combat-only",
+      "validDamageLayers": [
+        "combat_enemy",
+        "scrap_obstacle"
+      ],
+      "excludedLayers": [
+        "unresolved_answer",
+        "answer_label",
+        "learning_hint"
+      ],
+      "timeToLive": "must be bounded",
+      "damageTuning": "approximately equal useful damage-per-combat-burst; tune wide/multishot output, no raw upgrade power creep",
+      "soundCue": "distinct short five arcade synth tone, rate-limited"
+    },
+    "weapon.stream-laser": {
+      "id": "weapon.stream-laser",
+      "name": "Stream Laser",
+      "visualIdentity": "continuous magenta bar with impact sparks",
+      "motionAlgorithm": "maintained-beam",
+      "params": {
+        "widthPx": 10,
+        "range": "combat-lane",
+        "tickDamageNotPerFrame": true
+      },
+      "cadenceClass": "continuous",
+      "projectileSprite": "assets/weapons/projectiles/stream-laser.png",
+      "icon": "assets/weapons/icons/stream-laser.png",
+      "soundAsset": "assets/audio/weapons/stream-laser.wav",
+      "allowedState": "resolved-answer-combat-only",
+      "validDamageLayers": [
+        "combat_enemy",
+        "scrap_obstacle"
+      ],
+      "excludedLayers": [
+        "unresolved_answer",
+        "answer_label",
+        "learning_hint"
+      ],
+      "timeToLive": "must be bounded",
+      "damageTuning": "approximately equal useful damage-per-combat-burst; tune wide/multishot output, no raw upgrade power creep",
+      "soundCue": "distinct short beam arcade synth tone, rate-limited"
+    },
+    "weapon.hookcaster": {
+      "id": "weapon.hookcaster",
+      "name": "Hookcaster",
+      "visualIdentity": "swinging curved cyan tracer",
+      "motionAlgorithm": "hook-curve",
+      "params": {
+        "branches": 2,
+        "amplitudePx": 78,
+        "flightTimeFraction": 0.8,
+        "mirror": true
+      },
+      "cadenceClass": "moderate",
+      "projectileSprite": "assets/weapons/projectiles/hookcaster.png",
+      "icon": "assets/weapons/icons/hookcaster.png",
+      "soundAsset": "assets/audio/weapons/hookcaster.wav",
+      "allowedState": "resolved-answer-combat-only",
+      "validDamageLayers": [
+        "combat_enemy",
+        "scrap_obstacle"
+      ],
+      "excludedLayers": [
+        "unresolved_answer",
+        "answer_label",
+        "learning_hint"
+      ],
+      "timeToLive": "must be bounded",
+      "damageTuning": "approximately equal useful damage-per-combat-burst; tune wide/multishot output, no raw upgrade power creep",
+      "soundCue": "distinct short hook arcade synth tone, rate-limited"
+    },
+    "weapon.boomerang-discs": {
+      "id": "weapon.boomerang-discs",
+      "name": "Boomerang Discs",
+      "visualIdentity": "rotating violet crescent with return trail",
+      "motionAlgorithm": "boomerang",
+      "params": {
+        "branches": 2,
+        "outboundMs": 410,
+        "returnMs": 410,
+        "maxActive": 4
+      },
+      "cadenceClass": "moderate",
+      "projectileSprite": "assets/weapons/projectiles/boomerang-discs.png",
+      "icon": "assets/weapons/icons/boomerang-discs.png",
+      "soundAsset": "assets/audio/weapons/boomerang-discs.wav",
+      "allowedState": "resolved-answer-combat-only",
+      "validDamageLayers": [
+        "combat_enemy",
+        "scrap_obstacle"
+      ],
+      "excludedLayers": [
+        "unresolved_answer",
+        "answer_label",
+        "learning_hint"
+      ],
+      "timeToLive": "must be bounded",
+      "damageTuning": "approximately equal useful damage-per-combat-burst; tune wide/multishot output, no raw upgrade power creep",
+      "soundCue": "distinct short return arcade synth tone, rate-limited"
+    },
+    "weapon.zigzag-volt": {
+      "id": "weapon.zigzag-volt",
+      "name": "Zigzag Volt",
+      "visualIdentity": "bright stepped yellow electrical zigzags",
+      "motionAlgorithm": "sine-zigzag",
+      "params": {
+        "branches": 2,
+        "amplitudePx": 34,
+        "cyclesPerSecond": 3.1,
+        "opposedPhases": true
+      },
+      "cadenceClass": "rapid",
+      "projectileSprite": "assets/weapons/projectiles/zigzag-volt.png",
+      "icon": "assets/weapons/icons/zigzag-volt.png",
+      "soundAsset": "assets/audio/weapons/zigzag-volt.wav",
+      "allowedState": "resolved-answer-combat-only",
+      "validDamageLayers": [
+        "combat_enemy",
+        "scrap_obstacle"
+      ],
+      "excludedLayers": [
+        "unresolved_answer",
+        "answer_label",
+        "learning_hint"
+      ],
+      "timeToLive": "must be bounded",
+      "damageTuning": "approximately equal useful damage-per-combat-burst; tune wide/multishot output, no raw upgrade power creep",
+      "soundCue": "distinct short zigzag arcade synth tone, rate-limited"
+    },
+    "weapon.prism-lance": {
+      "id": "weapon.prism-lance",
+      "name": "Prism Lance",
+      "visualIdentity": "thick multifaceted piercing spear",
+      "motionAlgorithm": "piercing-lance",
+      "params": {
+        "maxHits": 4,
+        "widthPx": 12,
+        "projectileLengthPx": 64
+      },
+      "cadenceClass": "slow",
+      "projectileSprite": "assets/weapons/projectiles/prism-lance.png",
+      "icon": "assets/weapons/icons/prism-lance.png",
+      "soundAsset": "assets/audio/weapons/prism-lance.wav",
+      "allowedState": "resolved-answer-combat-only",
+      "validDamageLayers": [
+        "combat_enemy",
+        "scrap_obstacle"
+      ],
+      "excludedLayers": [
+        "unresolved_answer",
+        "answer_label",
+        "learning_hint"
+      ],
+      "timeToLive": "must be bounded",
+      "damageTuning": "approximately equal useful damage-per-combat-burst; tune wide/multishot output, no raw upgrade power creep",
+      "soundCue": "distinct short pierce arcade synth tone, rate-limited"
+    },
+    "weapon.meteor-mortar": {
+      "id": "weapon.meteor-mortar",
+      "name": "Meteor Mortar",
+      "visualIdentity": "chunky fiery shells and radial debris",
+      "motionAlgorithm": "ballistic-arc",
+      "params": {
+        "shells": 2,
+        "blastRadiusPx": 45,
+        "damageFalloff": true,
+        "visualAltitudeOnly": true
+      },
+      "cadenceClass": "slow",
+      "projectileSprite": "assets/weapons/projectiles/meteor-mortar.png",
+      "icon": "assets/weapons/icons/meteor-mortar.png",
+      "soundAsset": "assets/audio/weapons/meteor-mortar.wav",
+      "allowedState": "resolved-answer-combat-only",
+      "validDamageLayers": [
+        "combat_enemy",
+        "scrap_obstacle"
+      ],
+      "excludedLayers": [
+        "unresolved_answer",
+        "answer_label",
+        "learning_hint"
+      ],
+      "timeToLive": "must be bounded",
+      "damageTuning": "approximately equal useful damage-per-combat-burst; tune wide/multishot output, no raw upgrade power creep",
+      "soundCue": "distinct short lob arcade synth tone, rate-limited"
+    },
+    "weapon.helix-coils": {
+      "id": "weapon.helix-coils",
+      "name": "Helix Coils",
+      "visualIdentity": "interlaced green helix threads",
+      "motionAlgorithm": "dual-helix",
+      "params": {
+        "branches": 2,
+        "amplitudePx": 35,
+        "cyclesPerSecond": 1.8,
+        "phaseDeltaRadians": 3.14159
+      },
+      "cadenceClass": "steady",
+      "projectileSprite": "assets/weapons/projectiles/helix-coils.png",
+      "icon": "assets/weapons/icons/helix-coils.png",
+      "soundAsset": "assets/audio/weapons/helix-coils.wav",
+      "allowedState": "resolved-answer-combat-only",
+      "validDamageLayers": [
+        "combat_enemy",
+        "scrap_obstacle"
+      ],
+      "excludedLayers": [
+        "unresolved_answer",
+        "answer_label",
+        "learning_hint"
+      ],
+      "timeToLive": "must be bounded",
+      "damageTuning": "approximately equal useful damage-per-combat-burst; tune wide/multishot output, no raw upgrade power creep",
+      "soundCue": "distinct short helix arcade synth tone, rate-limited"
+    },
+    "weapon.sidewinder": {
+      "id": "weapon.sidewinder",
+      "name": "Sidewinder",
+      "visualIdentity": "left/right curving teal rocket traces",
+      "motionAlgorithm": "side-launch-arc",
+      "params": {
+        "branches": 2,
+        "sideOffsetPx": 31,
+        "arcAmplitudePx": 80
+      },
+      "cadenceClass": "moderate",
+      "projectileSprite": "assets/weapons/projectiles/sidewinder.png",
+      "icon": "assets/weapons/icons/sidewinder.png",
+      "soundAsset": "assets/audio/weapons/sidewinder.wav",
+      "allowedState": "resolved-answer-combat-only",
+      "validDamageLayers": [
+        "combat_enemy",
+        "scrap_obstacle"
+      ],
+      "excludedLayers": [
+        "unresolved_answer",
+        "answer_label",
+        "learning_hint"
+      ],
+      "timeToLive": "must be bounded",
+      "damageTuning": "approximately equal useful damage-per-combat-burst; tune wide/multishot output, no raw upgrade power creep",
+      "soundCue": "distinct short sidewind arcade synth tone, rate-limited"
+    },
+    "weapon.crossfire": {
+      "id": "weapon.crossfire",
+      "name": "Crossfire",
+      "visualIdentity": "red-orange crossing diagonal rays",
+      "motionAlgorithm": "cross-diagonals",
+      "params": {
+        "originsX": [
+          -22,
+          0,
+          22
+        ],
+        "anglesDeg": [
+          -29,
+          0,
+          29
+        ]
+      },
+      "cadenceClass": "steady",
+      "projectileSprite": "assets/weapons/projectiles/crossfire.png",
+      "icon": "assets/weapons/icons/crossfire.png",
+      "soundAsset": "assets/audio/weapons/crossfire.wav",
+      "allowedState": "resolved-answer-combat-only",
+      "validDamageLayers": [
+        "combat_enemy",
+        "scrap_obstacle"
+      ],
+      "excludedLayers": [
+        "unresolved_answer",
+        "answer_label",
+        "learning_hint"
+      ],
+      "timeToLive": "must be bounded",
+      "damageTuning": "approximately equal useful damage-per-combat-burst; tune wide/multishot output, no raw upgrade power creep",
+      "soundCue": "distinct short cross arcade synth tone, rate-limited"
+    },
+    "weapon.seeker-drones": {
+      "id": "weapon.seeker-drones",
+      "name": "Seeker Drones",
+      "visualIdentity": "two small autonomous visible gold drone sprites",
+      "motionAlgorithm": "seeking-drone",
+      "params": {
+        "dronesPerVolley": 2,
+        "turnRateDegPerSec": 180,
+        "validTargetKind": "combat-enemy",
+        "ttlMs": 1700
+      },
+      "cadenceClass": "slow",
+      "projectileSprite": "assets/weapons/projectiles/seeker-drones.png",
+      "icon": "assets/weapons/icons/seeker-drones.png",
+      "soundAsset": "assets/audio/weapons/seeker-drones.wav",
+      "allowedState": "resolved-answer-combat-only",
+      "validDamageLayers": [
+        "combat_enemy",
+        "scrap_obstacle"
+      ],
+      "excludedLayers": [
+        "unresolved_answer",
+        "answer_label",
+        "learning_hint"
+      ],
+      "timeToLive": "must be bounded",
+      "damageTuning": "approximately equal useful damage-per-combat-burst; tune wide/multishot output, no raw upgrade power creep",
+      "soundCue": "distinct short seek arcade synth tone, rate-limited"
+    },
+    "weapon.orbit-blades": {
+      "id": "weapon.orbit-blades",
+      "name": "Orbit Blades",
+      "visualIdentity": "spinning silver blades and orbit arcs",
+      "motionAlgorithm": "orbit-then-launch",
+      "params": {
+        "orbitCount": 2,
+        "orbitRadiusPx": 30,
+        "launchEveryMs": 700,
+        "maxActive": 4
+      },
+      "cadenceClass": "moderate",
+      "projectileSprite": "assets/weapons/projectiles/orbit-blades.png",
+      "icon": "assets/weapons/icons/orbit-blades.png",
+      "soundAsset": "assets/audio/weapons/orbit-blades.wav",
+      "allowedState": "resolved-answer-combat-only",
+      "validDamageLayers": [
+        "combat_enemy",
+        "scrap_obstacle"
+      ],
+      "excludedLayers": [
+        "unresolved_answer",
+        "answer_label",
+        "learning_hint"
+      ],
+      "timeToLive": "must be bounded",
+      "damageTuning": "approximately equal useful damage-per-combat-burst; tune wide/multishot output, no raw upgrade power creep",
+      "soundCue": "distinct short orbit arcade synth tone, rate-limited"
+    },
+    "weapon.ricochet-pins": {
+      "id": "weapon.ricochet-pins",
+      "name": "Ricochet Pins",
+      "visualIdentity": "distinct wall-reflection sparks on bounded ricochets",
+      "motionAlgorithm": "bounded-ricochet",
+      "params": {
+        "pelletsPerVolley": 2,
+        "maxBounces": 3,
+        "maxLifetimeMs": 1500
+      },
+      "cadenceClass": "moderate",
+      "projectileSprite": "assets/weapons/projectiles/ricochet-pins.png",
+      "icon": "assets/weapons/icons/ricochet-pins.png",
+      "soundAsset": "assets/audio/weapons/ricochet-pins.wav",
+      "allowedState": "resolved-answer-combat-only",
+      "validDamageLayers": [
+        "combat_enemy",
+        "scrap_obstacle"
+      ],
+      "excludedLayers": [
+        "unresolved_answer",
+        "answer_label",
+        "learning_hint"
+      ],
+      "timeToLive": "must be bounded",
+      "damageTuning": "approximately equal useful damage-per-combat-burst; tune wide/multishot output, no raw upgrade power creep",
+      "soundCue": "distinct short bounce arcade synth tone, rate-limited"
+    },
+    "weapon.frost-lattice": {
+      "id": "weapon.frost-lattice",
+      "name": "Frost Lattice",
+      "visualIdentity": "rectangular pale-blue frozen grid",
+      "motionAlgorithm": "grid-volley",
+      "params": {
+        "columns": 3,
+        "rows": 2,
+        "waveSpacingMs": 110,
+        "maxActive": 18
+      },
+      "cadenceClass": "slow",
+      "projectileSprite": "assets/weapons/projectiles/frost-lattice.png",
+      "icon": "assets/weapons/icons/frost-lattice.png",
+      "soundAsset": "assets/audio/weapons/frost-lattice.wav",
+      "allowedState": "resolved-answer-combat-only",
+      "validDamageLayers": [
+        "combat_enemy",
+        "scrap_obstacle"
+      ],
+      "excludedLayers": [
+        "unresolved_answer",
+        "answer_label",
+        "learning_hint"
+      ],
+      "timeToLive": "must be bounded",
+      "damageTuning": "approximately equal useful damage-per-combat-burst; tune wide/multishot output, no raw upgrade power creep",
+      "soundCue": "distinct short lattice arcade synth tone, rate-limited"
+    },
+    "weapon.chain-spark": {
+      "id": "weapon.chain-spark",
+      "name": "Chain Spark",
+      "visualIdentity": "forked gold lightning between enemies",
+      "motionAlgorithm": "chain-on-hit",
+      "params": {
+        "initialBolts": 1,
+        "secondaryJumps": 3,
+        "jumpRadiusPx": 105,
+        "targetKind": "combat-enemy"
+      },
+      "cadenceClass": "slow",
+      "projectileSprite": "assets/weapons/projectiles/chain-spark.png",
+      "icon": "assets/weapons/icons/chain-spark.png",
+      "soundAsset": "assets/audio/weapons/chain-spark.wav",
+      "allowedState": "resolved-answer-combat-only",
+      "validDamageLayers": [
+        "combat_enemy",
+        "scrap_obstacle"
+      ],
+      "excludedLayers": [
+        "unresolved_answer",
+        "answer_label",
+        "learning_hint"
+      ],
+      "timeToLive": "must be bounded",
+      "damageTuning": "approximately equal useful damage-per-combat-burst; tune wide/multishot output, no raw upgrade power creep",
+      "soundCue": "distinct short chain arcade synth tone, rate-limited"
+    },
+    "weapon.firefly-swarm": {
+      "id": "weapon.firefly-swarm",
+      "name": "Firefly Swarm",
+      "visualIdentity": "multiple round luminous green fireflies",
+      "motionAlgorithm": "micro-seekers",
+      "params": {
+        "firefliesPerVolley": 5,
+        "targetKind": "combat-enemy",
+        "ttlMs": 1300
+      },
+      "cadenceClass": "moderate",
+      "projectileSprite": "assets/weapons/projectiles/firefly-swarm.png",
+      "icon": "assets/weapons/icons/firefly-swarm.png",
+      "soundAsset": "assets/audio/weapons/firefly-swarm.wav",
+      "allowedState": "resolved-answer-combat-only",
+      "validDamageLayers": [
+        "combat_enemy",
+        "scrap_obstacle"
+      ],
+      "excludedLayers": [
+        "unresolved_answer",
+        "answer_label",
+        "learning_hint"
+      ],
+      "timeToLive": "must be bounded",
+      "damageTuning": "approximately equal useful damage-per-combat-burst; tune wide/multishot output, no raw upgrade power creep",
+      "soundCue": "distinct short swarm arcade synth tone, rate-limited"
+    },
+    "weapon.burst-cannon": {
+      "id": "weapon.burst-cannon",
+      "name": "Burst Cannon",
+      "visualIdentity": "three chunky orange percussive shells",
+      "motionAlgorithm": "three-pulse-salvo",
+      "params": {
+        "pulses": 3,
+        "pulseSeparationMs": 95,
+        "restAfterMs": 630
+      },
+      "cadenceClass": "salvo",
+      "projectileSprite": "assets/weapons/projectiles/burst-cannon.png",
+      "icon": "assets/weapons/icons/burst-cannon.png",
+      "soundAsset": "assets/audio/weapons/burst-cannon.wav",
+      "allowedState": "resolved-answer-combat-only",
+      "validDamageLayers": [
+        "combat_enemy",
+        "scrap_obstacle"
+      ],
+      "excludedLayers": [
+        "unresolved_answer",
+        "answer_label",
+        "learning_hint"
+      ],
+      "timeToLive": "must be bounded",
+      "damageTuning": "approximately equal useful damage-per-combat-burst; tune wide/multishot output, no raw upgrade power creep",
+      "soundCue": "distinct short burst arcade synth tone, rate-limited"
+    },
+    "weapon.saw-discs": {
+      "id": "weapon.saw-discs",
+      "name": "Saw Discs",
+      "visualIdentity": "large mint circular spinning gears",
+      "motionAlgorithm": "wide-spinning-disc",
+      "params": {
+        "discsPerVolley": 2,
+        "visualRotationDegPerSec": 450,
+        "maxActive": 5
+      },
+      "cadenceClass": "slow",
+      "projectileSprite": "assets/weapons/projectiles/saw-discs.png",
+      "icon": "assets/weapons/icons/saw-discs.png",
+      "soundAsset": "assets/audio/weapons/saw-discs.wav",
+      "allowedState": "resolved-answer-combat-only",
+      "validDamageLayers": [
+        "combat_enemy",
+        "scrap_obstacle"
+      ],
+      "excludedLayers": [
+        "unresolved_answer",
+        "answer_label",
+        "learning_hint"
+      ],
+      "timeToLive": "must be bounded",
+      "damageTuning": "approximately equal useful damage-per-combat-burst; tune wide/multishot output, no raw upgrade power creep",
+      "soundCue": "distinct short saw arcade synth tone, rate-limited"
+    },
+    "weapon.wave-repeater": {
+      "id": "weapon.wave-repeater",
+      "name": "Wave Repeater",
+      "visualIdentity": "wide cyan expanding crescent wave",
+      "motionAlgorithm": "expanding-wavefront",
+      "params": {
+        "wavesPerVolley": 1,
+        "widthStartPx": 32,
+        "widthEndPx": 136,
+        "collisionIsCombatOnly": true
+      },
+      "cadenceClass": "moderate",
+      "projectileSprite": "assets/weapons/projectiles/wave-repeater.png",
+      "icon": "assets/weapons/icons/wave-repeater.png",
+      "soundAsset": "assets/audio/weapons/wave-repeater.wav",
+      "allowedState": "resolved-answer-combat-only",
+      "validDamageLayers": [
+        "combat_enemy",
+        "scrap_obstacle"
+      ],
+      "excludedLayers": [
+        "unresolved_answer",
+        "answer_label",
+        "learning_hint"
+      ],
+      "timeToLive": "must be bounded",
+      "damageTuning": "approximately equal useful damage-per-combat-burst; tune wide/multishot output, no raw upgrade power creep",
+      "soundCue": "distinct short wave arcade synth tone, rate-limited"
+    },
+    "weapon.comet-lance": {
+      "id": "weapon.comet-lance",
+      "name": "Comet Lance",
+      "visualIdentity": "charge halo and oversized bright golden lance",
+      "motionAlgorithm": "auto-charge-and-release",
+      "params": {
+        "chargeMs": 650,
+        "lancesPerRelease": 1,
+        "beamWidthPx": 18
+      },
+      "cadenceClass": "slow",
+      "projectileSprite": "assets/weapons/projectiles/comet-lance.png",
+      "icon": "assets/weapons/icons/comet-lance.png",
+      "soundAsset": "assets/audio/weapons/comet-lance.wav",
+      "allowedState": "resolved-answer-combat-only",
+      "validDamageLayers": [
+        "combat_enemy",
+        "scrap_obstacle"
+      ],
+      "excludedLayers": [
+        "unresolved_answer",
+        "answer_label",
+        "learning_hint"
+      ],
+      "timeToLive": "must be bounded",
+      "damageTuning": "approximately equal useful damage-per-combat-burst; tune wide/multishot output, no raw upgrade power creep",
+      "soundCue": "distinct short charge arcade synth tone, rate-limited"
+    }
+  },
+  "pulses": {
+    "pulse.nova-burst": {
+      "id": "pulse.nova-burst",
+      "name": "Nova Burst",
+      "logic": "single expanding combat-only damage ring",
+      "animation": "gold circular blast",
+      "combatOnly": true,
+      "frames": [
+        "assets/pulses/frames/nova-burst-00.png",
+        "assets/pulses/frames/nova-burst-01.png",
+        "assets/pulses/frames/nova-burst-02.png",
+        "assets/pulses/frames/nova-burst-03.png",
+        "assets/pulses/frames/nova-burst-04.png",
+        "assets/pulses/frames/nova-burst-05.png"
+      ],
+      "soundAsset": "assets/audio/pulses/nova-burst.wav",
+      "triggerPolicy": "existing power meter and activation controls; queue activation during unresolved question",
+      "timeBudget": "finish effect inside existing short resolved-answer combat burst",
+      "soundCue": "unique non-strobing radial power impact",
+      "noAnswerInteraction": true
+    },
+    "pulse.shock-ring": {
+      "id": "pulse.shock-ring",
+      "name": "Shock Ring",
+      "logic": "two expanding rings with short gap",
+      "animation": "double cyan rings",
+      "combatOnly": true,
+      "frames": [
+        "assets/pulses/frames/shock-ring-00.png",
+        "assets/pulses/frames/shock-ring-01.png",
+        "assets/pulses/frames/shock-ring-02.png",
+        "assets/pulses/frames/shock-ring-03.png",
+        "assets/pulses/frames/shock-ring-04.png",
+        "assets/pulses/frames/shock-ring-05.png"
+      ],
+      "soundAsset": "assets/audio/pulses/shock-ring.wav",
+      "triggerPolicy": "existing power meter and activation controls; queue activation during unresolved question",
+      "timeBudget": "finish effect inside existing short resolved-answer combat burst",
+      "soundCue": "unique non-strobing ring power impact",
+      "noAnswerInteraction": true
+    },
+    "pulse.frost-time": {
+      "id": "pulse.frost-time",
+      "name": "Frost Time",
+      "logic": "shortly freeze only combat enemy entities then shatter",
+      "animation": "ice crystals and pale circle",
+      "combatOnly": true,
+      "frames": [
+        "assets/pulses/frames/frost-time-00.png",
+        "assets/pulses/frames/frost-time-01.png",
+        "assets/pulses/frames/frost-time-02.png",
+        "assets/pulses/frames/frost-time-03.png",
+        "assets/pulses/frames/frost-time-04.png",
+        "assets/pulses/frames/frost-time-05.png"
+      ],
+      "soundAsset": "assets/audio/pulses/frost-time.wav",
+      "triggerPolicy": "existing power meter and activation controls; queue activation during unresolved question",
+      "timeBudget": "finish effect inside existing short resolved-answer combat burst",
+      "soundCue": "unique non-strobing freeze power impact",
+      "noAnswerInteraction": true
+    },
+    "pulse.chain-thunder": {
+      "id": "pulse.chain-thunder",
+      "name": "Chain Thunder",
+      "logic": "connect up to configured visible combat enemies with lightning arcs",
+      "animation": "gold-white bolt fork network",
+      "combatOnly": true,
+      "frames": [
+        "assets/pulses/frames/chain-thunder-00.png",
+        "assets/pulses/frames/chain-thunder-01.png",
+        "assets/pulses/frames/chain-thunder-02.png",
+        "assets/pulses/frames/chain-thunder-03.png",
+        "assets/pulses/frames/chain-thunder-04.png",
+        "assets/pulses/frames/chain-thunder-05.png"
+      ],
+      "soundAsset": "assets/audio/pulses/chain-thunder.wav",
+      "triggerPolicy": "existing power meter and activation controls; queue activation during unresolved question",
+      "timeBudget": "finish effect inside existing short resolved-answer combat burst",
+      "soundCue": "unique non-strobing chain power impact",
+      "noAnswerInteraction": true
+    },
+    "pulse.comet-rain": {
+      "id": "pulse.comet-rain",
+      "name": "Comet Rain",
+      "logic": "preannounced comet cascade over combat enemy lanes",
+      "animation": "orange descending meteors",
+      "combatOnly": true,
+      "frames": [
+        "assets/pulses/frames/comet-rain-00.png",
+        "assets/pulses/frames/comet-rain-01.png",
+        "assets/pulses/frames/comet-rain-02.png",
+        "assets/pulses/frames/comet-rain-03.png",
+        "assets/pulses/frames/comet-rain-04.png",
+        "assets/pulses/frames/comet-rain-05.png"
+      ],
+      "soundAsset": "assets/audio/pulses/comet-rain.wav",
+      "triggerPolicy": "existing power meter and activation controls; queue activation during unresolved question",
+      "timeBudget": "finish effect inside existing short resolved-answer combat burst",
+      "soundCue": "unique non-strobing comets power impact",
+      "noAnswerInteraction": true
+    },
+    "pulse.gravity-well": {
+      "id": "pulse.gravity-well",
+      "name": "Gravity Well",
+      "logic": "pull scrap/enemies inward briefly; never ship or learning choices",
+      "animation": "violet rotating pixels",
+      "combatOnly": true,
+      "frames": [
+        "assets/pulses/frames/gravity-well-00.png",
+        "assets/pulses/frames/gravity-well-01.png",
+        "assets/pulses/frames/gravity-well-02.png",
+        "assets/pulses/frames/gravity-well-03.png",
+        "assets/pulses/frames/gravity-well-04.png",
+        "assets/pulses/frames/gravity-well-05.png"
+      ],
+      "soundAsset": "assets/audio/pulses/gravity-well.wav",
+      "triggerPolicy": "existing power meter and activation controls; queue activation during unresolved question",
+      "timeBudget": "finish effect inside existing short resolved-answer combat burst",
+      "soundCue": "unique non-strobing vortex power impact",
+      "noAnswerInteraction": true
+    },
+    "pulse.prism-blossom": {
+      "id": "pulse.prism-blossom",
+      "name": "Prism Blossom",
+      "logic": "fire outward rainbow rays that hit combat enemies only",
+      "animation": "angular color bloom",
+      "combatOnly": true,
+      "frames": [
+        "assets/pulses/frames/prism-blossom-00.png",
+        "assets/pulses/frames/prism-blossom-01.png",
+        "assets/pulses/frames/prism-blossom-02.png",
+        "assets/pulses/frames/prism-blossom-03.png",
+        "assets/pulses/frames/prism-blossom-04.png",
+        "assets/pulses/frames/prism-blossom-05.png"
+      ],
+      "soundAsset": "assets/audio/pulses/prism-blossom.wav",
+      "triggerPolicy": "existing power meter and activation controls; queue activation during unresolved question",
+      "timeBudget": "finish effect inside existing short resolved-answer combat burst",
+      "soundCue": "unique non-strobing prism power impact",
+      "noAnswerInteraction": true
+    },
+    "pulse.twin-guardian": {
+      "id": "pulse.twin-guardian",
+      "name": "Twin Guardian",
+      "logic": "spawn two temporary ally drones for one combat burst",
+      "animation": "mint small side ships",
+      "combatOnly": true,
+      "frames": [
+        "assets/pulses/frames/twin-guardian-00.png",
+        "assets/pulses/frames/twin-guardian-01.png",
+        "assets/pulses/frames/twin-guardian-02.png",
+        "assets/pulses/frames/twin-guardian-03.png",
+        "assets/pulses/frames/twin-guardian-04.png",
+        "assets/pulses/frames/twin-guardian-05.png"
+      ],
+      "soundAsset": "assets/audio/pulses/twin-guardian.wav",
+      "triggerPolicy": "existing power meter and activation controls; queue activation during unresolved question",
+      "timeBudget": "finish effect inside existing short resolved-answer combat burst",
+      "soundCue": "unique non-strobing drones power impact",
+      "noAnswerInteraction": true
+    },
+    "pulse.solar-wall": {
+      "id": "pulse.solar-wall",
+      "name": "Solar Wall",
+      "logic": "sweep a bright wall upward through combat enemies",
+      "animation": "tall solar beam",
+      "combatOnly": true,
+      "frames": [
+        "assets/pulses/frames/solar-wall-00.png",
+        "assets/pulses/frames/solar-wall-01.png",
+        "assets/pulses/frames/solar-wall-02.png",
+        "assets/pulses/frames/solar-wall-03.png",
+        "assets/pulses/frames/solar-wall-04.png",
+        "assets/pulses/frames/solar-wall-05.png"
+      ],
+      "soundAsset": "assets/audio/pulses/solar-wall.wav",
+      "triggerPolicy": "existing power meter and activation controls; queue activation during unresolved question",
+      "timeBudget": "finish effect inside existing short resolved-answer combat burst",
+      "soundCue": "unique non-strobing wall power impact",
+      "noAnswerInteraction": true
+    },
+    "pulse.chrono-echo": {
+      "id": "pulse.chrono-echo",
+      "name": "Chrono Echo",
+      "logic": "repeat previous damage-wave animation once at reduced intensity",
+      "animation": "blue fading double pulse",
+      "combatOnly": true,
+      "frames": [
+        "assets/pulses/frames/chrono-echo-00.png",
+        "assets/pulses/frames/chrono-echo-01.png",
+        "assets/pulses/frames/chrono-echo-02.png",
+        "assets/pulses/frames/chrono-echo-03.png",
+        "assets/pulses/frames/chrono-echo-04.png",
+        "assets/pulses/frames/chrono-echo-05.png"
+      ],
+      "soundAsset": "assets/audio/pulses/chrono-echo.wav",
+      "triggerPolicy": "existing power meter and activation controls; queue activation during unresolved question",
+      "timeBudget": "finish effect inside existing short resolved-answer combat burst",
+      "soundCue": "unique non-strobing echo power impact",
+      "noAnswerInteraction": true
+    }
+  },
+  "maps": {
+    "map.starfield": {
+      "id": "map.starfield",
+      "name": "Starfield",
+      "artDirection": "sliding star lanes",
+      "combatFormation": "straight-line",
+      "combatOnlyHazard": "none",
+      "backgroundLayers": [
+        "assets/maps/starfield/far.png",
+        "assets/maps/starfield/mid.png",
+        "assets/maps/starfield/near.png"
+      ],
+      "parallaxFactor": {
+        "far": 0.18,
+        "mid": 0.46,
+        "near": 0.9
+      },
+      "safeReadPhase": "no damaging environmental hazard, no ship pull, no answer lane transformations, preserve label contrast",
+      "combatPhase": "hazards/destructibles are spawned only after answer resolves and disappear before next prompt",
+      "visualDifferenceNotDifficultySpike": true
+    },
+    "map.ice-ring": {
+      "id": "map.ice-ring",
+      "name": "Ice Ring",
+      "artDirection": "gentle crystal arcs",
+      "combatFormation": "shallow-curves",
+      "combatOnlyHazard": "ice-arc",
+      "backgroundLayers": [
+        "assets/maps/ice-ring/far.png",
+        "assets/maps/ice-ring/mid.png",
+        "assets/maps/ice-ring/near.png"
+      ],
+      "parallaxFactor": {
+        "far": 0.18,
+        "mid": 0.46,
+        "near": 0.9
+      },
+      "safeReadPhase": "no damaging environmental hazard, no ship pull, no answer lane transformations, preserve label contrast",
+      "combatPhase": "hazards/destructibles are spawned only after answer resolves and disappear before next prompt",
+      "visualDifferenceNotDifficultySpike": true
+    },
+    "map.magma-station": {
+      "id": "map.magma-station",
+      "name": "Magma Station",
+      "artDirection": "industrial machinery and embers",
+      "combatFormation": "staggered-gates",
+      "combatOnlyHazard": "hot-gates",
+      "backgroundLayers": [
+        "assets/maps/magma-station/far.png",
+        "assets/maps/magma-station/mid.png",
+        "assets/maps/magma-station/near.png"
+      ],
+      "parallaxFactor": {
+        "far": 0.18,
+        "mid": 0.46,
+        "near": 0.9
+      },
+      "safeReadPhase": "no damaging environmental hazard, no ship pull, no answer lane transformations, preserve label contrast",
+      "combatPhase": "hazards/destructibles are spawned only after answer resolves and disappear before next prompt",
+      "visualDifferenceNotDifficultySpike": true
+    },
+    "map.nebula-garden": {
+      "id": "map.nebula-garden",
+      "name": "Nebula Garden",
+      "artDirection": "iridescent branching nebula",
+      "combatFormation": "flower-rings",
+      "combatOnlyHazard": "spore-pods",
+      "backgroundLayers": [
+        "assets/maps/nebula-garden/far.png",
+        "assets/maps/nebula-garden/mid.png",
+        "assets/maps/nebula-garden/near.png"
+      ],
+      "parallaxFactor": {
+        "far": 0.18,
+        "mid": 0.46,
+        "near": 0.9
+      },
+      "safeReadPhase": "no damaging environmental hazard, no ship pull, no answer lane transformations, preserve label contrast",
+      "combatPhase": "hazards/destructibles are spawned only after answer resolves and disappear before next prompt",
+      "visualDifferenceNotDifficultySpike": true
+    },
+    "map.neon-megacity": {
+      "id": "map.neon-megacity",
+      "name": "Neon Megacity",
+      "artDirection": "circuit grid and neon skyline",
+      "combatFormation": "billboard-zigzags",
+      "combatOnlyHazard": "billboard-walls",
+      "backgroundLayers": [
+        "assets/maps/neon-megacity/far.png",
+        "assets/maps/neon-megacity/mid.png",
+        "assets/maps/neon-megacity/near.png"
+      ],
+      "parallaxFactor": {
+        "far": 0.18,
+        "mid": 0.46,
+        "near": 0.9
+      },
+      "safeReadPhase": "no damaging environmental hazard, no ship pull, no answer lane transformations, preserve label contrast",
+      "combatPhase": "hazards/destructibles are spawned only after answer resolves and disappear before next prompt",
+      "visualDifferenceNotDifficultySpike": true
+    },
+    "map.derelict-fleet": {
+      "id": "map.derelict-fleet",
+      "name": "Derelict Fleet",
+      "artDirection": "dark wreckage and antennas",
+      "combatFormation": "broken-convoys",
+      "combatOnlyHazard": "drift-wrecks",
+      "backgroundLayers": [
+        "assets/maps/derelict-fleet/far.png",
+        "assets/maps/derelict-fleet/mid.png",
+        "assets/maps/derelict-fleet/near.png"
+      ],
+      "parallaxFactor": {
+        "far": 0.18,
+        "mid": 0.46,
+        "near": 0.9
+      },
+      "safeReadPhase": "no damaging environmental hazard, no ship pull, no answer lane transformations, preserve label contrast",
+      "combatPhase": "hazards/destructibles are spawned only after answer resolves and disappear before next prompt",
+      "visualDifferenceNotDifficultySpike": true
+    },
+    "map.asteroid-quarry": {
+      "id": "map.asteroid-quarry",
+      "name": "Asteroid Quarry",
+      "artDirection": "bronze quartz chunks",
+      "combatFormation": "rock-chunks",
+      "combatOnlyHazard": "destructible-rocks",
+      "backgroundLayers": [
+        "assets/maps/asteroid-quarry/far.png",
+        "assets/maps/asteroid-quarry/mid.png",
+        "assets/maps/asteroid-quarry/near.png"
+      ],
+      "parallaxFactor": {
+        "far": 0.18,
+        "mid": 0.46,
+        "near": 0.9
+      },
+      "safeReadPhase": "no damaging environmental hazard, no ship pull, no answer lane transformations, preserve label contrast",
+      "combatPhase": "hazards/destructibles are spawned only after answer resolves and disappear before next prompt",
+      "visualDifferenceNotDifficultySpike": true
+    },
+    "map.coral-moon": {
+      "id": "map.coral-moon",
+      "name": "Coral Moon",
+      "artDirection": "bioluminescent branching corals",
+      "combatFormation": "undulating-curves",
+      "combatOnlyHazard": "outer-coral",
+      "backgroundLayers": [
+        "assets/maps/coral-moon/far.png",
+        "assets/maps/coral-moon/mid.png",
+        "assets/maps/coral-moon/near.png"
+      ],
+      "parallaxFactor": {
+        "far": 0.18,
+        "mid": 0.46,
+        "near": 0.9
+      },
+      "safeReadPhase": "no damaging environmental hazard, no ship pull, no answer lane transformations, preserve label contrast",
+      "combatPhase": "hazards/destructibles are spawned only after answer resolves and disappear before next prompt",
+      "visualDifferenceNotDifficultySpike": true
+    },
+    "map.prism-rift": {
+      "id": "map.prism-rift",
+      "name": "Prism Rift",
+      "artDirection": "reflected colored crystal geometry",
+      "combatFormation": "mirrored-formations",
+      "combatOnlyHazard": "crystal-shards",
+      "backgroundLayers": [
+        "assets/maps/prism-rift/far.png",
+        "assets/maps/prism-rift/mid.png",
+        "assets/maps/prism-rift/near.png"
+      ],
+      "parallaxFactor": {
+        "far": 0.18,
+        "mid": 0.46,
+        "near": 0.9
+      },
+      "safeReadPhase": "no damaging environmental hazard, no ship pull, no answer lane transformations, preserve label contrast",
+      "combatPhase": "hazards/destructibles are spawned only after answer resolves and disappear before next prompt",
+      "visualDifferenceNotDifficultySpike": true
+    },
+    "map.thunder-belt": {
+      "id": "map.thunder-belt",
+      "name": "Thunder Belt",
+      "artDirection": "static zigzag clouds",
+      "combatFormation": "storm-steps",
+      "combatOnlyHazard": "telegraphed-bolts",
+      "backgroundLayers": [
+        "assets/maps/thunder-belt/far.png",
+        "assets/maps/thunder-belt/mid.png",
+        "assets/maps/thunder-belt/near.png"
+      ],
+      "parallaxFactor": {
+        "far": 0.18,
+        "mid": 0.46,
+        "near": 0.9
+      },
+      "safeReadPhase": "no damaging environmental hazard, no ship pull, no answer lane transformations, preserve label contrast",
+      "combatPhase": "hazards/destructibles are spawned only after answer resolves and disappear before next prompt",
+      "visualDifferenceNotDifficultySpike": true
+    },
+    "map.clockwork-orbit": {
+      "id": "map.clockwork-orbit",
+      "name": "Clockwork Orbit",
+      "artDirection": "clockwork circles and cogs",
+      "combatFormation": "orbit-gears",
+      "combatOnlyHazard": "gear-frames",
+      "backgroundLayers": [
+        "assets/maps/clockwork-orbit/far.png",
+        "assets/maps/clockwork-orbit/mid.png",
+        "assets/maps/clockwork-orbit/near.png"
+      ],
+      "parallaxFactor": {
+        "far": 0.18,
+        "mid": 0.46,
+        "near": 0.9
+      },
+      "safeReadPhase": "no damaging environmental hazard, no ship pull, no answer lane transformations, preserve label contrast",
+      "combatPhase": "hazards/destructibles are spawned only after answer resolves and disappear before next prompt",
+      "visualDifferenceNotDifficultySpike": true
+    },
+    "map.event-horizon": {
+      "id": "map.event-horizon",
+      "name": "Event Horizon",
+      "artDirection": "indigo arcs and black-hole rim; no movement forces",
+      "combatFormation": "slow-orbits",
+      "combatOnlyHazard": "gravity-debris",
+      "backgroundLayers": [
+        "assets/maps/event-horizon/far.png",
+        "assets/maps/event-horizon/mid.png",
+        "assets/maps/event-horizon/near.png"
+      ],
+      "parallaxFactor": {
+        "far": 0.18,
+        "mid": 0.46,
+        "near": 0.9
+      },
+      "safeReadPhase": "no damaging environmental hazard, no ship pull, no answer lane transformations, preserve label contrast",
+      "combatPhase": "hazards/destructibles are spawned only after answer resolves and disappear before next prompt",
+      "visualDifferenceNotDifficultySpike": true
+    },
+    "map.rainbow-reactor": {
+      "id": "map.rainbow-reactor",
+      "name": "Rainbow Reactor",
+      "artDirection": "rhythmic neon reactor diamonds",
+      "combatFormation": "checker-cascades",
+      "combatOnlyHazard": "color-bars",
+      "backgroundLayers": [
+        "assets/maps/rainbow-reactor/far.png",
+        "assets/maps/rainbow-reactor/mid.png",
+        "assets/maps/rainbow-reactor/near.png"
+      ],
+      "parallaxFactor": {
+        "far": 0.18,
+        "mid": 0.46,
+        "near": 0.9
+      },
+      "safeReadPhase": "no damaging environmental hazard, no ship pull, no answer lane transformations, preserve label contrast",
+      "combatPhase": "hazards/destructibles are spawned only after answer resolves and disappear before next prompt",
+      "visualDifferenceNotDifficultySpike": true
+    },
+    "map.solar-crown": {
+      "id": "map.solar-crown",
+      "name": "Solar Crown",
+      "artDirection": "gold radial corona and sunbeam edges",
+      "combatFormation": "winged-formations",
+      "combatOnlyHazard": "solar-flares",
+      "backgroundLayers": [
+        "assets/maps/solar-crown/far.png",
+        "assets/maps/solar-crown/mid.png",
+        "assets/maps/solar-crown/near.png"
+      ],
+      "parallaxFactor": {
+        "far": 0.18,
+        "mid": 0.46,
+        "near": 0.9
+      },
+      "safeReadPhase": "no damaging environmental hazard, no ship pull, no answer lane transformations, preserve label contrast",
+      "combatPhase": "hazards/destructibles are spawned only after answer resolves and disappear before next prompt",
+      "visualDifferenceNotDifficultySpike": true
+    }
+  },
+  "trails": {
+    "trail.amber-jet": {
+      "id": "trail.amber-jet",
+      "name": "Amber Jet",
+      "particleShape": "flame",
+      "particleTexture": "assets/trails/particles/amber-jet.png",
+      "nominalParticlesPerSecond": 14,
+      "particleLifetimeMs": {
+        "min": 350,
+        "max": 780
+      },
+      "velocity": "emits downward opposite ship forward heading, with minor bounded lateral jitter",
+      "qualityLow": "halve emission, disable soft additive glow; keep silhouette",
+      "qualityReducedMotion": "one subtle short-lifetime particle and steady colored nozzle light",
+      "collisionLayers": [],
+      "visualOnly": true
+    },
+    "trail.ice-spray": {
+      "id": "trail.ice-spray",
+      "name": "Ice Spray",
+      "particleShape": "snow",
+      "particleTexture": "assets/trails/particles/ice-spray.png",
+      "nominalParticlesPerSecond": 8,
+      "particleLifetimeMs": {
+        "min": 350,
+        "max": 780
+      },
+      "velocity": "emits downward opposite ship forward heading, with minor bounded lateral jitter",
+      "qualityLow": "halve emission, disable soft additive glow; keep silhouette",
+      "qualityReducedMotion": "one subtle short-lifetime particle and steady colored nozzle light",
+      "collisionLayers": [],
+      "visualOnly": true
+    },
+    "trail.plasma-ribbon": {
+      "id": "trail.plasma-ribbon",
+      "name": "Plasma Ribbon",
+      "particleShape": "ribbon",
+      "particleTexture": "assets/trails/particles/plasma-ribbon.png",
+      "nominalParticlesPerSecond": 10,
+      "particleLifetimeMs": {
+        "min": 350,
+        "max": 780
+      },
+      "velocity": "emits downward opposite ship forward heading, with minor bounded lateral jitter",
+      "qualityLow": "halve emission, disable soft additive glow; keep silhouette",
+      "qualityReducedMotion": "one subtle short-lifetime particle and steady colored nozzle light",
+      "collisionLayers": [],
+      "visualOnly": true
+    },
+    "trail.comet-pair": {
+      "id": "trail.comet-pair",
+      "name": "Twin Comets",
+      "particleShape": "double",
+      "particleTexture": "assets/trails/particles/comet-pair.png",
+      "nominalParticlesPerSecond": 12,
+      "particleLifetimeMs": {
+        "min": 350,
+        "max": 780
+      },
+      "velocity": "emits downward opposite ship forward heading, with minor bounded lateral jitter",
+      "qualityLow": "halve emission, disable soft additive glow; keep silhouette",
+      "qualityReducedMotion": "one subtle short-lifetime particle and steady colored nozzle light",
+      "collisionLayers": [],
+      "visualOnly": true
+    },
+    "trail.mint-bubbles": {
+      "id": "trail.mint-bubbles",
+      "name": "Mint Bubbles",
+      "particleShape": "bubble",
+      "particleTexture": "assets/trails/particles/mint-bubbles.png",
+      "nominalParticlesPerSecond": 7,
+      "particleLifetimeMs": {
+        "min": 350,
+        "max": 780
+      },
+      "velocity": "emits downward opposite ship forward heading, with minor bounded lateral jitter",
+      "qualityLow": "halve emission, disable soft additive glow; keep silhouette",
+      "qualityReducedMotion": "one subtle short-lifetime particle and steady colored nozzle light",
+      "collisionLayers": [],
+      "visualOnly": true
+    },
+    "trail.neon-sparks": {
+      "id": "trail.neon-sparks",
+      "name": "Neon Sparks",
+      "particleShape": "spark",
+      "particleTexture": "assets/trails/particles/neon-sparks.png",
+      "nominalParticlesPerSecond": 8,
+      "particleLifetimeMs": {
+        "min": 350,
+        "max": 780
+      },
+      "velocity": "emits downward opposite ship forward heading, with minor bounded lateral jitter",
+      "qualityLow": "halve emission, disable soft additive glow; keep silhouette",
+      "qualityReducedMotion": "one subtle short-lifetime particle and steady colored nozzle light",
+      "collisionLayers": [],
+      "visualOnly": true
+    },
+    "trail.violet-smoke": {
+      "id": "trail.violet-smoke",
+      "name": "Violet Smoke",
+      "particleShape": "smoke",
+      "particleTexture": "assets/trails/particles/violet-smoke.png",
+      "nominalParticlesPerSecond": 6,
+      "particleLifetimeMs": {
+        "min": 350,
+        "max": 780
+      },
+      "velocity": "emits downward opposite ship forward heading, with minor bounded lateral jitter",
+      "qualityLow": "halve emission, disable soft additive glow; keep silhouette",
+      "qualityReducedMotion": "one subtle short-lifetime particle and steady colored nozzle light",
+      "collisionLayers": [],
+      "visualOnly": true
+    },
+    "trail.rainbow-dash": {
+      "id": "trail.rainbow-dash",
+      "name": "Rainbow Dash",
+      "particleShape": "rainbow",
+      "particleTexture": "assets/trails/particles/rainbow-dash.png",
+      "nominalParticlesPerSecond": 9,
+      "particleLifetimeMs": {
+        "min": 350,
+        "max": 780
+      },
+      "velocity": "emits downward opposite ship forward heading, with minor bounded lateral jitter",
+      "qualityLow": "halve emission, disable soft additive glow; keep silhouette",
+      "qualityReducedMotion": "one subtle short-lifetime particle and steady colored nozzle light",
+      "collisionLayers": [],
+      "visualOnly": true
+    },
+    "trail.ember-cinders": {
+      "id": "trail.ember-cinders",
+      "name": "Ember Cinders",
+      "particleShape": "cinders",
+      "particleTexture": "assets/trails/particles/ember-cinders.png",
+      "nominalParticlesPerSecond": 9,
+      "particleLifetimeMs": {
+        "min": 350,
+        "max": 780
+      },
+      "velocity": "emits downward opposite ship forward heading, with minor bounded lateral jitter",
+      "qualityLow": "halve emission, disable soft additive glow; keep silhouette",
+      "qualityReducedMotion": "one subtle short-lifetime particle and steady colored nozzle light",
+      "collisionLayers": [],
+      "visualOnly": true
+    },
+    "trail.heart-pixels": {
+      "id": "trail.heart-pixels",
+      "name": "Pixel Hearts",
+      "particleShape": "heart",
+      "particleTexture": "assets/trails/particles/heart-pixels.png",
+      "nominalParticlesPerSecond": 7,
+      "particleLifetimeMs": {
+        "min": 350,
+        "max": 780
+      },
+      "velocity": "emits downward opposite ship forward heading, with minor bounded lateral jitter",
+      "qualityLow": "halve emission, disable soft additive glow; keep silhouette",
+      "qualityReducedMotion": "one subtle short-lifetime particle and steady colored nozzle light",
+      "collisionLayers": [],
+      "visualOnly": true
+    },
+    "trail.prism-shards": {
+      "id": "trail.prism-shards",
+      "name": "Prism Shards",
+      "particleShape": "crystal",
+      "particleTexture": "assets/trails/particles/prism-shards.png",
+      "nominalParticlesPerSecond": 7,
+      "particleLifetimeMs": {
+        "min": 350,
+        "max": 780
+      },
+      "velocity": "emits downward opposite ship forward heading, with minor bounded lateral jitter",
+      "qualityLow": "halve emission, disable soft additive glow; keep silhouette",
+      "qualityReducedMotion": "one subtle short-lifetime particle and steady colored nozzle light",
+      "collisionLayers": [],
+      "visualOnly": true
+    },
+    "trail.lightning-tail": {
+      "id": "trail.lightning-tail",
+      "name": "Lightning Tail",
+      "particleShape": "lightning",
+      "particleTexture": "assets/trails/particles/lightning-tail.png",
+      "nominalParticlesPerSecond": 7,
+      "particleLifetimeMs": {
+        "min": 350,
+        "max": 780
+      },
+      "velocity": "emits downward opposite ship forward heading, with minor bounded lateral jitter",
+      "qualityLow": "halve emission, disable soft additive glow; keep silhouette",
+      "qualityReducedMotion": "one subtle short-lifetime particle and steady colored nozzle light",
+      "collisionLayers": [],
+      "visualOnly": true
+    },
+    "trail.ghost-doubles": {
+      "id": "trail.ghost-doubles",
+      "name": "Ghost Doubles",
+      "particleShape": "afterimage",
+      "particleTexture": "assets/trails/particles/ghost-doubles.png",
+      "nominalParticlesPerSecond": 5,
+      "particleLifetimeMs": {
+        "min": 350,
+        "max": 780
+      },
+      "velocity": "emits downward opposite ship forward heading, with minor bounded lateral jitter",
+      "qualityLow": "halve emission, disable soft additive glow; keep silhouette",
+      "qualityReducedMotion": "one subtle short-lifetime particle and steady colored nozzle light",
+      "collisionLayers": [],
+      "visualOnly": true
+    },
+    "trail.cosmic-feathers": {
+      "id": "trail.cosmic-feathers",
+      "name": "Cosmic Feathers",
+      "particleShape": "feather",
+      "particleTexture": "assets/trails/particles/cosmic-feathers.png",
+      "nominalParticlesPerSecond": 8,
+      "particleLifetimeMs": {
+        "min": 350,
+        "max": 780
+      },
+      "velocity": "emits downward opposite ship forward heading, with minor bounded lateral jitter",
+      "qualityLow": "halve emission, disable soft additive glow; keep silhouette",
+      "qualityReducedMotion": "one subtle short-lifetime particle and steady colored nozzle light",
+      "collisionLayers": [],
+      "visualOnly": true
+    },
+    "trail.asteroid-dust": {
+      "id": "trail.asteroid-dust",
+      "name": "Asteroid Dust",
+      "particleShape": "rock",
+      "particleTexture": "assets/trails/particles/asteroid-dust.png",
+      "nominalParticlesPerSecond": 6,
+      "particleLifetimeMs": {
+        "min": 350,
+        "max": 780
+      },
+      "velocity": "emits downward opposite ship forward heading, with minor bounded lateral jitter",
+      "qualityLow": "halve emission, disable soft additive glow; keep silhouette",
+      "qualityReducedMotion": "one subtle short-lifetime particle and steady colored nozzle light",
+      "collisionLayers": [],
+      "visualOnly": true
+    },
+    "trail.digital-rain": {
+      "id": "trail.digital-rain",
+      "name": "Digital Rain",
+      "particleShape": "digits",
+      "particleTexture": "assets/trails/particles/digital-rain.png",
+      "nominalParticlesPerSecond": 9,
+      "particleLifetimeMs": {
+        "min": 350,
+        "max": 780
+      },
+      "velocity": "emits downward opposite ship forward heading, with minor bounded lateral jitter",
+      "qualityLow": "halve emission, disable soft additive glow; keep silhouette",
+      "qualityReducedMotion": "one subtle short-lifetime particle and steady colored nozzle light",
+      "collisionLayers": [],
+      "visualOnly": true
+    },
+    "trail.solar-flare": {
+      "id": "trail.solar-flare",
+      "name": "Solar Flare",
+      "particleShape": "sun",
+      "particleTexture": "assets/trails/particles/solar-flare.png",
+      "nominalParticlesPerSecond": 7,
+      "particleLifetimeMs": {
+        "min": 350,
+        "max": 780
+      },
+      "velocity": "emits downward opposite ship forward heading, with minor bounded lateral jitter",
+      "qualityLow": "halve emission, disable soft additive glow; keep silhouette",
+      "qualityReducedMotion": "one subtle short-lifetime particle and steady colored nozzle light",
+      "collisionLayers": [],
+      "visualOnly": true
+    },
+    "trail.clockwork": {
+      "id": "trail.clockwork",
+      "name": "Clockwork",
+      "particleShape": "gear",
+      "particleTexture": "assets/trails/particles/clockwork.png",
+      "nominalParticlesPerSecond": 6,
+      "particleLifetimeMs": {
+        "min": 350,
+        "max": 780
+      },
+      "velocity": "emits downward opposite ship forward heading, with minor bounded lateral jitter",
+      "qualityLow": "halve emission, disable soft additive glow; keep silhouette",
+      "qualityReducedMotion": "one subtle short-lifetime particle and steady colored nozzle light",
+      "collisionLayers": [],
+      "visualOnly": true
+    },
+    "trail.aurora-weave": {
+      "id": "trail.aurora-weave",
+      "name": "Aurora Weave",
+      "particleShape": "aurora",
+      "particleTexture": "assets/trails/particles/aurora-weave.png",
+      "nominalParticlesPerSecond": 9,
+      "particleLifetimeMs": {
+        "min": 350,
+        "max": 780
+      },
+      "velocity": "emits downward opposite ship forward heading, with minor bounded lateral jitter",
+      "qualityLow": "halve emission, disable soft additive glow; keep silhouette",
+      "qualityReducedMotion": "one subtle short-lifetime particle and steady colored nozzle light",
+      "collisionLayers": [],
+      "visualOnly": true
+    },
+    "trail.void-motes": {
+      "id": "trail.void-motes",
+      "name": "Void Motes",
+      "particleShape": "void",
+      "particleTexture": "assets/trails/particles/void-motes.png",
+      "nominalParticlesPerSecond": 7,
+      "particleLifetimeMs": {
+        "min": 350,
+        "max": 780
+      },
+      "velocity": "emits downward opposite ship forward heading, with minor bounded lateral jitter",
+      "qualityLow": "halve emission, disable soft additive glow; keep silhouette",
+      "qualityReducedMotion": "one subtle short-lifetime particle and steady colored nozzle light",
+      "collisionLayers": [],
+      "visualOnly": true
+    }
+  },
+  "recolor": {
+    "shipPixelsUseExactSemanticSourceColors": {
+      "outline": "#18243e",
+      "shade": "#4a6387",
+      "main": "#8aa6c9",
+      "highlight": "#ceddf3",
+      "accent": "#38bdf8",
+      "glass": "#76e8fa",
+      "hot": "#ffbf6c",
+      "shadow": "#273854"
+    },
+    "algorithm": "derive shade/highlight from palette.primary, map accent to palette.accent and glass to palette.glass; keep opaque outline and readable silhouette; cache texture by partId+paletteId",
+    "paletteMix": "primary and accent swatches owned from separate unlocked palettes can be combined for free; starter must be usable without mixing feature",
+    "slots": [
+      "hull",
+      "wing",
+      "palette",
+      "canopy",
+      "nozzle",
+      "trail",
+      "weapon",
+      "pulse",
+      "map"
+    ],
+    "recolorOnly": [
+      "hull",
+      "wing",
+      "canopy",
+      "nozzle"
+    ]
+  },
+  "palettes": {
+    "palette.sky-pilot": {
+      "name": "Sky Pilot",
+      "primary": "#4eb4f9",
+      "accent": "#f7f2ff",
+      "glass": "#9aebff"
+    },
+    "palette.firecracker": {
+      "name": "Firecracker",
+      "primary": "#fc5360",
+      "accent": "#ffd057",
+      "glass": "#ffb0c1"
+    },
+    "palette.mint-ranger": {
+      "name": "Mint Ranger",
+      "primary": "#34d399",
+      "accent": "#fff0a6",
+      "glass": "#b9ffe1"
+    },
+    "palette.royal-violet": {
+      "name": "Royal Violet",
+      "primary": "#9867ee",
+      "accent": "#83f1ff",
+      "glass": "#e7ccff"
+    },
+    "palette.solar-gold": {
+      "name": "Solar Gold",
+      "primary": "#f7bd4a",
+      "accent": "#ff6d75",
+      "glass": "#fff0a1"
+    },
+    "palette.bubblegum": {
+      "name": "Bubblegum",
+      "primary": "#ff7fcf",
+      "accent": "#70e6f5",
+      "glass": "#ffe4fa"
+    },
+    "palette.ocean-depth": {
+      "name": "Ocean Depth",
+      "primary": "#1b87ab",
+      "accent": "#a9fcdd",
+      "glass": "#a0eaff"
+    },
+    "palette.lizard-lime": {
+      "name": "Lizard Lime",
+      "primary": "#b2e458",
+      "accent": "#315d62",
+      "glass": "#f0ffb3"
+    },
+    "palette.cobalt-knight": {
+      "name": "Cobalt Knight",
+      "primary": "#4460de",
+      "accent": "#ffc95b",
+      "glass": "#9caefe"
+    },
+    "palette.copper-bolt": {
+      "name": "Copper Bolt",
+      "primary": "#cf754a",
+      "accent": "#e8f0fc",
+      "glass": "#ffdbb1"
+    },
+    "palette.ruby-guard": {
+      "name": "Ruby Guard",
+      "primary": "#cc2549",
+      "accent": "#60e2ed",
+      "glass": "#f899b0"
+    },
+    "palette.ghost-pearl": {
+      "name": "Ghost Pearl",
+      "primary": "#d9e0e8",
+      "accent": "#84a8cf",
+      "glass": "#f3ffff"
+    },
+    "palette.toxic-pop": {
+      "name": "Toxic Pop",
+      "primary": "#77fa36",
+      "accent": "#e958f4",
+      "glass": "#eaffb1"
+    },
+    "palette.sunset-sorbet": {
+      "name": "Sunset Sorbet",
+      "primary": "#fa8863",
+      "accent": "#a65ef8",
+      "glass": "#ffe3bb"
+    },
+    "palette.arctic-blue": {
+      "name": "Arctic Blue",
+      "primary": "#91eaff",
+      "accent": "#216ed4",
+      "glass": "#f5ffff"
+    },
+    "palette.midnight-gold": {
+      "name": "Midnight Gold",
+      "primary": "#39486f",
+      "accent": "#f5cb63",
+      "glass": "#9eeefa"
+    },
+    "palette.pumpkin-jet": {
+      "name": "Pumpkin Jet",
+      "primary": "#ee8834",
+      "accent": "#f7e5c8",
+      "glass": "#ffca6f"
+    },
+    "palette.neon-peach": {
+      "name": "Neon Peach",
+      "primary": "#ffb696",
+      "accent": "#ff4eaf",
+      "glass": "#fff1e5"
+    },
+    "palette.plasma-purple": {
+      "name": "Plasma Purple",
+      "primary": "#643ad1",
+      "accent": "#ec6eff",
+      "glass": "#b5eafa"
+    },
+    "palette.emerald-armor": {
+      "name": "Emerald Armor",
+      "primary": "#14664c",
+      "accent": "#83e48b",
+      "glass": "#91ffe3"
+    },
+    "palette.laser-lemon": {
+      "name": "Laser Lemon",
+      "primary": "#fff065",
+      "accent": "#3649aa",
+      "glass": "#fdffcf"
+    },
+    "palette.rose-steel": {
+      "name": "Rose Steel",
+      "primary": "#b66b8c",
+      "accent": "#b1d6ff",
+      "glass": "#ffe2eb"
+    },
+    "palette.black-opal": {
+      "name": "Black Opal",
+      "primary": "#2f354d",
+      "accent": "#d9f37d",
+      "glass": "#a7caff"
+    },
+    "palette.galaxy-pride": {
+      "name": "Galaxy Prism",
+      "primary": "#7158e7",
+      "accent": "#ff8cce",
+      "glass": "#cfbaff"
+    }
+  }
+}

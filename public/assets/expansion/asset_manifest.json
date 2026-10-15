@@ -1,0 +1,3665 @@
+{
+  "schemaVersion": 1,
+  "generatedBy": "tools/generate_assets.py",
+  "baseShipSpriteSizePx": [
+    96,
+    96
+  ],
+  "shipLayerDrawOrder": [
+    "trail",
+    "wing",
+    "hull",
+    "canopy",
+    "nozzle",
+    "weaponVfx"
+  ],
+  "shipAnchor": {
+    "x": 0.5,
+    "y": 0.5
+  },
+  "pixelRendering": "nearest-neighbor; no bilinear filtering",
+  "semanticPixelColors": {
+    "outline": "#18243e",
+    "shade": "#4a6387",
+    "main": "#8aa6c9",
+    "highlight": "#ceddf3",
+    "accent": "#38bdf8",
+    "glass": "#76e8fa",
+    "hot": "#ffbf6c",
+    "shadow": "#273854"
+  },
+  "files": [
+    {
+      "id": "hull.scout",
+      "category": "hull",
+      "path": "assets/ships/hulls/scout.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "hull.dart",
+      "category": "hull",
+      "path": "assets/ships/hulls/dart.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "hull.comet",
+      "category": "hull",
+      "path": "assets/ships/hulls/comet.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "hull.bulwark",
+      "category": "hull",
+      "path": "assets/ships/hulls/bulwark.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "hull.stingray",
+      "category": "hull",
+      "path": "assets/ships/hulls/stingray.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "hull.arrowhead",
+      "category": "hull",
+      "path": "assets/ships/hulls/arrowhead.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "hull.cicada",
+      "category": "hull",
+      "path": "assets/ships/hulls/cicada.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "hull.hammerhead",
+      "category": "hull",
+      "path": "assets/ships/hulls/hammerhead.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "hull.falcon",
+      "category": "hull",
+      "path": "assets/ships/hulls/falcon.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "hull.scorpion",
+      "category": "hull",
+      "path": "assets/ships/hulls/scorpion.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "hull.saucer",
+      "category": "hull",
+      "path": "assets/ships/hulls/saucer.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "hull.atlas",
+      "category": "hull",
+      "path": "assets/ships/hulls/atlas.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "hull.mantis",
+      "category": "hull",
+      "path": "assets/ships/hulls/mantis.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "hull.blade",
+      "category": "hull",
+      "path": "assets/ships/hulls/blade.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "hull.beetle",
+      "category": "hull",
+      "path": "assets/ships/hulls/beetle.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "hull.trident",
+      "category": "hull",
+      "path": "assets/ships/hulls/trident.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "hull.phoenix",
+      "category": "hull",
+      "path": "assets/ships/hulls/phoenix.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "hull.monolith",
+      "category": "hull",
+      "path": "assets/ships/hulls/monolith.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "hull.crown",
+      "category": "hull",
+      "path": "assets/ships/hulls/crown.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "hull.voidrunner",
+      "category": "hull",
+      "path": "assets/ships/hulls/voidrunner.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "wing.stub-fins",
+      "category": "wing",
+      "path": "assets/ships/wings/stub-fins.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "wing.swept-delta",
+      "category": "wing",
+      "path": "assets/ships/wings/swept-delta.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "wing.forked",
+      "category": "wing",
+      "path": "assets/ships/wings/forked.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "wing.batwing",
+      "category": "wing",
+      "path": "assets/ships/wings/batwing.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "wing.saber",
+      "category": "wing",
+      "path": "assets/ships/wings/saber.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "wing.butterfly",
+      "category": "wing",
+      "path": "assets/ships/wings/butterfly.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "wing.box",
+      "category": "wing",
+      "path": "assets/ships/wings/box.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "wing.crescent",
+      "category": "wing",
+      "path": "assets/ships/wings/crescent.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "wing.lightning",
+      "category": "wing",
+      "path": "assets/ships/wings/lightning.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "wing.twin-blades",
+      "category": "wing",
+      "path": "assets/ships/wings/twin-blades.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "wing.glider",
+      "category": "wing",
+      "path": "assets/ships/wings/glider.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "wing.sawtooth",
+      "category": "wing",
+      "path": "assets/ships/wings/sawtooth.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "wing.petal",
+      "category": "wing",
+      "path": "assets/ships/wings/petal.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "wing.mantis",
+      "category": "wing",
+      "path": "assets/ships/wings/mantis.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "wing.ring",
+      "category": "wing",
+      "path": "assets/ships/wings/ring.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "wing.dragonfly",
+      "category": "wing",
+      "path": "assets/ships/wings/dragonfly.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "wing.kite",
+      "category": "wing",
+      "path": "assets/ships/wings/kite.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "wing.rocket",
+      "category": "wing",
+      "path": "assets/ships/wings/rocket.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "wing.royal",
+      "category": "wing",
+      "path": "assets/ships/wings/royal.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "wing.specter",
+      "category": "wing",
+      "path": "assets/ships/wings/specter.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "canopy.glass-drop",
+      "category": "canopy",
+      "path": "assets/ships/canopies/glass-drop.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "canopy.twin-canopy",
+      "category": "canopy",
+      "path": "assets/ships/canopies/twin-canopy.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "canopy.diamond",
+      "category": "canopy",
+      "path": "assets/ships/canopies/diamond.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "canopy.hex-dome",
+      "category": "canopy",
+      "path": "assets/ships/canopies/hex-dome.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "canopy.visor",
+      "category": "canopy",
+      "path": "assets/ships/canopies/visor.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "canopy.bubble-pair",
+      "category": "canopy",
+      "path": "assets/ships/canopies/bubble-pair.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "canopy.star-window",
+      "category": "canopy",
+      "path": "assets/ships/canopies/star-window.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "canopy.crystal-core",
+      "category": "canopy",
+      "path": "assets/ships/canopies/crystal-core.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "canopy.split-lens",
+      "category": "canopy",
+      "path": "assets/ships/canopies/split-lens.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "canopy.halo-eye",
+      "category": "canopy",
+      "path": "assets/ships/canopies/halo-eye.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "nozzle.single-jet",
+      "category": "nozzle",
+      "path": "assets/ships/nozzles/single-jet.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "nozzle.twin-jet",
+      "category": "nozzle",
+      "path": "assets/ships/nozzles/twin-jet.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "nozzle.tri-jet",
+      "category": "nozzle",
+      "path": "assets/ships/nozzles/tri-jet.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "nozzle.wide-jet",
+      "category": "nozzle",
+      "path": "assets/ships/nozzles/wide-jet.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "nozzle.side-turbines",
+      "category": "nozzle",
+      "path": "assets/ships/nozzles/side-turbines.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "nozzle.ring-drive",
+      "category": "nozzle",
+      "path": "assets/ships/nozzles/ring-drive.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "nozzle.square-drive",
+      "category": "nozzle",
+      "path": "assets/ships/nozzles/square-drive.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "nozzle.canted-jet",
+      "category": "nozzle",
+      "path": "assets/ships/nozzles/canted-jet.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "nozzle.rotor-drive",
+      "category": "nozzle",
+      "path": "assets/ships/nozzles/rotor-drive.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "nozzle.royal-engine",
+      "category": "nozzle",
+      "path": "assets/ships/nozzles/royal-engine.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "ship-layer",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "paletteSwappable": true
+    },
+    {
+      "id": "palette.sky-pilot",
+      "category": "palette",
+      "path": "assets/palettes/sky-pilot.png",
+      "sizePx": [
+        64,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "swatch"
+    },
+    {
+      "id": "palette.firecracker",
+      "category": "palette",
+      "path": "assets/palettes/firecracker.png",
+      "sizePx": [
+        64,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "swatch"
+    },
+    {
+      "id": "palette.mint-ranger",
+      "category": "palette",
+      "path": "assets/palettes/mint-ranger.png",
+      "sizePx": [
+        64,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "swatch"
+    },
+    {
+      "id": "palette.royal-violet",
+      "category": "palette",
+      "path": "assets/palettes/royal-violet.png",
+      "sizePx": [
+        64,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "swatch"
+    },
+    {
+      "id": "palette.solar-gold",
+      "category": "palette",
+      "path": "assets/palettes/solar-gold.png",
+      "sizePx": [
+        64,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "swatch"
+    },
+    {
+      "id": "palette.bubblegum",
+      "category": "palette",
+      "path": "assets/palettes/bubblegum.png",
+      "sizePx": [
+        64,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "swatch"
+    },
+    {
+      "id": "palette.ocean-depth",
+      "category": "palette",
+      "path": "assets/palettes/ocean-depth.png",
+      "sizePx": [
+        64,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "swatch"
+    },
+    {
+      "id": "palette.lizard-lime",
+      "category": "palette",
+      "path": "assets/palettes/lizard-lime.png",
+      "sizePx": [
+        64,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "swatch"
+    },
+    {
+      "id": "palette.cobalt-knight",
+      "category": "palette",
+      "path": "assets/palettes/cobalt-knight.png",
+      "sizePx": [
+        64,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "swatch"
+    },
+    {
+      "id": "palette.copper-bolt",
+      "category": "palette",
+      "path": "assets/palettes/copper-bolt.png",
+      "sizePx": [
+        64,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "swatch"
+    },
+    {
+      "id": "palette.ruby-guard",
+      "category": "palette",
+      "path": "assets/palettes/ruby-guard.png",
+      "sizePx": [
+        64,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "swatch"
+    },
+    {
+      "id": "palette.ghost-pearl",
+      "category": "palette",
+      "path": "assets/palettes/ghost-pearl.png",
+      "sizePx": [
+        64,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "swatch"
+    },
+    {
+      "id": "palette.toxic-pop",
+      "category": "palette",
+      "path": "assets/palettes/toxic-pop.png",
+      "sizePx": [
+        64,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "swatch"
+    },
+    {
+      "id": "palette.sunset-sorbet",
+      "category": "palette",
+      "path": "assets/palettes/sunset-sorbet.png",
+      "sizePx": [
+        64,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "swatch"
+    },
+    {
+      "id": "palette.arctic-blue",
+      "category": "palette",
+      "path": "assets/palettes/arctic-blue.png",
+      "sizePx": [
+        64,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "swatch"
+    },
+    {
+      "id": "palette.midnight-gold",
+      "category": "palette",
+      "path": "assets/palettes/midnight-gold.png",
+      "sizePx": [
+        64,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "swatch"
+    },
+    {
+      "id": "palette.pumpkin-jet",
+      "category": "palette",
+      "path": "assets/palettes/pumpkin-jet.png",
+      "sizePx": [
+        64,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "swatch"
+    },
+    {
+      "id": "palette.neon-peach",
+      "category": "palette",
+      "path": "assets/palettes/neon-peach.png",
+      "sizePx": [
+        64,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "swatch"
+    },
+    {
+      "id": "palette.plasma-purple",
+      "category": "palette",
+      "path": "assets/palettes/plasma-purple.png",
+      "sizePx": [
+        64,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "swatch"
+    },
+    {
+      "id": "palette.emerald-armor",
+      "category": "palette",
+      "path": "assets/palettes/emerald-armor.png",
+      "sizePx": [
+        64,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "swatch"
+    },
+    {
+      "id": "palette.laser-lemon",
+      "category": "palette",
+      "path": "assets/palettes/laser-lemon.png",
+      "sizePx": [
+        64,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "swatch"
+    },
+    {
+      "id": "palette.rose-steel",
+      "category": "palette",
+      "path": "assets/palettes/rose-steel.png",
+      "sizePx": [
+        64,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "swatch"
+    },
+    {
+      "id": "palette.black-opal",
+      "category": "palette",
+      "path": "assets/palettes/black-opal.png",
+      "sizePx": [
+        64,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "swatch"
+    },
+    {
+      "id": "palette.galaxy-pride",
+      "category": "palette",
+      "path": "assets/palettes/galaxy-pride.png",
+      "sizePx": [
+        64,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "swatch"
+    },
+    {
+      "id": "trail.amber-jet",
+      "category": "trail",
+      "path": "assets/trails/particles/amber-jet.png",
+      "sizePx": [
+        32,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "particle",
+      "emittersNotEncodedInPNG": true
+    },
+    {
+      "id": "trail.ice-spray",
+      "category": "trail",
+      "path": "assets/trails/particles/ice-spray.png",
+      "sizePx": [
+        32,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "particle",
+      "emittersNotEncodedInPNG": true
+    },
+    {
+      "id": "trail.plasma-ribbon",
+      "category": "trail",
+      "path": "assets/trails/particles/plasma-ribbon.png",
+      "sizePx": [
+        32,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "particle",
+      "emittersNotEncodedInPNG": true
+    },
+    {
+      "id": "trail.comet-pair",
+      "category": "trail",
+      "path": "assets/trails/particles/comet-pair.png",
+      "sizePx": [
+        32,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "particle",
+      "emittersNotEncodedInPNG": true
+    },
+    {
+      "id": "trail.mint-bubbles",
+      "category": "trail",
+      "path": "assets/trails/particles/mint-bubbles.png",
+      "sizePx": [
+        32,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "particle",
+      "emittersNotEncodedInPNG": true
+    },
+    {
+      "id": "trail.neon-sparks",
+      "category": "trail",
+      "path": "assets/trails/particles/neon-sparks.png",
+      "sizePx": [
+        32,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "particle",
+      "emittersNotEncodedInPNG": true
+    },
+    {
+      "id": "trail.violet-smoke",
+      "category": "trail",
+      "path": "assets/trails/particles/violet-smoke.png",
+      "sizePx": [
+        32,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "particle",
+      "emittersNotEncodedInPNG": true
+    },
+    {
+      "id": "trail.rainbow-dash",
+      "category": "trail",
+      "path": "assets/trails/particles/rainbow-dash.png",
+      "sizePx": [
+        32,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "particle",
+      "emittersNotEncodedInPNG": true
+    },
+    {
+      "id": "trail.ember-cinders",
+      "category": "trail",
+      "path": "assets/trails/particles/ember-cinders.png",
+      "sizePx": [
+        32,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "particle",
+      "emittersNotEncodedInPNG": true
+    },
+    {
+      "id": "trail.heart-pixels",
+      "category": "trail",
+      "path": "assets/trails/particles/heart-pixels.png",
+      "sizePx": [
+        32,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "particle",
+      "emittersNotEncodedInPNG": true
+    },
+    {
+      "id": "trail.prism-shards",
+      "category": "trail",
+      "path": "assets/trails/particles/prism-shards.png",
+      "sizePx": [
+        32,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "particle",
+      "emittersNotEncodedInPNG": true
+    },
+    {
+      "id": "trail.lightning-tail",
+      "category": "trail",
+      "path": "assets/trails/particles/lightning-tail.png",
+      "sizePx": [
+        32,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "particle",
+      "emittersNotEncodedInPNG": true
+    },
+    {
+      "id": "trail.ghost-doubles",
+      "category": "trail",
+      "path": "assets/trails/particles/ghost-doubles.png",
+      "sizePx": [
+        32,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "particle",
+      "emittersNotEncodedInPNG": true
+    },
+    {
+      "id": "trail.cosmic-feathers",
+      "category": "trail",
+      "path": "assets/trails/particles/cosmic-feathers.png",
+      "sizePx": [
+        32,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "particle",
+      "emittersNotEncodedInPNG": true
+    },
+    {
+      "id": "trail.asteroid-dust",
+      "category": "trail",
+      "path": "assets/trails/particles/asteroid-dust.png",
+      "sizePx": [
+        32,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "particle",
+      "emittersNotEncodedInPNG": true
+    },
+    {
+      "id": "trail.digital-rain",
+      "category": "trail",
+      "path": "assets/trails/particles/digital-rain.png",
+      "sizePx": [
+        32,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "particle",
+      "emittersNotEncodedInPNG": true
+    },
+    {
+      "id": "trail.solar-flare",
+      "category": "trail",
+      "path": "assets/trails/particles/solar-flare.png",
+      "sizePx": [
+        32,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "particle",
+      "emittersNotEncodedInPNG": true
+    },
+    {
+      "id": "trail.clockwork",
+      "category": "trail",
+      "path": "assets/trails/particles/clockwork.png",
+      "sizePx": [
+        32,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "particle",
+      "emittersNotEncodedInPNG": true
+    },
+    {
+      "id": "trail.aurora-weave",
+      "category": "trail",
+      "path": "assets/trails/particles/aurora-weave.png",
+      "sizePx": [
+        32,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "particle",
+      "emittersNotEncodedInPNG": true
+    },
+    {
+      "id": "trail.void-motes",
+      "category": "trail",
+      "path": "assets/trails/particles/void-motes.png",
+      "sizePx": [
+        32,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "particle",
+      "emittersNotEncodedInPNG": true
+    },
+    {
+      "id": "weapon.pulse-blaster",
+      "category": "weapon",
+      "path": "assets/weapons/projectiles/pulse-blaster.png",
+      "sizePx": [
+        32,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "projectile"
+    },
+    {
+      "id": "weapon.pulse-blaster",
+      "category": "weapon",
+      "path": "assets/weapons/icons/pulse-blaster.png",
+      "sizePx": [
+        48,
+        48
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "icon"
+    },
+    {
+      "id": "weapon.twin-needles",
+      "category": "weapon",
+      "path": "assets/weapons/projectiles/twin-needles.png",
+      "sizePx": [
+        32,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "projectile"
+    },
+    {
+      "id": "weapon.twin-needles",
+      "category": "weapon",
+      "path": "assets/weapons/icons/twin-needles.png",
+      "sizePx": [
+        48,
+        48
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "icon"
+    },
+    {
+      "id": "weapon.triple-spear",
+      "category": "weapon",
+      "path": "assets/weapons/projectiles/triple-spear.png",
+      "sizePx": [
+        32,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "projectile"
+    },
+    {
+      "id": "weapon.triple-spear",
+      "category": "weapon",
+      "path": "assets/weapons/icons/triple-spear.png",
+      "sizePx": [
+        48,
+        48
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "icon"
+    },
+    {
+      "id": "weapon.quad-rail",
+      "category": "weapon",
+      "path": "assets/weapons/projectiles/quad-rail.png",
+      "sizePx": [
+        32,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "projectile"
+    },
+    {
+      "id": "weapon.quad-rail",
+      "category": "weapon",
+      "path": "assets/weapons/icons/quad-rail.png",
+      "sizePx": [
+        48,
+        48
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "icon"
+    },
+    {
+      "id": "weapon.fivefold-fan",
+      "category": "weapon",
+      "path": "assets/weapons/projectiles/fivefold-fan.png",
+      "sizePx": [
+        32,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "projectile"
+    },
+    {
+      "id": "weapon.fivefold-fan",
+      "category": "weapon",
+      "path": "assets/weapons/icons/fivefold-fan.png",
+      "sizePx": [
+        48,
+        48
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "icon"
+    },
+    {
+      "id": "weapon.stream-laser",
+      "category": "weapon",
+      "path": "assets/weapons/projectiles/stream-laser.png",
+      "sizePx": [
+        32,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "projectile"
+    },
+    {
+      "id": "weapon.stream-laser",
+      "category": "weapon",
+      "path": "assets/weapons/icons/stream-laser.png",
+      "sizePx": [
+        48,
+        48
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "icon"
+    },
+    {
+      "id": "weapon.hookcaster",
+      "category": "weapon",
+      "path": "assets/weapons/projectiles/hookcaster.png",
+      "sizePx": [
+        32,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "projectile"
+    },
+    {
+      "id": "weapon.hookcaster",
+      "category": "weapon",
+      "path": "assets/weapons/icons/hookcaster.png",
+      "sizePx": [
+        48,
+        48
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "icon"
+    },
+    {
+      "id": "weapon.boomerang-discs",
+      "category": "weapon",
+      "path": "assets/weapons/projectiles/boomerang-discs.png",
+      "sizePx": [
+        32,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "projectile"
+    },
+    {
+      "id": "weapon.boomerang-discs",
+      "category": "weapon",
+      "path": "assets/weapons/icons/boomerang-discs.png",
+      "sizePx": [
+        48,
+        48
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "icon"
+    },
+    {
+      "id": "weapon.zigzag-volt",
+      "category": "weapon",
+      "path": "assets/weapons/projectiles/zigzag-volt.png",
+      "sizePx": [
+        32,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "projectile"
+    },
+    {
+      "id": "weapon.zigzag-volt",
+      "category": "weapon",
+      "path": "assets/weapons/icons/zigzag-volt.png",
+      "sizePx": [
+        48,
+        48
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "icon"
+    },
+    {
+      "id": "weapon.prism-lance",
+      "category": "weapon",
+      "path": "assets/weapons/projectiles/prism-lance.png",
+      "sizePx": [
+        32,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "projectile"
+    },
+    {
+      "id": "weapon.prism-lance",
+      "category": "weapon",
+      "path": "assets/weapons/icons/prism-lance.png",
+      "sizePx": [
+        48,
+        48
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "icon"
+    },
+    {
+      "id": "weapon.meteor-mortar",
+      "category": "weapon",
+      "path": "assets/weapons/projectiles/meteor-mortar.png",
+      "sizePx": [
+        32,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "projectile"
+    },
+    {
+      "id": "weapon.meteor-mortar",
+      "category": "weapon",
+      "path": "assets/weapons/icons/meteor-mortar.png",
+      "sizePx": [
+        48,
+        48
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "icon"
+    },
+    {
+      "id": "weapon.helix-coils",
+      "category": "weapon",
+      "path": "assets/weapons/projectiles/helix-coils.png",
+      "sizePx": [
+        32,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "projectile"
+    },
+    {
+      "id": "weapon.helix-coils",
+      "category": "weapon",
+      "path": "assets/weapons/icons/helix-coils.png",
+      "sizePx": [
+        48,
+        48
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "icon"
+    },
+    {
+      "id": "weapon.sidewinder",
+      "category": "weapon",
+      "path": "assets/weapons/projectiles/sidewinder.png",
+      "sizePx": [
+        32,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "projectile"
+    },
+    {
+      "id": "weapon.sidewinder",
+      "category": "weapon",
+      "path": "assets/weapons/icons/sidewinder.png",
+      "sizePx": [
+        48,
+        48
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "icon"
+    },
+    {
+      "id": "weapon.crossfire",
+      "category": "weapon",
+      "path": "assets/weapons/projectiles/crossfire.png",
+      "sizePx": [
+        32,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "projectile"
+    },
+    {
+      "id": "weapon.crossfire",
+      "category": "weapon",
+      "path": "assets/weapons/icons/crossfire.png",
+      "sizePx": [
+        48,
+        48
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "icon"
+    },
+    {
+      "id": "weapon.seeker-drones",
+      "category": "weapon",
+      "path": "assets/weapons/projectiles/seeker-drones.png",
+      "sizePx": [
+        32,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "projectile"
+    },
+    {
+      "id": "weapon.seeker-drones",
+      "category": "weapon",
+      "path": "assets/weapons/icons/seeker-drones.png",
+      "sizePx": [
+        48,
+        48
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "icon"
+    },
+    {
+      "id": "weapon.orbit-blades",
+      "category": "weapon",
+      "path": "assets/weapons/projectiles/orbit-blades.png",
+      "sizePx": [
+        32,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "projectile"
+    },
+    {
+      "id": "weapon.orbit-blades",
+      "category": "weapon",
+      "path": "assets/weapons/icons/orbit-blades.png",
+      "sizePx": [
+        48,
+        48
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "icon"
+    },
+    {
+      "id": "weapon.ricochet-pins",
+      "category": "weapon",
+      "path": "assets/weapons/projectiles/ricochet-pins.png",
+      "sizePx": [
+        32,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "projectile"
+    },
+    {
+      "id": "weapon.ricochet-pins",
+      "category": "weapon",
+      "path": "assets/weapons/icons/ricochet-pins.png",
+      "sizePx": [
+        48,
+        48
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "icon"
+    },
+    {
+      "id": "weapon.frost-lattice",
+      "category": "weapon",
+      "path": "assets/weapons/projectiles/frost-lattice.png",
+      "sizePx": [
+        32,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "projectile"
+    },
+    {
+      "id": "weapon.frost-lattice",
+      "category": "weapon",
+      "path": "assets/weapons/icons/frost-lattice.png",
+      "sizePx": [
+        48,
+        48
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "icon"
+    },
+    {
+      "id": "weapon.chain-spark",
+      "category": "weapon",
+      "path": "assets/weapons/projectiles/chain-spark.png",
+      "sizePx": [
+        32,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "projectile"
+    },
+    {
+      "id": "weapon.chain-spark",
+      "category": "weapon",
+      "path": "assets/weapons/icons/chain-spark.png",
+      "sizePx": [
+        48,
+        48
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "icon"
+    },
+    {
+      "id": "weapon.firefly-swarm",
+      "category": "weapon",
+      "path": "assets/weapons/projectiles/firefly-swarm.png",
+      "sizePx": [
+        32,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "projectile"
+    },
+    {
+      "id": "weapon.firefly-swarm",
+      "category": "weapon",
+      "path": "assets/weapons/icons/firefly-swarm.png",
+      "sizePx": [
+        48,
+        48
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "icon"
+    },
+    {
+      "id": "weapon.burst-cannon",
+      "category": "weapon",
+      "path": "assets/weapons/projectiles/burst-cannon.png",
+      "sizePx": [
+        32,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "projectile"
+    },
+    {
+      "id": "weapon.burst-cannon",
+      "category": "weapon",
+      "path": "assets/weapons/icons/burst-cannon.png",
+      "sizePx": [
+        48,
+        48
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "icon"
+    },
+    {
+      "id": "weapon.saw-discs",
+      "category": "weapon",
+      "path": "assets/weapons/projectiles/saw-discs.png",
+      "sizePx": [
+        32,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "projectile"
+    },
+    {
+      "id": "weapon.saw-discs",
+      "category": "weapon",
+      "path": "assets/weapons/icons/saw-discs.png",
+      "sizePx": [
+        48,
+        48
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "icon"
+    },
+    {
+      "id": "weapon.wave-repeater",
+      "category": "weapon",
+      "path": "assets/weapons/projectiles/wave-repeater.png",
+      "sizePx": [
+        32,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "projectile"
+    },
+    {
+      "id": "weapon.wave-repeater",
+      "category": "weapon",
+      "path": "assets/weapons/icons/wave-repeater.png",
+      "sizePx": [
+        48,
+        48
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "icon"
+    },
+    {
+      "id": "weapon.comet-lance",
+      "category": "weapon",
+      "path": "assets/weapons/projectiles/comet-lance.png",
+      "sizePx": [
+        32,
+        32
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "projectile"
+    },
+    {
+      "id": "weapon.comet-lance",
+      "category": "weapon",
+      "path": "assets/weapons/icons/comet-lance.png",
+      "sizePx": [
+        48,
+        48
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "icon"
+    },
+    {
+      "id": "pulse.nova-burst",
+      "category": "pulse",
+      "path": "assets/pulses/frames/nova-burst-00.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 0
+    },
+    {
+      "id": "pulse.nova-burst",
+      "category": "pulse",
+      "path": "assets/pulses/frames/nova-burst-01.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 1
+    },
+    {
+      "id": "pulse.nova-burst",
+      "category": "pulse",
+      "path": "assets/pulses/frames/nova-burst-02.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 2
+    },
+    {
+      "id": "pulse.nova-burst",
+      "category": "pulse",
+      "path": "assets/pulses/frames/nova-burst-03.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 3
+    },
+    {
+      "id": "pulse.nova-burst",
+      "category": "pulse",
+      "path": "assets/pulses/frames/nova-burst-04.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 4
+    },
+    {
+      "id": "pulse.nova-burst",
+      "category": "pulse",
+      "path": "assets/pulses/frames/nova-burst-05.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 5
+    },
+    {
+      "id": "pulse.nova-burst",
+      "category": "pulse",
+      "path": "assets/pulses/icons/nova-burst.png",
+      "sizePx": [
+        48,
+        48
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "icon"
+    },
+    {
+      "id": "pulse.shock-ring",
+      "category": "pulse",
+      "path": "assets/pulses/frames/shock-ring-00.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 0
+    },
+    {
+      "id": "pulse.shock-ring",
+      "category": "pulse",
+      "path": "assets/pulses/frames/shock-ring-01.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 1
+    },
+    {
+      "id": "pulse.shock-ring",
+      "category": "pulse",
+      "path": "assets/pulses/frames/shock-ring-02.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 2
+    },
+    {
+      "id": "pulse.shock-ring",
+      "category": "pulse",
+      "path": "assets/pulses/frames/shock-ring-03.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 3
+    },
+    {
+      "id": "pulse.shock-ring",
+      "category": "pulse",
+      "path": "assets/pulses/frames/shock-ring-04.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 4
+    },
+    {
+      "id": "pulse.shock-ring",
+      "category": "pulse",
+      "path": "assets/pulses/frames/shock-ring-05.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 5
+    },
+    {
+      "id": "pulse.shock-ring",
+      "category": "pulse",
+      "path": "assets/pulses/icons/shock-ring.png",
+      "sizePx": [
+        48,
+        48
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "icon"
+    },
+    {
+      "id": "pulse.frost-time",
+      "category": "pulse",
+      "path": "assets/pulses/frames/frost-time-00.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 0
+    },
+    {
+      "id": "pulse.frost-time",
+      "category": "pulse",
+      "path": "assets/pulses/frames/frost-time-01.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 1
+    },
+    {
+      "id": "pulse.frost-time",
+      "category": "pulse",
+      "path": "assets/pulses/frames/frost-time-02.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 2
+    },
+    {
+      "id": "pulse.frost-time",
+      "category": "pulse",
+      "path": "assets/pulses/frames/frost-time-03.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 3
+    },
+    {
+      "id": "pulse.frost-time",
+      "category": "pulse",
+      "path": "assets/pulses/frames/frost-time-04.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 4
+    },
+    {
+      "id": "pulse.frost-time",
+      "category": "pulse",
+      "path": "assets/pulses/frames/frost-time-05.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 5
+    },
+    {
+      "id": "pulse.frost-time",
+      "category": "pulse",
+      "path": "assets/pulses/icons/frost-time.png",
+      "sizePx": [
+        48,
+        48
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "icon"
+    },
+    {
+      "id": "pulse.chain-thunder",
+      "category": "pulse",
+      "path": "assets/pulses/frames/chain-thunder-00.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 0
+    },
+    {
+      "id": "pulse.chain-thunder",
+      "category": "pulse",
+      "path": "assets/pulses/frames/chain-thunder-01.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 1
+    },
+    {
+      "id": "pulse.chain-thunder",
+      "category": "pulse",
+      "path": "assets/pulses/frames/chain-thunder-02.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 2
+    },
+    {
+      "id": "pulse.chain-thunder",
+      "category": "pulse",
+      "path": "assets/pulses/frames/chain-thunder-03.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 3
+    },
+    {
+      "id": "pulse.chain-thunder",
+      "category": "pulse",
+      "path": "assets/pulses/frames/chain-thunder-04.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 4
+    },
+    {
+      "id": "pulse.chain-thunder",
+      "category": "pulse",
+      "path": "assets/pulses/frames/chain-thunder-05.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 5
+    },
+    {
+      "id": "pulse.chain-thunder",
+      "category": "pulse",
+      "path": "assets/pulses/icons/chain-thunder.png",
+      "sizePx": [
+        48,
+        48
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "icon"
+    },
+    {
+      "id": "pulse.comet-rain",
+      "category": "pulse",
+      "path": "assets/pulses/frames/comet-rain-00.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 0
+    },
+    {
+      "id": "pulse.comet-rain",
+      "category": "pulse",
+      "path": "assets/pulses/frames/comet-rain-01.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 1
+    },
+    {
+      "id": "pulse.comet-rain",
+      "category": "pulse",
+      "path": "assets/pulses/frames/comet-rain-02.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 2
+    },
+    {
+      "id": "pulse.comet-rain",
+      "category": "pulse",
+      "path": "assets/pulses/frames/comet-rain-03.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 3
+    },
+    {
+      "id": "pulse.comet-rain",
+      "category": "pulse",
+      "path": "assets/pulses/frames/comet-rain-04.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 4
+    },
+    {
+      "id": "pulse.comet-rain",
+      "category": "pulse",
+      "path": "assets/pulses/frames/comet-rain-05.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 5
+    },
+    {
+      "id": "pulse.comet-rain",
+      "category": "pulse",
+      "path": "assets/pulses/icons/comet-rain.png",
+      "sizePx": [
+        48,
+        48
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "icon"
+    },
+    {
+      "id": "pulse.gravity-well",
+      "category": "pulse",
+      "path": "assets/pulses/frames/gravity-well-00.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 0
+    },
+    {
+      "id": "pulse.gravity-well",
+      "category": "pulse",
+      "path": "assets/pulses/frames/gravity-well-01.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 1
+    },
+    {
+      "id": "pulse.gravity-well",
+      "category": "pulse",
+      "path": "assets/pulses/frames/gravity-well-02.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 2
+    },
+    {
+      "id": "pulse.gravity-well",
+      "category": "pulse",
+      "path": "assets/pulses/frames/gravity-well-03.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 3
+    },
+    {
+      "id": "pulse.gravity-well",
+      "category": "pulse",
+      "path": "assets/pulses/frames/gravity-well-04.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 4
+    },
+    {
+      "id": "pulse.gravity-well",
+      "category": "pulse",
+      "path": "assets/pulses/frames/gravity-well-05.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 5
+    },
+    {
+      "id": "pulse.gravity-well",
+      "category": "pulse",
+      "path": "assets/pulses/icons/gravity-well.png",
+      "sizePx": [
+        48,
+        48
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "icon"
+    },
+    {
+      "id": "pulse.prism-blossom",
+      "category": "pulse",
+      "path": "assets/pulses/frames/prism-blossom-00.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 0
+    },
+    {
+      "id": "pulse.prism-blossom",
+      "category": "pulse",
+      "path": "assets/pulses/frames/prism-blossom-01.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 1
+    },
+    {
+      "id": "pulse.prism-blossom",
+      "category": "pulse",
+      "path": "assets/pulses/frames/prism-blossom-02.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 2
+    },
+    {
+      "id": "pulse.prism-blossom",
+      "category": "pulse",
+      "path": "assets/pulses/frames/prism-blossom-03.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 3
+    },
+    {
+      "id": "pulse.prism-blossom",
+      "category": "pulse",
+      "path": "assets/pulses/frames/prism-blossom-04.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 4
+    },
+    {
+      "id": "pulse.prism-blossom",
+      "category": "pulse",
+      "path": "assets/pulses/frames/prism-blossom-05.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 5
+    },
+    {
+      "id": "pulse.prism-blossom",
+      "category": "pulse",
+      "path": "assets/pulses/icons/prism-blossom.png",
+      "sizePx": [
+        48,
+        48
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "icon"
+    },
+    {
+      "id": "pulse.twin-guardian",
+      "category": "pulse",
+      "path": "assets/pulses/frames/twin-guardian-00.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 0
+    },
+    {
+      "id": "pulse.twin-guardian",
+      "category": "pulse",
+      "path": "assets/pulses/frames/twin-guardian-01.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 1
+    },
+    {
+      "id": "pulse.twin-guardian",
+      "category": "pulse",
+      "path": "assets/pulses/frames/twin-guardian-02.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 2
+    },
+    {
+      "id": "pulse.twin-guardian",
+      "category": "pulse",
+      "path": "assets/pulses/frames/twin-guardian-03.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 3
+    },
+    {
+      "id": "pulse.twin-guardian",
+      "category": "pulse",
+      "path": "assets/pulses/frames/twin-guardian-04.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 4
+    },
+    {
+      "id": "pulse.twin-guardian",
+      "category": "pulse",
+      "path": "assets/pulses/frames/twin-guardian-05.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 5
+    },
+    {
+      "id": "pulse.twin-guardian",
+      "category": "pulse",
+      "path": "assets/pulses/icons/twin-guardian.png",
+      "sizePx": [
+        48,
+        48
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "icon"
+    },
+    {
+      "id": "pulse.solar-wall",
+      "category": "pulse",
+      "path": "assets/pulses/frames/solar-wall-00.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 0
+    },
+    {
+      "id": "pulse.solar-wall",
+      "category": "pulse",
+      "path": "assets/pulses/frames/solar-wall-01.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 1
+    },
+    {
+      "id": "pulse.solar-wall",
+      "category": "pulse",
+      "path": "assets/pulses/frames/solar-wall-02.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 2
+    },
+    {
+      "id": "pulse.solar-wall",
+      "category": "pulse",
+      "path": "assets/pulses/frames/solar-wall-03.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 3
+    },
+    {
+      "id": "pulse.solar-wall",
+      "category": "pulse",
+      "path": "assets/pulses/frames/solar-wall-04.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 4
+    },
+    {
+      "id": "pulse.solar-wall",
+      "category": "pulse",
+      "path": "assets/pulses/frames/solar-wall-05.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 5
+    },
+    {
+      "id": "pulse.solar-wall",
+      "category": "pulse",
+      "path": "assets/pulses/icons/solar-wall.png",
+      "sizePx": [
+        48,
+        48
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "icon"
+    },
+    {
+      "id": "pulse.chrono-echo",
+      "category": "pulse",
+      "path": "assets/pulses/frames/chrono-echo-00.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 0
+    },
+    {
+      "id": "pulse.chrono-echo",
+      "category": "pulse",
+      "path": "assets/pulses/frames/chrono-echo-01.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 1
+    },
+    {
+      "id": "pulse.chrono-echo",
+      "category": "pulse",
+      "path": "assets/pulses/frames/chrono-echo-02.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 2
+    },
+    {
+      "id": "pulse.chrono-echo",
+      "category": "pulse",
+      "path": "assets/pulses/frames/chrono-echo-03.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 3
+    },
+    {
+      "id": "pulse.chrono-echo",
+      "category": "pulse",
+      "path": "assets/pulses/frames/chrono-echo-04.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 4
+    },
+    {
+      "id": "pulse.chrono-echo",
+      "category": "pulse",
+      "path": "assets/pulses/frames/chrono-echo-05.png",
+      "sizePx": [
+        96,
+        96
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "vfx-frame",
+      "frame": 5
+    },
+    {
+      "id": "pulse.chrono-echo",
+      "category": "pulse",
+      "path": "assets/pulses/icons/chrono-echo.png",
+      "sizePx": [
+        48,
+        48
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "icon"
+    },
+    {
+      "id": "map.starfield",
+      "category": "map",
+      "path": "assets/maps/starfield/far.png",
+      "sizePx": [
+        256,
+        256
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "repeat-tile",
+      "layer": "far",
+      "verticalTileable": true
+    },
+    {
+      "id": "map.starfield",
+      "category": "map",
+      "path": "assets/maps/starfield/mid.png",
+      "sizePx": [
+        256,
+        256
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "repeat-tile",
+      "layer": "mid",
+      "verticalTileable": true
+    },
+    {
+      "id": "map.starfield",
+      "category": "map",
+      "path": "assets/maps/starfield/near.png",
+      "sizePx": [
+        256,
+        256
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "repeat-tile",
+      "layer": "near",
+      "verticalTileable": true
+    },
+    {
+      "id": "map.ice-ring",
+      "category": "map",
+      "path": "assets/maps/ice-ring/far.png",
+      "sizePx": [
+        256,
+        256
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "repeat-tile",
+      "layer": "far",
+      "verticalTileable": true
+    },
+    {
+      "id": "map.ice-ring",
+      "category": "map",
+      "path": "assets/maps/ice-ring/mid.png",
+      "sizePx": [
+        256,
+        256
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "repeat-tile",
+      "layer": "mid",
+      "verticalTileable": true
+    },
+    {
+      "id": "map.ice-ring",
+      "category": "map",
+      "path": "assets/maps/ice-ring/near.png",
+      "sizePx": [
+        256,
+        256
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "repeat-tile",
+      "layer": "near",
+      "verticalTileable": true
+    },
+    {
+      "id": "map.magma-station",
+      "category": "map",
+      "path": "assets/maps/magma-station/far.png",
+      "sizePx": [
+        256,
+        256
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "repeat-tile",
+      "layer": "far",
+      "verticalTileable": true
+    },
+    {
+      "id": "map.magma-station",
+      "category": "map",
+      "path": "assets/maps/magma-station/mid.png",
+      "sizePx": [
+        256,
+        256
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "repeat-tile",
+      "layer": "mid",
+      "verticalTileable": true
+    },
+    {
+      "id": "map.magma-station",
+      "category": "map",
+      "path": "assets/maps/magma-station/near.png",
+      "sizePx": [
+        256,
+        256
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "repeat-tile",
+      "layer": "near",
+      "verticalTileable": true
+    },
+    {
+      "id": "map.nebula-garden",
+      "category": "map",
+      "path": "assets/maps/nebula-garden/far.png",
+      "sizePx": [
+        256,
+        256
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "repeat-tile",
+      "layer": "far",
+      "verticalTileable": true
+    },
+    {
+      "id": "map.nebula-garden",
+      "category": "map",
+      "path": "assets/maps/nebula-garden/mid.png",
+      "sizePx": [
+        256,
+        256
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "repeat-tile",
+      "layer": "mid",
+      "verticalTileable": true
+    },
+    {
+      "id": "map.nebula-garden",
+      "category": "map",
+      "path": "assets/maps/nebula-garden/near.png",
+      "sizePx": [
+        256,
+        256
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "repeat-tile",
+      "layer": "near",
+      "verticalTileable": true
+    },
+    {
+      "id": "map.neon-megacity",
+      "category": "map",
+      "path": "assets/maps/neon-megacity/far.png",
+      "sizePx": [
+        256,
+        256
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "repeat-tile",
+      "layer": "far",
+      "verticalTileable": true
+    },
+    {
+      "id": "map.neon-megacity",
+      "category": "map",
+      "path": "assets/maps/neon-megacity/mid.png",
+      "sizePx": [
+        256,
+        256
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "repeat-tile",
+      "layer": "mid",
+      "verticalTileable": true
+    },
+    {
+      "id": "map.neon-megacity",
+      "category": "map",
+      "path": "assets/maps/neon-megacity/near.png",
+      "sizePx": [
+        256,
+        256
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "repeat-tile",
+      "layer": "near",
+      "verticalTileable": true
+    },
+    {
+      "id": "map.derelict-fleet",
+      "category": "map",
+      "path": "assets/maps/derelict-fleet/far.png",
+      "sizePx": [
+        256,
+        256
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "repeat-tile",
+      "layer": "far",
+      "verticalTileable": true
+    },
+    {
+      "id": "map.derelict-fleet",
+      "category": "map",
+      "path": "assets/maps/derelict-fleet/mid.png",
+      "sizePx": [
+        256,
+        256
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "repeat-tile",
+      "layer": "mid",
+      "verticalTileable": true
+    },
+    {
+      "id": "map.derelict-fleet",
+      "category": "map",
+      "path": "assets/maps/derelict-fleet/near.png",
+      "sizePx": [
+        256,
+        256
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "repeat-tile",
+      "layer": "near",
+      "verticalTileable": true
+    },
+    {
+      "id": "map.asteroid-quarry",
+      "category": "map",
+      "path": "assets/maps/asteroid-quarry/far.png",
+      "sizePx": [
+        256,
+        256
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "repeat-tile",
+      "layer": "far",
+      "verticalTileable": true
+    },
+    {
+      "id": "map.asteroid-quarry",
+      "category": "map",
+      "path": "assets/maps/asteroid-quarry/mid.png",
+      "sizePx": [
+        256,
+        256
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "repeat-tile",
+      "layer": "mid",
+      "verticalTileable": true
+    },
+    {
+      "id": "map.asteroid-quarry",
+      "category": "map",
+      "path": "assets/maps/asteroid-quarry/near.png",
+      "sizePx": [
+        256,
+        256
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "repeat-tile",
+      "layer": "near",
+      "verticalTileable": true
+    },
+    {
+      "id": "map.coral-moon",
+      "category": "map",
+      "path": "assets/maps/coral-moon/far.png",
+      "sizePx": [
+        256,
+        256
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "repeat-tile",
+      "layer": "far",
+      "verticalTileable": true
+    },
+    {
+      "id": "map.coral-moon",
+      "category": "map",
+      "path": "assets/maps/coral-moon/mid.png",
+      "sizePx": [
+        256,
+        256
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "repeat-tile",
+      "layer": "mid",
+      "verticalTileable": true
+    },
+    {
+      "id": "map.coral-moon",
+      "category": "map",
+      "path": "assets/maps/coral-moon/near.png",
+      "sizePx": [
+        256,
+        256
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "repeat-tile",
+      "layer": "near",
+      "verticalTileable": true
+    },
+    {
+      "id": "map.prism-rift",
+      "category": "map",
+      "path": "assets/maps/prism-rift/far.png",
+      "sizePx": [
+        256,
+        256
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "repeat-tile",
+      "layer": "far",
+      "verticalTileable": true
+    },
+    {
+      "id": "map.prism-rift",
+      "category": "map",
+      "path": "assets/maps/prism-rift/mid.png",
+      "sizePx": [
+        256,
+        256
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "repeat-tile",
+      "layer": "mid",
+      "verticalTileable": true
+    },
+    {
+      "id": "map.prism-rift",
+      "category": "map",
+      "path": "assets/maps/prism-rift/near.png",
+      "sizePx": [
+        256,
+        256
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "repeat-tile",
+      "layer": "near",
+      "verticalTileable": true
+    },
+    {
+      "id": "map.thunder-belt",
+      "category": "map",
+      "path": "assets/maps/thunder-belt/far.png",
+      "sizePx": [
+        256,
+        256
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "repeat-tile",
+      "layer": "far",
+      "verticalTileable": true
+    },
+    {
+      "id": "map.thunder-belt",
+      "category": "map",
+      "path": "assets/maps/thunder-belt/mid.png",
+      "sizePx": [
+        256,
+        256
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "repeat-tile",
+      "layer": "mid",
+      "verticalTileable": true
+    },
+    {
+      "id": "map.thunder-belt",
+      "category": "map",
+      "path": "assets/maps/thunder-belt/near.png",
+      "sizePx": [
+        256,
+        256
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "repeat-tile",
+      "layer": "near",
+      "verticalTileable": true
+    },
+    {
+      "id": "map.clockwork-orbit",
+      "category": "map",
+      "path": "assets/maps/clockwork-orbit/far.png",
+      "sizePx": [
+        256,
+        256
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "repeat-tile",
+      "layer": "far",
+      "verticalTileable": true
+    },
+    {
+      "id": "map.clockwork-orbit",
+      "category": "map",
+      "path": "assets/maps/clockwork-orbit/mid.png",
+      "sizePx": [
+        256,
+        256
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "repeat-tile",
+      "layer": "mid",
+      "verticalTileable": true
+    },
+    {
+      "id": "map.clockwork-orbit",
+      "category": "map",
+      "path": "assets/maps/clockwork-orbit/near.png",
+      "sizePx": [
+        256,
+        256
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "repeat-tile",
+      "layer": "near",
+      "verticalTileable": true
+    },
+    {
+      "id": "map.event-horizon",
+      "category": "map",
+      "path": "assets/maps/event-horizon/far.png",
+      "sizePx": [
+        256,
+        256
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "repeat-tile",
+      "layer": "far",
+      "verticalTileable": true
+    },
+    {
+      "id": "map.event-horizon",
+      "category": "map",
+      "path": "assets/maps/event-horizon/mid.png",
+      "sizePx": [
+        256,
+        256
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "repeat-tile",
+      "layer": "mid",
+      "verticalTileable": true
+    },
+    {
+      "id": "map.event-horizon",
+      "category": "map",
+      "path": "assets/maps/event-horizon/near.png",
+      "sizePx": [
+        256,
+        256
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "repeat-tile",
+      "layer": "near",
+      "verticalTileable": true
+    },
+    {
+      "id": "map.rainbow-reactor",
+      "category": "map",
+      "path": "assets/maps/rainbow-reactor/far.png",
+      "sizePx": [
+        256,
+        256
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "repeat-tile",
+      "layer": "far",
+      "verticalTileable": true
+    },
+    {
+      "id": "map.rainbow-reactor",
+      "category": "map",
+      "path": "assets/maps/rainbow-reactor/mid.png",
+      "sizePx": [
+        256,
+        256
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "repeat-tile",
+      "layer": "mid",
+      "verticalTileable": true
+    },
+    {
+      "id": "map.rainbow-reactor",
+      "category": "map",
+      "path": "assets/maps/rainbow-reactor/near.png",
+      "sizePx": [
+        256,
+        256
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "repeat-tile",
+      "layer": "near",
+      "verticalTileable": true
+    },
+    {
+      "id": "map.solar-crown",
+      "category": "map",
+      "path": "assets/maps/solar-crown/far.png",
+      "sizePx": [
+        256,
+        256
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "repeat-tile",
+      "layer": "far",
+      "verticalTileable": true
+    },
+    {
+      "id": "map.solar-crown",
+      "category": "map",
+      "path": "assets/maps/solar-crown/mid.png",
+      "sizePx": [
+        256,
+        256
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "repeat-tile",
+      "layer": "mid",
+      "verticalTileable": true
+    },
+    {
+      "id": "map.solar-crown",
+      "category": "map",
+      "path": "assets/maps/solar-crown/near.png",
+      "sizePx": [
+        256,
+        256
+      ],
+      "pixelArt": true,
+      "alpha": true,
+      "type": "repeat-tile",
+      "layer": "near",
+      "verticalTileable": true
+    }
+  ]
+}
