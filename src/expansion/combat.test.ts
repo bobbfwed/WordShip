@@ -133,6 +133,21 @@ describe('expanded combat patterns', () => {
     expect(combat.step(.01, targets)).toEqual([9]);
   });
 
+  it('clears a deferred beam hit when combat stops between a beam tick and resolution', () => {
+    const combat = new CombatPatterns(), target = [{ id: 19, x: 360, y: 500, active: true }];
+    for (let i = 0; i < 5; i++) combat.fire('weapon.stream-laser', ship, target, .05, true);
+    combat.stop();
+    expect(combat.step(.05, target)).toEqual([]);
+  });
+
+  it('stops a piercing lance at its catalog hit cap even inside a packed target group', () => {
+    const combat = new CombatPatterns(), targets = Array.from({ length: 9 }, (_, id) => ({ id, x: 360, y: 1029, active: true }));
+    combat.fire('weapon.prism-lance', ship, targets, 0, true);
+    const hits = combat.step(.01, targets);
+    expect(hits).toHaveLength(Number(catalog.weapons['weapon.prism-lance'].params.maxHits));
+    expect(combat.projectiles).toHaveLength(0);
+  });
+
   it('maintains beam ticks by elapsed time instead of render frame count', () => {
     const result = (hz: number) => {
       const combat = new CombatPatterns(); let hits = 0;
@@ -175,5 +190,14 @@ describe('expanded combat patterns', () => {
     const echo = new CombatPatterns(); echo.activatePulse('pulse.shock-ring', 360, 1080);
     echo.activatePulse('pulse.chrono-echo', 360, 1080);
     expect(echo.pulses.find(pulse => pulse.id === 'pulse.chrono-echo')?.echoOf).toBe('pulse.shock-ring');
+  });
+
+  it('fires Chain Thunder links once and caps the connected group at four combat targets', () => {
+    const combat = new CombatPatterns(), targets = Array.from({ length: 12 }, (_, id) => ({ id, x: 365 + id * 3, y: 1080, active: true }));
+    combat.activatePulse('pulse.chain-thunder', 360, 1080);
+    const hits = new Set<number>();
+    for (let i = 0; i < 5; i++) for (const id of combat.step(.05, targets)) hits.add(id);
+    expect(hits.size).toBe(4);
+    expect(combat.pulses[0].links).toHaveLength(4);
   });
 });

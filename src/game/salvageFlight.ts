@@ -30,10 +30,13 @@ export class SalvageFlight {
       if (previousWeapon !== this.weapon) alien.hp = alien.maxHp = difficulty.enemyHealth;
       else if (!alien.hp || alien.hp < 1) alien.hp = alien.maxHp = difficulty.enemyHealth;
     });
+    const salvageSpeed = 105 + Math.max(0, difficulty.enemySpeed - 150);
+    for (const alien of this.aliens) if (alien.active) {
+      alien.y += salvageSpeed * dt;
+      if (alien.y > 1300) this.respawn(alien, difficulty.enemyHealth);
+    }
     const enemies = this.aliens.map((alien, id) => ({ id, x: alien.x, y: alien.y, active: alien.active }));
     this.fired = this.combat.fire(this.weapon, ship, enemies, dt, firing).length > 0;
-    const salvageSpeed = 105 + Math.max(0, difficulty.enemySpeed - 150);
-    for (const alien of this.aliens) if (alien.active) { alien.y += salvageSpeed * dt; if (alien.y > 1300) this.respawn(alien, difficulty.enemyHealth); }
     const hitIndices = this.combat.step(dt, enemies);
     const awards: string[] = [];
     for (const id of hitIndices) {

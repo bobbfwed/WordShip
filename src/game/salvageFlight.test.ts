@@ -29,3 +29,12 @@ it('uses advanced equipped patterns for more salvage targets and health gated by
   expect(flight.shots.length).toBe(5);
   expect(flight.difficulty.enemyCount).toBe(9);
 });
+
+it('respawns an out-of-bounds alien before taking the target snapshot for pending shots', () => {
+  const flight = new SalvageFlight(() => .5), alien = flight.aliens[0], oldId = alien.id;
+  alien.x = 360; alien.y = 1299;
+  const awards = flight.update(.05, { x: 360, y: 1387 }, 'pulse', true);
+  expect(alien.id).not.toBe(oldId);
+  expect(awards).not.toContain(alien.id);
+  expect(awards).not.toContain(oldId);
+});

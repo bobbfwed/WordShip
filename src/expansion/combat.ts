@@ -246,6 +246,7 @@ export class CombatPatterns {
         if (p.weapon === 'weapon.chain-spark') this.chain(e, enemies, hits, p.hitIds, Number(CATALOG[p.weapon].params.secondaryJumps));
         if (p.weapon === 'weapon.prism-lance' && p.hitIds.length >= Number(CATALOG[p.weapon].params.maxHits)) p.ttl = 0;
         if (!['weapon.prism-lance', 'weapon.wave-repeater', 'weapon.saw-discs'].includes(p.weapon)) p.ttl = 0;
+        if (p.ttl <= 0) break;
       }
       if (p.weapon === 'weapon.ricochet-pins' && p.bounces > Number(CATALOG[p.weapon].params.maxBounces)) p.ttl = 0;
       if (p.age >= p.ttl || p.x < bounds.left - 70 || p.x > bounds.right + 70 || p.y < bounds.top - 90 || p.y > bounds.bottom + 90) this.recycle(this.projectiles.splice(i, 1)[0]);
@@ -282,7 +283,8 @@ export class CombatPatterns {
         const wallY = pulse.y - age / pulse.duration * 960;
         for (const e of enemies) if (e.active && !pulse.hitIds.includes(e.id) && Math.abs(e.x - pulse.x) < 300 && Math.abs(e.y - wallY) < 46) { pulse.hitIds.push(e.id); hits.add(e.id); }
       }
-      if (pulse.id === 'pulse.chain-thunder' && age < .1) {
+      if (pulse.id === 'pulse.chain-thunder' && age < .1 && !pulse.shattered) {
+        pulse.shattered = true;
         pulse.links = []; let from = { x: pulse.x, y: pulse.y };
         for (let jump = 0; jump < 4; jump++) {
           const target = enemies.filter(item => item.active && !pulse.hitIds.includes(item.id))
@@ -345,7 +347,7 @@ export class CombatPatterns {
   stop(): void {
     for (const projectile of this.projectiles.splice(0)) this.recycle(projectile);
     for (const entry of this.delayed.splice(0)) this.recycle(entry.projectile);
-    this.beams.length = 0; this.fireClock = 0; this.cometCharge = 0; this.burstIndex = -1; this.burstRest = 0; this.hasFired = false;
+    this.beams.length = 0; this.pendingHits.clear(); this.fireClock = 0; this.cometCharge = 0; this.burstIndex = -1; this.burstRest = 0; this.hasFired = false;
   }
   clear(): void { this.stop(); this.pulses.length = 0; }
   get activeCount(): number { return this.projectiles.length + this.beams.length; }

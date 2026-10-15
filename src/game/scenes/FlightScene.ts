@@ -30,7 +30,8 @@ export class FlightScene extends Phaser.Scene {
   }));
 
   constructor(private readonly surface: HTMLElement, private readonly onPause: () => void, private readonly loadout: Loadout,
-    private readonly salvageMode = false, private readonly onSalvage: (id: string) => void = () => {}, private readonly audio?: WordAudio) {
+    private readonly salvageMode = false, private readonly onSalvage: (id: string) => void = () => {}, private readonly audio?: WordAudio,
+    private readonly reduced = false) {
     super(salvageMode ? 'salvage-run' : 'flight-check');
     this.clock.setPaused('focus', true);
   }
@@ -53,7 +54,7 @@ export class FlightScene extends Phaser.Scene {
 
     this.effects = this.add.graphics();
     this.ship = createShipContainer(this, 360, 1030, this.loadout, 'flight-ship');
-    this.trailEmitter = createTrailEmitter(this, this.ship, this.loadout.trail, { keyPrefix: 'flight' });
+    this.trailEmitter = createTrailEmitter(this, this.ship, this.loadout.trail, { keyPrefix: 'flight', reducedMotion: this.reduced });
     this.projectileSprites = Array.from({ length: 96 }, () => this.add.image(0, 0, 'flight-projectile').setVisible(false).setDepth(2));
 
     this.keys = this.input.keyboard?.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,SPACE', false) as typeof this.keys;
@@ -113,14 +114,14 @@ export class FlightScene extends Phaser.Scene {
       this.ship.setPosition(moved.x, moved.y);
     }
     this.effects.clear();
-    this.scenery.clear(); this.mapLayers.forEach((layer, index) => { layer.tilePositionY = elapsed / 1000 * parallaxRates(true)[index]; });
-    drawScenery(this.scenery, this.loadout.map, elapsed / 1000, true, this.salvageMode);
+    this.scenery.clear(); this.mapLayers.forEach((layer, index) => { layer.tilePositionY = elapsed / 1000 * parallaxRates(this.reduced)[index]; });
+    drawScenery(this.scenery, this.loadout.map, elapsed / 1000, this.reduced, this.salvageMode);
     if (canonicalItemId('map', this.loadout.map) === 'map.starfield') for (const star of this.stars) {
       star.y = (star.y + star.speed * seconds) % defaults.display.logicalHeight;
       this.effects.fillStyle(star.speed > 60 ? 0xa6ccf4 : 0x43597c)
         .fillRect(star.x, star.y, 2, Math.round(star.speed / 12));
     }
-    this.trailEmitter?.update(seconds);
+    this.trailEmitter?.update(seconds, this.reduced);
     if (this.salvageMode) {
       const active = !this.clock.paused && this.focused(), firing = defaults.gameplay.autoFire || this.firing || Boolean(this.keys?.SPACE.isDown);
       for (const id of this.salvage.update(active ? seconds : 0, this.ship, this.loadout.weapon, firing)) this.onSalvage(id);

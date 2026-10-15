@@ -404,7 +404,7 @@ export class WordScene extends Phaser.Scene {
       this.surface.dataset.activeMs = String(Math.round(state.activeMs)); this.surface.dataset.phase = state.phase;
       this.surface.dataset.activeShots = String(this.combat.activeCount);
       this.surface.dataset.powerEffect = state.effect ?? 'none';
-      this.surface.dataset.gate = state.phase === 'burst' && this.loadout.map === 'magma' ? this.cosmeticTime - this.burstAt < 1 ? 'warning' : 'moving' : 'none';
+      this.surface.dataset.gate = state.phase === 'burst' && canonicalItemId('map', this.loadout.map) === 'map.magma-station' ? this.cosmeticTime - this.burstAt < 1 ? 'warning' : 'moving' : 'none';
     }
   }
 }
