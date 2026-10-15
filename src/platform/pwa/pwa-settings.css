@@ -1,0 +1,27 @@
+.pwa-settings {
+  display: grid;
+  gap: 0.9rem;
+  border: 1px solid rgba(129, 184, 255, 0.22);
+  border-radius: 1rem;
+  padding: clamp(1rem, 3vw, 1.35rem);
+  background: linear-gradient(145deg, rgba(16, 38, 75, 0.88), rgba(8, 18, 41, 0.92));
+  color: #e6f2ff;
+}
+
+.pwa-settings h2 { margin: 0.25rem 0 0; color: #fff; }
+.pwa-settings p, .pwa-settings span { line-height: 1.45; }
+.pwa-settings > p { margin: 0; color: #c2d4ef; }
+.pwa-settings strong { color: #fff; }
+.pwa-settings-heading, .pwa-storage, .pwa-install, .pwa-update { display: grid; gap: 0.4rem; }
+.pwa-settings-heading { grid-template-columns: 1fr auto; align-items: center; gap: 1rem; }
+.pwa-connectivity { border-radius: 999px; padding: 0.35rem 0.7rem; font-size: 0.8rem; font-weight: 700; }
+.pwa-connectivity.is-online { color: #9bf0ca; background: rgba(51, 169, 116, 0.18); }
+.pwa-connectivity.is-offline { color: #ffe09a; background: rgba(216, 145, 43, 0.2); }
+.pwa-storage, .pwa-install, .pwa-update { border-top: 1px solid rgba(180, 211, 255, 0.13); padding-top: 0.75rem; }
+.pwa-storage span, .pwa-update span, .pwa-install p { margin: 0; color: #c2d4ef; font-size: 0.91rem; }
+.pwa-settings .button-row { margin-top: 0.4rem; }
+
+@media (max-width: 540px) {
+  .pwa-settings-heading { grid-template-columns: 1fr; align-items: start; }
+  .pwa-connectivity { justify-self: start; }
+}
