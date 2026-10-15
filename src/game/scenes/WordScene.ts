@@ -88,6 +88,7 @@ export class WordScene extends Phaser.Scene {
     this.effects = this.add.graphics();
     this.ship = createShipContainer(this, 360, 1080, this.loadout, 'mission-ship').setDepth(3);
     this.trailEmitter = createTrailEmitter(this, this.ship, this.loadout.trail, { keyPrefix: 'mission', reducedMotion: this.reduced });
+    this.surface.dataset.chronoSource = 'none'; this.surface.dataset.chronoReplay = 'false';
     this.rescuer = this.add.image(360, 920, 'drone').setDepth(4).setVisible(false).setTint(0xffe6a6);
     for (let i = 0; i < 10; i++) this.enemies.push({ image: this.add.image(0, 0, 'drone').setVisible(false).setDepth(2), active: false, velocity: 0, phase: 0, kind: 0, fireAt: 0, hp: 1, maxHp: 1 });
     this.projectileSprites = Array.from({ length: 96 }, () => this.add.image(0, 0, 'combat-projectile').setVisible(false).setDepth(2.5));
@@ -212,13 +213,15 @@ export class WordScene extends Phaser.Scene {
       this.nova = state.nova; this.novaAt = this.cosmeticTime;
       const pulse = canonicalItemId('power', this.loadout.power ?? 'nova') as PulseId;
       this.combat.activatePulse(pulse, this.ship.x, this.ship.y); this.audio.playCombat(pulse);
+      if (pulse === 'pulse.chrono-echo') this.surface.dataset.chronoSource = this.combat.lastChronoSource ?? 'none';
       this.lastPulseEffect = state.effect ?? null;
       this.audio.effect('burst');
     }
     if (state.effect !== this.lastPulseEffect) {
       this.lastPulseEffect = state.effect ?? null;
       if (state.effect?.startsWith('pulse.')) { this.combat.activatePulse(state.effect as PulseId, this.ship.x, this.ship.y,
-        canonicalItemId('power', this.loadout.power ?? 'nova') as PulseId); this.audio.playCombat(state.effect); }
+        canonicalItemId('power', this.loadout.power ?? 'nova') as PulseId); this.audio.playCombat(state.effect);
+        if (state.effect === 'pulse.chrono-echo') this.surface.dataset.chronoSource = this.combat.lastChronoSource ?? 'none'; }
     }
 
     if (input && (state.subject !== 'spelling' || state.phase === 'burst')) {
@@ -277,6 +280,8 @@ export class WordScene extends Phaser.Scene {
     }
     const combatTargets = this.enemies.map((enemy, id) => ({ id, x: enemy.image.x, y: enemy.image.y, active: enemy.active }));
     const destroyed = state.phase === 'burst' && !frozen ? this.combat.step(worldDt, combatTargets) : [];
+    const chrono = this.combat.pulses.find(pulse => pulse.id === 'pulse.chrono-echo');
+    this.surface.dataset.chronoReplay = String(Boolean(chrono?.echoSpawned));
     // Some Pulses steer only combat targets. Copy those positions back to their
     // visuals, while the learning pods and answer state stay completely separate.
     for (const target of combatTargets) {
@@ -291,7 +296,7 @@ export class WordScene extends Phaser.Scene {
       this.explode(enemy.image.x, enemy.image.y, 0xf4ad77, this.reduced ? 5 : 16); this.audio.effect('burst'); }
     const liveShots = this.combat.projectiles;
     this.projectileSprites.forEach((sprite, index) => { const projectile = liveShots[index]; if (!projectile) { sprite.setVisible(false); return; }
-      sprite.setVisible(true).setPosition(projectile.x, projectile.y).setRotation(Math.atan2(projectile.vy, projectile.vx) + Math.PI / 2)
+      sprite.setVisible(true).setAlpha(projectile.echo ? .5 : 1).setPosition(projectile.x, projectile.y).setRotation(Math.atan2(projectile.vy, projectile.vx) + Math.PI / 2)
         .setScale(projectile.weapon === 'weapon.comet-lance' || projectile.weapon === 'weapon.prism-lance' ? .9 : .62);
     });
     if (this.combat.beams.length) for (const beam of this.combat.beams) this.effects.fillStyle(0xf66ee7, this.reduced ? .55 : .83).fillRect(beam.x - 13, 0, 26, beam.y);
@@ -300,11 +305,12 @@ export class WordScene extends Phaser.Scene {
       const key = `combat-pulse-${frame}`;
       const pulseX = pulse.id === 'pulse.twin-guardian' ? pulse.x + (pulse.side ?? 0) * 52 : pulse.x;
       const pulseY = pulse.id === 'pulse.twin-guardian' ? pulse.y - 24 : pulse.y;
-      if (this.textures.exists(key)) sprite.setTexture(key).setPosition(pulseX, pulseY).setVisible(true).setAlpha(this.reduced ? .62 : .88)
+      if (this.textures.exists(key)) sprite.setTexture(key).setPosition(pulseX, pulseY).setVisible(true).setAlpha((this.reduced ? .62 : .88) * (pulse.id === 'pulse.chrono-echo' ? .5 : 1))
         .setScale(.7 + pulse.age / pulse.duration * (this.reduced ? .5 : 1.8));
       const progress = Math.max(0, Math.min(1, (pulse.age - pulse.delay) / pulse.duration));
-      const radius = Math.min(900, 90 + progress * 850), thickness = this.reduced ? 3 : 8;
-      this.effects.lineStyle(thickness, pulse.id === 'pulse.frost-time' ? 0x8ee6ff : pulse.id === 'pulse.gravity-well' ? 0xb191ff : pulse.id === 'pulse.prism-blossom' ? 0xffa9e5 : 0xffd16d, this.reduced ? .4 : .68);
+      const radius = Math.min(900, 90 + progress * 850), thickness = (this.reduced ? 3 : 8) * (pulse.id === 'pulse.chrono-echo' ? .65 : 1);
+      this.effects.lineStyle(thickness, pulse.id === 'pulse.frost-time' ? 0x8ee6ff : pulse.id === 'pulse.gravity-well' ? 0xb191ff : pulse.id === 'pulse.prism-blossom' ? 0xffa9e5 : 0xffd16d, (this.reduced ? .4 : .68) * (pulse.id === 'pulse.chrono-echo' ? .5 : 1));
+      if (pulse.id === 'pulse.chrono-echo' && pulse.echoVolley?.beam && pulse.echoSpawned) this.effects.fillStyle(0xf66ee7, (this.reduced ? .55 : .83) * .5).fillRect(pulse.x - 13, 0, 26, pulse.y - 38);
       if (pulse.id === 'pulse.chain-thunder') for (const link of pulse.links ?? []) this.effects.lineBetween(link.x, link.y, link.toX, link.toY);
       else if (pulse.id === 'pulse.solar-wall') this.effects.strokeRect(pulse.x - 310, pulse.y - progress * 960 - 46, 620, 92);
       else if (pulse.id === 'pulse.prism-blossom') for (let ray = 0; ray < 12; ray++) {
@@ -319,6 +325,7 @@ export class WordScene extends Phaser.Scene {
       else if (pulse.id === 'pulse.twin-guardian') this.effects.strokeCircle(pulseX, pulseY, 25);
       else if (pulse.id === 'pulse.comet-rain') this.effects.strokeRect(pulse.x - 22, pulse.y - 32, 44, 64);
       else if (pulse.id === 'pulse.frost-time') this.effects.strokeCircle(pulse.x, pulse.y, 160 + progress * 120);
+      else if (pulse.id === 'pulse.chrono-echo' && pulse.echoVolley) { /* The copied weapon volley itself is the echo shape. */ }
       else if (pulse.id === 'pulse.chrono-echo' && pulse.echoOf === 'pulse.prism-blossom') {
         const echoRadius = Math.min(800, Math.max(0, progress - .42) * 1500);
         for (let ray = 0; ray < 12; ray++) { const angle = ray * Math.PI / 6; this.effects.lineBetween(pulse.x, pulse.y, pulse.x + Math.cos(angle) * echoRadius, pulse.y + Math.sin(angle) * echoRadius); }

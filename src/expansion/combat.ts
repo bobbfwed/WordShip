@@ -6,11 +6,14 @@ export type WeaponId = `weapon.${string}`;
 export type PulseId = `pulse.${string}`;
 export type Projectile = {
   id: number; weapon: WeaponId; x: number; y: number; originX: number; originY: number; vx: number; vy: number;
-  age: number; ttl: number; phase: number; side: number; bounces: number; hitIds: number[];
+  age: number; ttl: number; phase: number; side: number; bounces: number; hitIds: number[]; echo?: boolean;
 };
 export type Beam = { x: number; y: number; age: number; tick: number };
 export type PulseVisual = { id: PulseId; age: number; duration: number; delay: number; x: number; y: number; hitIds: number[]; tick: number;
-  side?: number; targetId?: number; strikeWait?: number; shattered?: boolean; echoOf?: PulseId; links?: Array<{ x: number; y: number; toX: number; toY: number }> };
+  side?: number; targetId?: number; strikeWait?: number; shattered?: boolean; echoOf?: PulseId; links?: Array<{ x: number; y: number; toX: number; toY: number }>;
+  echoVolley?: { weapon: WeaponId; beam: boolean; shots: Array<{ dx: number; dy: number; vx: number; vy: number; ttl: number; phase: number; side: number }> };
+  echoSpawned?: boolean };
+type EchoVolley = NonNullable<PulseVisual['echoVolley']>;
 
 export const WEAPON_IDS: WeaponId[] = [
   'weapon.pulse-blaster','weapon.twin-needles','weapon.triple-spear','weapon.quad-rail','weapon.fivefold-fan','weapon.stream-laser',
@@ -68,19 +71,25 @@ export class CombatPatterns {
   private burstRest = 0;
   private activeWeapon?: WeaponId;
   private hasFired = false;
-  private lastDamagePulse: PulseId = 'pulse.nova-burst';
+  private lastDamagePulse?: PulseId;
+  private lastVolley?: EchoVolley;
+  private chronoSource?: string;
   private readonly cap = 96;
   get charging(): boolean { return this.cometCharge > 0; }
   get queuedCount(): number { return this.delayed.length; }
+  get lastVolleyWeapon(): WeaponId | undefined { return this.lastVolley?.weapon; }
+  get lastChronoSource(): string | undefined { return this.chronoSource; }
 
   fire(weapon: WeaponId, ship: { x: number; y: number }, enemies: CombatPoint[], dt: number, enabled: boolean): number[] {
     const step = capDt(dt);
+    const remember = (ids: number[]) => { if (ids.length) this.rememberVolley(weapon, ship, ids); return ids; };
     if (this.activeWeapon !== weapon) { this.activeWeapon = weapon; this.fireClock = cadenceInterval(weapon); this.hasFired = false; this.burstIndex = -1; this.burstRest = 0; }
     this.fireClock += step;
     if (!enabled) { this.stop(); return []; }
     if (weapon === 'weapon.stream-laser') {
       let beam = this.beams[0];
       if (!beam) { beam = { x: ship.x, y: ship.y - 38, age: 0, tick: 0 }; this.beams.push(beam); }
+      this.lastVolley = { weapon, beam: true, shots: [] };
       beam.x = ship.x; beam.y = ship.y - 38; beam.age += step; beam.tick += step;
       if (beam.tick >= .24) { beam.tick %= .24; this.lastBeamTick += 1; for (const id of this.lineTargets(beam.x, beam.y, enemies, 26, 1250)) this.pendingHits.add(id); return [this.lastBeamTick]; }
       return [];
@@ -94,7 +103,7 @@ export class CombatPatterns {
       if (this.burstIndex >= 0) {
         this.burstWait -= step;
         if (this.burstWait > 0) return [];
-        const shot = this.spawnVolley(weapon, ship, [0]); this.burstIndex++;
+        const shot = remember(this.spawnVolley(weapon, ship, [0])); this.burstIndex++;
         if (this.burstIndex >= Number(CATALOG[weapon].params.pulses)) { this.burstIndex = -1; this.burstRest = Number(CATALOG[weapon].params.restAfterMs) / 1000; }
         else this.burstWait = Number(CATALOG[weapon].params.pulseSeparationMs) / 1000;
         return shot;
@@ -103,7 +112,7 @@ export class CombatPatterns {
       if (this.burstRest || (!this.hasFired && this.fireClock < .8) || (this.hasFired && this.fireClock < .1)) return [];
       this.fireClock = 0; this.burstIndex = 1; this.burstWait = Number(CATALOG[weapon].params.pulseSeparationMs) / 1000;
       this.hasFired = true;
-      return this.spawnVolley(weapon, ship, [0]);
+      return remember(this.spawnVolley(weapon, ship, [0]));
     }
     const gap = cadenceInterval(weapon);
     if (this.hasFired && this.fireClock < gap) return [];
@@ -116,16 +125,23 @@ export class CombatPatterns {
       const xOffsets = Array.from({ length: columns }, (_, i) => (i - (columns - 1) / 2) * 24);
       const first = this.spawnVolley(weapon, ship, xOffsets.map(() => 0), enemies, xOffsets);
       for (let row = 1; row < rows; row++) for (const x of xOffsets) this.queueProjectile(weapon, ship, 0, x, row * spacing, enemies);
-      return first;
+      return remember(first);
     }
-    if (weapon === 'weapon.zigzag-volt') return this.spawnVolley(weapon, ship, [-.08, .08], enemies);
-    if (weapon === 'weapon.crossfire') return this.spawnVolley(weapon, ship,
+    if (weapon === 'weapon.zigzag-volt') return remember(this.spawnVolley(weapon, ship, [-.08, .08], enemies));
+    if (weapon === 'weapon.crossfire') return remember(this.spawnVolley(weapon, ship,
       Array.from(CATALOG[weapon].params.anglesDeg as number[], degree => degree * Math.PI / 180), enemies,
-      CATALOG[weapon].params.originsX as number[]);
-    if (weapon === 'weapon.sidewinder') return this.spawnVolley(weapon, ship, [-.1, .1], enemies,
-      [-1, 1].map(side => side * Number(CATALOG[weapon].params.sideOffsetPx)));
-    if (['weapon.boomerang-discs','weapon.meteor-mortar','weapon.ricochet-pins','weapon.saw-discs'].includes(weapon)) return this.spawnVolley(weapon, ship, [-.07,.07], enemies);
-    return this.spawnVolley(weapon, ship, angles, enemies);
+      CATALOG[weapon].params.originsX as number[]));
+    if (weapon === 'weapon.sidewinder') return remember(this.spawnVolley(weapon, ship, [-.1, .1], enemies,
+      [-1, 1].map(side => side * Number(CATALOG[weapon].params.sideOffsetPx))));
+    if (['weapon.boomerang-discs','weapon.meteor-mortar','weapon.ricochet-pins','weapon.saw-discs'].includes(weapon)) return remember(this.spawnVolley(weapon, ship, [-.07,.07], enemies));
+    return remember(this.spawnVolley(weapon, ship, angles, enemies));
+  }
+
+  private rememberVolley(weapon: WeaponId, ship: { x: number; y: number }, ids: number[]): void {
+    const selected = new Set(ids), shots = this.projectiles.filter(projectile => selected.has(projectile.id)).slice(0, 12)
+      .map(projectile => ({ dx: projectile.originX - ship.x, dy: projectile.originY - ship.y, vx: projectile.vx, vy: projectile.vy,
+        ttl: projectile.ttl, phase: projectile.phase, side: projectile.side }));
+    if (shots.length) this.lastVolley = { weapon, beam: false, shots };
   }
 
   private angles(weapon: WeaponId): number[] {
@@ -191,7 +207,7 @@ export class CombatPatterns {
       : weapon === 'weapon.wave-repeater' ? .72 : weapon === 'weapon.comet-lance' ? 1.4
       : weapon === 'weapon.seeker-drones' || weapon === 'weapon.firefly-swarm' ? Number(params.ttlMs) / 1000
       : weapon === 'weapon.ricochet-pins' ? Number(params.maxLifetimeMs) / 1000 : 1.8;
-    p.phase = phase; p.side = side; p.bounces = 0; p.hitIds.length = 0;
+    p.phase = phase; p.side = side; p.bounces = 0; p.hitIds.length = 0; p.echo = false;
     return p;
   }
 
@@ -309,10 +325,23 @@ export class CombatPatterns {
           const target = enemies.filter(e => e.active && !pulse.hitIds.includes(e.id)).sort((a,b)=>Math.hypot(a.x-droneX,a.y-pulse.y)-Math.hypot(b.x-droneX,b.y-pulse.y)||a.id-b.id)[0];
           if (target) { pulse.hitIds.push(target.id); hits.add(target.id); } }
       }
-      if (pulse.id === 'pulse.chrono-echo' && age >= .38 && age < pulse.duration) {
+      if (pulse.id === 'pulse.chrono-echo' && pulse.echoVolley && age >= .22 && !pulse.echoSpawned) {
+        pulse.echoSpawned = true;
+        if (pulse.echoVolley.beam) {
+          for (const id of this.lineTargets(pulse.x, pulse.y - 38, enemies, 26, 1250)) { pulse.hitIds.push(id); hits.add(id); }
+        } else for (const shot of pulse.echoVolley.shots) {
+          if (this.projectiles.length + this.delayed.length >= this.cap) break;
+          const projectile = this.acquire(pulse.echoVolley.weapon, pulse.x + shot.dx, pulse.y + shot.dy,
+            shot.vx, shot.vy, shot.phase, shot.side);
+          if (!projectile) break;
+          projectile.ttl = Math.min(2.5, Math.max(.05, shot.ttl)); projectile.echo = true;
+          this.projectiles.push(projectile);
+        }
+      }
+      if (pulse.id === 'pulse.chrono-echo' && pulse.echoOf && age >= .38 && age < pulse.duration) {
         pulse.shattered = true;
         const radius = Math.min(800, (age - .38) / Math.max(.01, pulse.duration - .38) * 900);
-        const echoOf = pulse.echoOf ?? 'pulse.nova-burst';
+        const echoOf = pulse.echoOf;
         for (const e of enemies) {
           if (!e.active || pulse.hitIds.includes(e.id)) continue;
           const dx = e.x - pulse.x, dy = e.y - pulse.y, distance = Math.hypot(dx, dy);
@@ -335,11 +364,16 @@ export class CombatPatterns {
   activatePulse(id: PulseId, x: number, y: number, previous?: PulseId): void {
     const pulse = id;
     const duration = pulse === 'pulse.frost-time' ? .76 : pulse === 'pulse.twin-guardian' ? 2.7 : pulse === 'pulse.gravity-well' ? 1.8 : pulse === 'pulse.comet-rain' ? 1.2 : pulse === 'pulse.chain-thunder' ? .65 : .85;
-    const echoOf = pulse === 'pulse.chrono-echo' ? (previous && previous !== pulse ? previous : this.lastDamagePulse) : undefined;
+    const explicitPrevious = previous && previous !== pulse && PULSE_IDS.includes(previous) ? previous : undefined;
+    const echoOf = pulse === 'pulse.chrono-echo' ? (explicitPrevious ?? this.lastDamagePulse) : undefined;
     if (pulse !== 'pulse.chrono-echo') this.lastDamagePulse = pulse;
+    const echoVolley = pulse === 'pulse.chrono-echo' && !echoOf && this.lastVolley
+      ? { weapon: this.lastVolley.weapon, beam: this.lastVolley.beam, shots: this.lastVolley.shots.map(shot => ({ ...shot })) }
+      : undefined;
+    if (pulse === 'pulse.chrono-echo') this.chronoSource = echoOf ?? echoVolley?.weapon;
     if (pulse === 'pulse.twin-guardian') {
       for (const side of [-1, 1]) this.pulses.push({ id: pulse, age: 0, duration, delay: 0, x, y, hitIds: [], tick: .18, side });
-    } else this.pulses.push({ id: pulse, age: 0, duration, delay: 0, x, y, hitIds: [], tick: 0, echoOf });
+    } else this.pulses.push({ id: pulse, age: 0, duration, delay: 0, x, y, hitIds: [], tick: 0, echoOf, echoVolley, echoSpawned: false });
     if (pulse === 'pulse.shock-ring') this.pulses.push({ id: pulse, age: 0, duration: .85, delay: .2, x, y, hitIds: [], tick: 0 });
     while (this.pulses.length > 4) this.pulses.shift();
   }
@@ -347,7 +381,9 @@ export class CombatPatterns {
   stop(): void {
     for (const projectile of this.projectiles.splice(0)) this.recycle(projectile);
     for (const entry of this.delayed.splice(0)) this.recycle(entry.projectile);
-    this.beams.length = 0; this.pendingHits.clear(); this.fireClock = 0; this.cometCharge = 0; this.burstIndex = -1; this.burstRest = 0; this.hasFired = false;
+    this.beams.length = 0; this.pendingHits.clear();
+    for (let i = this.pulses.length - 1; i >= 0; i--) if (this.pulses[i].id === 'pulse.chrono-echo') this.pulses.splice(i, 1);
+    this.fireClock = 0; this.cometCharge = 0; this.burstIndex = -1; this.burstRest = 0; this.hasFired = false;
   }
   clear(): void { this.stop(); this.pulses.length = 0; }
   get activeCount(): number { return this.projectiles.length + this.beams.length; }

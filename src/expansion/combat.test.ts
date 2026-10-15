@@ -192,6 +192,56 @@ describe('expanded combat patterns', () => {
     expect(echo.pulses.find(pulse => pulse.id === 'pulse.chrono-echo')?.echoOf).toBe('pulse.shock-ring');
   });
 
+  it('replays the last actual twin volley once after a short delay at echo opacity', () => {
+    const combat = new CombatPatterns();
+    combat.fire('weapon.twin-needles', ship, [], 0, true);
+    combat.activatePulse('pulse.chrono-echo', ship.x, ship.y, 'pulse.chrono-echo');
+    const echo = combat.pulses.find(pulse => pulse.id === 'pulse.chrono-echo')!;
+    expect(combat.lastChronoSource).toBe('weapon.twin-needles');
+    expect(echo.echoVolley?.shots).toHaveLength(2);
+    expect(combat.step(0, [])).toEqual([]);
+    expect(echo.echoSpawned).toBe(false);
+    for (let i = 0; i < 5; i++) combat.step(.05, []);
+    expect(echo.echoSpawned).toBe(true);
+    expect(combat.projectiles.filter(projectile => projectile.echo).map(projectile => projectile.weapon)).toEqual([
+      'weapon.twin-needles','weapon.twin-needles',
+    ]);
+    for (let i = 0; i < 5; i++) combat.step(.05, []);
+    expect(combat.projectiles.filter(projectile => projectile.echo)).toHaveLength(2);
+    combat.clear();
+    expect(combat.projectiles).toHaveLength(0); expect(combat.pulses).toHaveLength(0);
+    expect(combat.lastVolleyWeapon).toBe('weapon.twin-needles');
+  });
+
+  it('echoes a maintained beam as one delayed tick, and gives harmless feedback without prior attacks', () => {
+    const beam = new CombatPatterns(), target = [{ id: 51, x: 360, y: 500, active: true }];
+    beam.fire('weapon.stream-laser', ship, target, .05, true);
+    beam.activatePulse('pulse.chrono-echo', ship.x, ship.y, 'pulse.chrono-echo');
+    const pulse = beam.pulses[0]; expect(beam.lastChronoSource).toBe('weapon.stream-laser');
+    expect(pulse.echoVolley?.beam).toBe(true);
+    const hits = new Set<number>();
+    for (let i = 0; i < 10; i++) for (const id of beam.step(.05, target)) hits.add(id);
+    expect(hits).toEqual(new Set([51])); expect(pulse.echoSpawned).toBe(true);
+    for (let i = 0; i < 10; i++) expect(beam.step(.05, target)).toEqual([]);
+
+    const fresh = new CombatPatterns(), nearby = [{ id: 60, x: 360, y: 1080, active: true }];
+    fresh.activatePulse('pulse.chrono-echo', ship.x, ship.y, 'pulse.chrono-echo');
+    expect(fresh.lastChronoSource).toBeUndefined();
+    const feedbackHits: number[] = [];
+    for (let i = 0; i < 16; i++) feedbackHits.push(...fresh.step(.05, nearby));
+    expect(feedbackHits).toEqual([]);
+  });
+
+  it('keeps a delayed Chrono volley within the shared projectile pool cap', () => {
+    const combat = new CombatPatterns();
+    for (let frame = 0; frame < 400; frame++) combat.fire('weapon.pulse-blaster', ship, [], .05, true);
+    expect(combat.projectiles.length).toBe(96);
+    combat.activatePulse('pulse.chrono-echo', ship.x, ship.y, 'pulse.chrono-echo');
+    for (let frame = 0; frame < 5; frame++) combat.step(.05, []);
+    expect(combat.activeCount).toBeLessThanOrEqual(96);
+    expect(combat.pulses[0].echoSpawned).toBe(true);
+  });
+
   it('fires Chain Thunder links once and caps the connected group at four combat targets', () => {
     const combat = new CombatPatterns(), targets = Array.from({ length: 12 }, (_, id) => ({ id, x: 365 + id * 3, y: 1080, active: true }));
     combat.activatePulse('pulse.chain-thunder', 360, 1080);
