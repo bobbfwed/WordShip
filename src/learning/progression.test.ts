@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cosmeticRewards, earnedRewards, equipment, gameplayRewards, isCosmeticSlot, isPartUnlocked, nextCosmetic, nextGameplayReward, nextReward, normalizeInventory, progressionVersion, requirementForOrdinal, resolveLoadout, rewards, validateLoadout, type LoadoutSlot } from './progression';
+import { canonicalItemId, cosmeticRewards, earnedRewards, equipment, gameplayRewards, isCosmeticSlot, isKnownLoadoutItem, isPartUnlocked, nextCosmetic, nextGameplayReward, nextReward, normalizeInventory, progressionVersion, requirementForOrdinal, resolveLoadout, rewards, validateLoadout, type LoadoutSlot } from './progression';
 import { catalogEntities, cosmeticUnlockIds, gameplayUnlockIds, starterItemIds, unlockCatalog } from '../expansion/catalog';
 import defaults from '../../default-config.json';
 
@@ -70,6 +70,18 @@ describe('permanent ship progression', () => {
     expect(nextGameplayReward(110, firstSevenOwned)).toMatchObject({ stars: 140, requirementAvailable: true });
     const firstSevenCosmetics = cosmeticRewards(30).flatMap(item => item.parts);
     expect(nextCosmetic(30, firstSevenCosmetics)).toMatchObject({ id: cosmeticUnlockIds[7], salvage: 38, requirementAvailable: true });
+  });
+  it('exposes one builder row per canonical item while retaining all legacy aliases', () => {
+    for (const slot of Object.keys(equipment) as LoadoutSlot[]) {
+      const ids = equipment[slot].map(item => canonicalItemId(slot, item.id));
+      expect(new Set(ids).size, slot).toBe(ids.length);
+    }
+    expect(equipment.hull.filter(item => item.id === 'hull.scout')).toHaveLength(1);
+    expect(equipment.hull.some(item => item.id === 'hull.titan')).toBe(true);
+    expect(canonicalItemId('hull', 'scout')).toBe('hull.scout');
+    expect(canonicalItemId('power', 'magnet')).toBe('power.magnet');
+    expect(isKnownLoadoutItem('hull', 'scout')).toBe(true);
+    expect(isKnownLoadoutItem('power', 'magnet')).toBe(true);
   });
   it('keeps later thresholds unavailable and confines first seven ordinal costs to the existing schedules', () => {
     expect(gameplayUnlockIds.slice(0, 7)).toEqual(['weapon.twin-needles', 'map.ice-ring', 'weapon.triple-spear', 'pulse.shock-ring', 'weapon.quad-rail', 'map.magma-station', 'weapon.fivefold-fan']);

@@ -93,16 +93,24 @@ const asEquipment = (item: CatalogEntity): EquipmentItem => {
 const byCategory = (category: CatalogCategory) => catalogEntities.filter(item => item.category === category).map(asEquipment);
 
 const retainedLegacy: Partial<Record<LoadoutSlot, EquipmentItem[]>> = {
-  hull: [{ id: 'hull.titan', name: 'Titan (legacy)', stars: 0, salvage: 0 }, { id: 'hull.scout', name: 'Scout', stars: 0, salvage: 0 }],
+  hull: [{ id: 'hull.titan', name: 'Titan (legacy)', stars: 0, salvage: 0 }],
   decal: [{ id: 'decal.none', name: 'No decal', stars: 0, salvage: 0 }, { id: 'decal.star', name: 'Star cockpit decal', stars: 0, salvage: 0 }],
   power: [{ id: 'power.shield', name: 'Shield bubble (legacy)', stars: 25, salvage: 0 }, { id: 'power.slow', name: 'Slow field (legacy)', stars: 60, salvage: 0 }, { id: 'power.magnet', name: 'Pickup magnet (legacy)', stars: 110, salvage: 0 }],
 };
+function uniqueEquipment(slot: LoadoutSlot, items: EquipmentItem[]): EquipmentItem[] {
+  const seen = new Set<string>();
+  return items.filter(item => {
+    const canonical = canonicalItemId(slot, item.id);
+    if (seen.has(canonical)) return false;
+    seen.add(canonical); return true;
+  });
+}
 export const equipment: Record<LoadoutSlot, EquipmentItem[]> = {
-  hull: [...byCategory('hull'), ...retainedLegacy.hull!],
-  wings: byCategory('wing'), canopy: byCategory('canopy'), nozzle: byCategory('nozzle'),
-  trail: byCategory('trail'), paint: byCategory('palette'), paintAccent: byCategory('palette'),
-  weapon: byCategory('weapon'), decal: retainedLegacy.decal!, map: byCategory('map'),
-  power: [...byCategory('pulse'), ...retainedLegacy.power!],
+  hull: uniqueEquipment('hull', [...byCategory('hull'), ...retainedLegacy.hull!]),
+  wings: uniqueEquipment('wings', byCategory('wing')), canopy: uniqueEquipment('canopy', byCategory('canopy')), nozzle: uniqueEquipment('nozzle', byCategory('nozzle')),
+  trail: uniqueEquipment('trail', byCategory('trail')), paint: uniqueEquipment('paint', byCategory('palette')), paintAccent: uniqueEquipment('paintAccent', byCategory('palette')),
+  weapon: uniqueEquipment('weapon', byCategory('weapon')), decal: uniqueEquipment('decal', retainedLegacy.decal!), map: uniqueEquipment('map', byCategory('map')),
+  power: uniqueEquipment('power', [...byCategory('pulse'), ...retainedLegacy.power!]),
 };
 const alwaysOwnedLegacyItems = new Set(['decal.none']);
 
