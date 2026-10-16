@@ -65,7 +65,8 @@ export class WordScene extends Phaser.Scene {
     private readonly audio: WordAudio, private readonly precision: boolean, private readonly reduced: boolean,
     private readonly onReady: () => void, private readonly onError: () => void, private readonly onLayout: (message: string) => void,
     private readonly loadout: Loadout, private readonly screenShake = false) {
-    super('word-mission'); this.state = mission.snapshot(); this.random = seededRandom(mission.session.seed ^ 0xA521);
+    super('word-mission'); this.state = mission.snapshot(); this.seenCombatDamage = this.state.combatDamageCount;
+    this.random = seededRandom(mission.session.seed ^ 0xA521);
     this.measurement.font = '600 24px "Segoe UI", sans-serif';
   }
 
@@ -92,6 +93,7 @@ export class WordScene extends Phaser.Scene {
     this.ship = createShipContainer(this, 360, 1080, this.loadout, 'mission-ship').setDepth(3);
     this.trailEmitter = createTrailEmitter(this, this.ship, this.loadout.trail, { keyPrefix: 'mission', reducedMotion: this.reduced });
     this.surface.dataset.chronoSource = 'none'; this.surface.dataset.chronoReplay = 'false';
+    this.surface.dataset.screenShakeEnabled = String(this.screenShake && !this.reduced);
     this.rescuer = this.add.image(360, 920, 'drone').setDepth(4).setVisible(false).setTint(0xffe6a6);
     for (let i = 0; i < 10; i++) this.enemies.push({ image: this.add.image(0, 0, 'drone').setVisible(false).setDepth(2), active: false, velocity: 0, phase: 0, kind: 0, fireAt: 0, hp: 1, maxHp: 1 });
     this.projectileSprites = Array.from({ length: 96 }, () => this.add.image(0, 0, 'combat-projectile').setVisible(false).setDepth(2.5));
@@ -420,6 +422,8 @@ export class WordScene extends Phaser.Scene {
       this.effects.lineStyle(this.reduced ? 3 : 5, 0xffaa76, .88 * progress).strokeCircle(this.ship.x, this.ship.y, 70 + (1 - progress) * 16);
       this.effects.lineStyle(2, 0xffe2a8, .72 * progress).strokeCircle(this.ship.x, this.ship.y, 54);
     }
+    this.surface.dataset.damageFeedbackActive = String(this.visualTime < this.damageFlashUntil);
+    this.surface.dataset.cameraShaking = String(this.cameras.main.shakeEffect.isRunning);
     if (state.effect) this.effects.lineStyle(this.reduced ? 2 : 5, state.effect === 'shield' ? 0x9bd8ff : state.effect === 'slow' ? 0xdac0ff : 0xf9cd73, .7).strokeCircle(this.ship.x, this.ship.y, 75);
     this.rescuer.setVisible(state.phase === 'rescue').setPosition(this.ship.x + Math.sin(this.cosmeticTime * 4) * 20, this.ship.y - 125);
     const novaAge = this.cosmeticTime - this.novaAt;
