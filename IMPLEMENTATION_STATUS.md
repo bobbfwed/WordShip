@@ -4,6 +4,20 @@ Date: October 15, 2026 (America/Los_Angeles). Authority: `Wordship_Game_Design.m
 
 ## Next steps
 
+### Next session: phone UI refinements
+
+Requested after the October 15 phone playtest; recorded for the next session, not implemented yet:
+
+- [ ] **Swipe through ship parts.** Replace the Build ship Next/Prev buttons with a swipeable parts carousel on the same screen. Preserve locked/unlocked previews, equipping, accessible navigation and the single-screen layout.
+- [ ] **Show unlocked component counts.** Each component category should show how many parts are unlocked as well as the total available, rather than only totals such as 20, 20 or 10.
+- [ ] **Align the Settings cog.** Center the outline/teeth and inner circle together; the current symbol looks vertically misaligned on the phone.
+- [ ] **Repair the Build symbol.** Make the icon look intentional and clearly recognizable at phone size.
+- [ ] **Make Parent navigation obvious.** Add an obvious, easy-to-reach Back/Home control from the Parent area, including when its content is scrolled.
+
+Use Luna agents for implementation where independent work can be separated, then have Sol review the integrated changes and verify the phone interface before marking these complete.
+
+### Existing mobile release work
+
 Status of the requested priorities, in order:
 
 1. **Enemy-damage feedback implemented.** Enemy hits highlight shields, show a short damage notice and draw a ship-local impact ring. Optional brief shake only runs during combat; reduced effects and the system motion preference suppress it. Wrong answers, immunity and ignored cooldown hits do not trigger enemy-hit feedback.
