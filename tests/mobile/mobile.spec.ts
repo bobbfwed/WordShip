@@ -56,10 +56,22 @@ test('spelling input events survive a background interruption without dropping a
   await cdp.send('Input.insertText', { text: 'r' });
   await expect(page.locator('.spelling-letters span.filled')).toHaveCount(1);
   await expect(input).toHaveValue('r');
+  await input.evaluate(field => {
+    (window as any).mobileReadonlyAdded = 0;
+    (window as any).mobileReadonlyObserver = new MutationObserver(records => {
+      (window as any).mobileReadonlyAdded += records.filter(record => record.oldValue === null).length;
+    });
+    (window as any).mobileReadonlyObserver.observe(field, { attributes: true, attributeFilter: ['readonly'], attributeOldValue: true });
+  });
   await cdp.send('Input.insertText', { text: 'x' });
   await expect(page.locator('.spelling-error')).toBeVisible();
   await expect(input).toHaveValue('r');
   await expect(input).toHaveJSProperty('readOnly', false);
+  await expect(input).toBeFocused();
+  expect(await page.evaluate(() => {
+    (window as any).mobileReadonlyObserver.disconnect();
+    return (window as any).mobileReadonlyAdded;
+  })).toBe(0);
   await cdp.send('Input.insertText', { text: 'ru' });
   await expect(page.locator('.spelling-letters span.filled')).toHaveCount(1);
   await input.evaluate(element => element.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: new DataTransfer() })));
@@ -67,8 +79,9 @@ test('spelling input events survive a background interruption without dropping a
     const field = element as HTMLInputElement;
     field.focus();
     field.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
-    field.value = 'ru';
-    field.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertCompositionText', data: 'u', isComposing: true }));
+    field.value = 'rug';
+    field.dispatchEvent(new InputEvent('beforeinput', { bubbles: true, cancelable: false, inputType: 'insertCompositionText', data: 'rug', isComposing: true }));
+    field.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertCompositionText', data: 'rug', isComposing: true }));
     field.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }));
   });
   await expect(page.locator('.spelling-letters span.filled')).toHaveCount(1);
@@ -76,9 +89,40 @@ test('spelling input events survive a background interruption without dropping a
   await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Backspace', code: 'Backspace', windowsVirtualKeyCode: 8 });
   await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Backspace', code: 'Backspace', windowsVirtualKeyCode: 8 });
   await expect(page.locator('.spelling-letters span.filled')).toHaveCount(0);
-  await cdp.send('Input.insertText', { text: 'r' });
-  await cdp.send('Input.insertText', { text: 'u' });
+  await input.evaluate(element => {
+    const field = element as HTMLInputElement;
+    const before = (data: string) => field.dispatchEvent(new InputEvent('beforeinput', {
+      bubbles: true, cancelable: false, inputType: 'insertCompositionText', data, isComposing: true,
+    }));
+    const update = (data: string, value: string) => {
+      field.dispatchEvent(new CompositionEvent('compositionupdate', { bubbles: true, data }));
+      before(data);
+      field.value = value;
+      field.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertCompositionText', data, isComposing: true }));
+    };
+    field.focus();
+    field.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true, data: '' }));
+    update('r', 'r');
+    update('ru', 'ru');
+    field.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: 'ru' }));
+    // Android keyboards may emit a final commit after the composing update.
+    field.value = 'ru';
+    field.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertFromComposition', data: 'ru' }));
+  });
   await expect(page.locator('.spelling-letters span.filled')).toHaveCount(2);
+  await expect(input).toHaveValue('ru');
+
+  await input.evaluate(element => {
+    const field = element as HTMLInputElement;
+    field.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true, data: '' }));
+    field.dispatchEvent(new CompositionEvent('compositionupdate', { bubbles: true, data: '' }));
+    field.value = 'r';
+    field.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertCompositionText', data: null, isComposing: true }));
+    field.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: '' }));
+  });
+  await expect(input).toHaveValue('r');
+  await cdp.send('Input.insertText', { text: 'u' });
+  await expect(input).toHaveValue('ru');
 
   await page.evaluate(() => {
     const viewport = window.visualViewport!;
@@ -115,6 +159,23 @@ test('spelling input events survive a background interruption without dropping a
   await page.getByRole('button', { name: 'Resume', exact: true }).click();
   await expect(input).toHaveJSProperty('readOnly', false);
   expect(await page.locator('.spelling-letters span.filled').count()).toBe(2);
+  await page.evaluate(() => {
+    Reflect.deleteProperty(visualViewport!, 'height'); Reflect.deleteProperty(visualViewport!, 'offsetTop');
+    visualViewport!.dispatchEvent(new Event('resize'));
+  });
+  await input.evaluate(element => {
+    const field = element as HTMLInputElement;
+    field.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true, data: '' }));
+    field.dispatchEvent(new CompositionEvent('compositionupdate', { bubbles: true, data: 'g' }));
+    field.dispatchEvent(new InputEvent('beforeinput', { bubbles: true, cancelable: false,
+      inputType: 'insertCompositionText', data: 'g', isComposing: true }));
+    field.value = 'rug';
+    field.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertCompositionText', data: 'g', isComposing: true }));
+    field.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: 'g' }));
+    field.value = 'rug';
+    field.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertFromComposition', data: 'g' }));
+  });
+  await expect(page.getByLabel('1 Adventure Stars this mission', { exact: true })).toBeVisible();
 });
 
 test('installed production PWA finishes and saves a math question after offline relaunch', async ({ page, context }, testInfo) => {

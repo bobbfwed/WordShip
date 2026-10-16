@@ -5,8 +5,15 @@ import { spellingCharacter } from '../learning/spelling';
 export function SpellingPanel({ mission, state, blocked }: { mission: WordMission; state: MissionSnapshot; blocked: boolean }) {
   const field = useRef<HTMLInputElement>(null);
   const composing = useRef(false);
+  const lastCompositionInput = useRef<string | undefined>(undefined);
   const spelling = state.spelling!;
   const enabled = mission.inputEnabled && ['choice', 'assist'].includes(state.phase) && !spelling.timedOut;
+  // Keep Android IMEs attached while an incorrect-letter event is being
+  // persisted. Input handlers remain gated by `enabled`/mission.inputEnabled,
+  // so characters typed during the save are discarded and the prefix restored.
+  const editableDuringMistakeSave = state.phase === 'saving' && Boolean(spelling.lastMistake)
+    && !state.paused && !state.saveError && !state.audioError && !state.speaking && !spelling.timedOut;
+  const fieldEditable = enabled || editableDuringMistakeSave;
   const liveInputState = useRef({ mission, enabled, prefix: spelling.correctPrefix });
   liveInputState.current = { mission, enabled, prefix: spelling.correctPrefix };
   useEffect(() => {
@@ -38,10 +45,14 @@ export function SpellingPanel({ mission, state, blocked }: { mission: WordMissio
     const input = field.current;
     if (!input) return;
     const onBeforeInput = (event: InputEvent) => {
+      const isCompositionInput = event.isComposing || event.inputType.includes('Composition') || composing.current;
+      // Composition updates must reach `input`: Samsung's keyboard reports
+      // them with insertCompositionText and a noncancelable beforeinput.
+      if (isCompositionInput || event.inputType === 'deleteCompositionText') return;
       if (!event.cancelable) return;
       event.preventDefault();
       const current = liveInputState.current;
-      if (!current.enabled || !current.mission.inputEnabled || composing.current || event.isComposing) return;
+      if (!current.enabled || !current.mission.inputEnabled) return;
       if (event.inputType === 'deleteContentBackward') { void current.mission.typeSpelling('Backspace'); return; }
       if (event.inputType !== 'insertText' || !event.data || event.data.length !== 1) return;
       const character = spellingCharacter(event.data);
@@ -54,14 +65,37 @@ export function SpellingPanel({ mission, state, blocked }: { mission: WordMissio
       const missionPrefix = rendered.mission.snapshot().spelling?.correctPrefix ?? rendered.prefix;
       const current = { ...rendered, prefix: missionPrefix, enabled: rendered.enabled && rendered.mission.inputEnabled };
       const value = input.value;
-      input.value = current.prefix;
-      if (!current.enabled || composing.current || native.isComposing) return;
-      if (native.inputType === 'insertText' && native.data?.length === 1
-        && value.toLowerCase() === current.prefix + native.data.toLowerCase()) {
-        const character = spellingCharacter(native.data);
-        if (character) void current.mission.typeSpelling(character);
-      } else if (native.inputType === 'deleteContentBackward' && value === current.prefix.slice(0, -1)) {
-        void current.mission.typeSpelling('Backspace');
+      const normalizedValue = value.toLowerCase();
+      const isCompositionInput = composing.current || native.isComposing
+        || native.inputType === 'insertCompositionText' || native.inputType === 'insertFromComposition';
+      if (current.enabled) {
+        // Samsung reports deleting the final composing character as an empty
+        // insertCompositionText, rather than deleteContentBackward.
+        const compositionDeletion = native.inputType === 'insertCompositionText' && !native.data
+          && current.prefix.length > 0 && value === current.prefix.slice(0, -1);
+        if (compositionDeletion) {
+          lastCompositionInput.current = undefined;
+          void current.mission.typeSpelling('Backspace');
+        } else if (native.inputType === 'insertText' || native.inputType === 'insertCompositionText'
+          || native.inputType === 'insertFromComposition') {
+          // Compare the full DOM value against the latest accepted prefix.
+          // Some IMEs put the entire composing string in InputEvent.data, so
+          // only a one-character suffix may be submitted at a time.
+          if (normalizedValue.startsWith(current.prefix)) {
+            const suffix = normalizedValue.slice(current.prefix.length);
+            if (suffix.length === 1) {
+              const signature = `${current.prefix}\u0000${normalizedValue}`;
+              if (!isCompositionInput || lastCompositionInput.current !== signature) {
+                if (isCompositionInput) lastCompositionInput.current = signature;
+                const character = spellingCharacter(suffix);
+                if (character) void current.mission.typeSpelling(character);
+              }
+            }
+          }
+        } else if ((native.inputType === 'deleteContentBackward' || native.inputType === 'deleteCompositionText')
+          && value === current.prefix.slice(0, -1)) {
+          void current.mission.typeSpelling('Backspace');
+        }
       }
       // Mission mutates its snapshot before its async persistence work begins.
       input.value = current.mission.snapshot().spelling?.correctPrefix ?? current.prefix;
@@ -84,10 +118,10 @@ export function SpellingPanel({ mission, state, blocked }: { mission: WordMissio
     <label htmlFor="spelling-input" className="field-label">Type the word</label>
     <input ref={field} id="spelling-input" data-testid="spelling-input" type="text" inputMode="text" enterKeyHint="done"
       value={spelling.correctPrefix} autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false}
-      readOnly={!enabled} aria-label="Spelling answer input" aria-describedby="spelling-feedback spelling-keyboard-help"
+      readOnly={!fieldEditable} aria-label="Spelling answer input" aria-describedby="spelling-feedback spelling-keyboard-help"
       data-1p-ignore="true" data-lpignore="true" placeholder="Start typing…"
       onChange={() => { /* Native input listeners validate and route keyboard entry. */ }}
-      onCompositionStart={() => { composing.current = true; }}
+      onCompositionStart={() => { composing.current = true; lastCompositionInput.current = undefined; }}
       onCompositionEnd={event => { composing.current = false; event.currentTarget.value = mission.snapshot().spelling?.correctPrefix ?? spelling.correctPrefix; }}
       onPaste={event => event.preventDefault()} onDrop={event => event.preventDefault()} onDragOver={event => event.preventDefault()}
       onKeyDown={event => {

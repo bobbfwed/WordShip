@@ -17,24 +17,33 @@ Playwright emulates viewport, touch events, browser identity and keyboard events
 
 ## Android over USB
 
-With Android Platform Tools installed and USB debugging enabled by the device owner, run the production preview and expose loopback on the device:
+Use the repository-local Android Platform Tools and the dedicated production preview. Keep any pre-existing ADB forwards intact; inspect them before adding the QA ports:
 
 ```powershell
 npm run mobile:preview
-adb reverse tcp:4176 tcp:4176
+$env:ANDROID_USER_HOME = Join-Path (Get-Location) '.tools/android/android-user-home'
+$adb = Join-Path (Get-Location) '.tools/android/platform-tools/adb.exe'
+& $adb devices -l
+& $adb reverse --list
+& $adb forward --list
+& $adb reverse tcp:4178 tcp:4176
+& $adb forward tcp:9223 localabstract:chrome_devtools_remote
 ```
 
-Then open `http://localhost:4176` in Android Chrome. `localhost` is treated as a secure context, which allows service workers and related PWA APIs. Remove the forwarding rule when finished with `adb reverse --remove tcp:4176`. See [Chrome's device port-forwarding guide](https://developer.chrome.com/docs/devtools/remote-debugging/local-server) and [secure-context requirements](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Secure_Contexts). Opening a plain HTTP LAN address instead will not satisfy the app's secure-context/Web Locks requirement.
+Open `http://localhost:4178` in a dedicated Android Chrome test tab. Device port 4178 forwards to the host's preview at 4176; port 9223 exposes Chrome DevTools Protocol for inspection. `localhost` is a secure context, allowing service workers and Web Locks. Create a new **Android QA** child through the app's parent area and verify it is selected before changing settings or playing test missions. Attach DevTools only to the test tab; leave existing personal tabs and profiles alone. See [Chrome's device port-forwarding guide](https://developer.chrome.com/docs/devtools/remote-debugging/local-server) and [secure-context requirements](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Secure_Contexts). A plain HTTP LAN address does not satisfy the app's secure-context requirement.
 
-Official Platform Tools were downloaded locally to `.tools/android/platform-tools` during this round; a global Android SDK is unnecessary for these checks. In a fresh PowerShell session, use the local executable consistently:
+Official Platform Tools 37.0.1 were downloaded locally to `.tools/android/platform-tools`; `ANDROID_USER_HOME` is scoped to `.tools/android/android-user-home`. A global Android SDK is unnecessary for these checks. When finished, remove only the two QA forwards added above:
 
 ```powershell
-$env:ANDROID_USER_HOME = Join-Path (Get-Location) '.tools/android/android-user-home'
-& '.\.tools\android\platform-tools\adb.exe' devices -l
-& '.\.tools\android\platform-tools\adb.exe' reverse tcp:4176 tcp:4176
+& $adb reverse --remove tcp:4178
+& $adb forward --remove tcp:9223
 ```
 
-The initial USB enumeration returned no phone. Unlock the device, use a USB cable that supports data, choose File transfer if requested and accept the phone's debugging authorization prompt. If it remains missing, check its OEM USB driver in Windows before attempting device tests. A blank device list is not a passed hardware check. Forwarding has not yet been run in this round.
+## Android device evidence
+
+On October 15, 2026, physical QA used a Samsung SM-S928U running Android 16 (SDK 36), Chrome 154.0.8037.126 and Samsung HoneyBoard. The portrait CSS viewport was 384 × 693 at DPR 2.8125; with the keyboard open, the visual viewport height was 382.933 CSS pixels. The isolated QA page used `localhost:4178` forwarded to the host's production preview on 4176, with DevTools on 9223.
+
+Passed on that device: native `r`, `ru`, then `rug` entry; wrong-letter recovery and Backspace; retained spelling letters and a frozen timer while backgrounded; visible keyboard controls; touch steering and pause; no builder overflow; an explicit app update applied from the hangar; and cached offline relaunch with a saved math reward. See [MOBILE_TEST_REPORT.md](MOBILE_TEST_REPORT.md) for the complete command and suite record.
 
 ## iPhone or iPad
 
@@ -49,9 +58,9 @@ For each device, record model, OS version, browser/version, viewport/orientation
 - Hangar and ship builder have no horizontal overflow; visible controls have at least a 44 CSS-pixel target.
 - Drag steering works without page scrolling. Tapping Replay, Help, Pause and other controls does not steer the ship.
 - Backgrounding pauses play; returning does not lose the current prompt, accepted spelling letters or saved rewards.
-- Spelling works with the actual system keyboard, including Backspace, punctuation and keyboard capitalization behavior. Test the device's usual keyboard (for example Gboard or the iOS keyboard) with and without suggestions: composition/replacement input is deliberately rejected and must not make ordinary single-letter typing unusable. Parent settings and editors remain usable while the keyboard is open.
+- Spelling works with the actual system keyboard, including Backspace, punctuation and capitalization. Incremental composition accepts only one additional supported character per update; duplicate commits add no credit. Bulk paste and multi-character replacement are rejected. Check wrong-letter recovery and Backspace. Parent settings and editors remain usable while the keyboard is open.
 - The currently reviewed voice or recording follows the selected device voice and gating rules. Check start, Replay, Help and audio interruption; record the selected voice and whether it is local or remote.
 - After a successful first online load and service-worker control, turn on airplane mode, relaunch the cached production app, complete a math question and confirm its Adventure Star is stored. Repeat with a fresh browser profile to distinguish install/cache behavior from existing local data.
 - Check PWA install/Home Screen behavior, storage after force-close/relaunch, and recovery after network restoration.
 
-`docs/PWA_RELEASE_CHECKLIST.md` has the shared offline and worker-update release gates. Physical voice quality, OS keyboard behavior, audio interruptions, storage eviction and installation cannot be certified by this browser suite.
+`docs/PWA_RELEASE_CHECKLIST.md` has the shared offline and worker-update release gates. The Android evidence above covers the named device and checks only. Physical voice quality, audio interruptions, storage eviction, iOS behavior and Home Screen installation still require their own device checks.

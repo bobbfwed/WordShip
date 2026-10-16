@@ -28,11 +28,14 @@ npm.cmd run test:e2e:pwa:audio
 
 Results: **3 routine cases passed** (16.6 seconds), covering a fresh online install, controlled reload, offline math completion/local saving, deferred worker updates and authentication/callback cache exclusion. **1 audio cache case passed** (8.8 seconds), verifying bundled WAV bytes offline. These checks do not verify physical-device installation, eviction behavior, audible quality, iOS audio interruptions or Android back navigation. See `SYNC_TEST_REPORT.md` and `../IMPLEMENTATION_STATUS.md` for the integration verification record.
 
+On October 15, a physical Samsung SM-S928U / Android 16 / Chrome 154 passed touch steering, pause/background recovery, Samsung keyboard entry/recovery and cached offline math completion with reward retention after reload. App-server connectivity was removed through the dedicated ADB reverse rule; airplane mode and remote speech were not tested. Explicit hangar updates also passed. Installation, system Back and audible interruption checks remain open. See [the mobile report](MOBILE_TEST_REPORT.md) for device details and commands.
+
 Before release, check on real devices and record browser/model/OS:
 
 - [ ] iPhone or iPad Safari launch and Add to Home Screen.
 - [ ] iOS offline relaunch, IndexedDB data, audio resumption, and safe-area layout.
-- [ ] Android Chrome install, offline relaunch, touch/back behavior, and audio resumption.
+- [x] Android Chrome cached offline relaunch/local save, touch steering and background recovery on the recorded Samsung device.
+- [ ] Android Chrome installation, system Back and audio resumption.
 - [ ] Windows/desktop browser install prompt and offline relaunch.
 - [ ] A service-worker update becomes available during a mission and remains pending until the player reaches the hangar.
 - [ ] A representative older IndexedDB save migrates without losing profile data.
