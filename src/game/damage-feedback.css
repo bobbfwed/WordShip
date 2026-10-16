@@ -1,0 +1,22 @@
+.shields-damaged {
+  color: #ffd6aa;
+  border-radius: 8px;
+  box-shadow: 0 0 0 3px #ffb26f;
+}
+
+.damage-notice {
+  position: absolute;
+  z-index: 5;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 24px);
+  padding: 8px 14px;
+  border: 2px solid #ffb26f;
+  border-radius: 12px;
+  background: #302439;
+  color: #ffe2c0;
+  font-weight: 700;
+  text-align: center;
+  pointer-events: none;
+}

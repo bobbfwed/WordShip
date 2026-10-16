@@ -34,7 +34,7 @@ test('typing protects capitals, R, WASD and Backspace, rejects repeat and bulk i
   const input = page.getByTestId('spelling-input'), surface = page.getByTestId('mission-flight');
   const position = await surface.evaluate(element => [element.dataset.shipX, element.dataset.shipY]);
   await input.fill('draw'); await expect(input).toHaveValue('');
-  await input.fill('d'); await expect(input).toHaveValue('d'); await input.fill(''); await expect(input).toHaveValue('');
+  await input.fill('d'); await expect(input).toHaveValue('d'); await input.press('Backspace'); await expect(input).toHaveValue('');
   expect(await input.evaluate(element => {
     const data = new DataTransfer(); data.setData('text/plain', 'draw');
     return !element.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));

@@ -24,9 +24,17 @@ npm run mobile:preview
 adb reverse tcp:4176 tcp:4176
 ```
 
-Then open `http://localhost:4176` in Android Chrome. `localhost` is treated as a secure context, which allows service workers and related PWA APIs. Remove the forwarding rule when finished with `adb reverse --remove tcp:4176`.
+Then open `http://localhost:4176` in Android Chrome. `localhost` is treated as a secure context, which allows service workers and related PWA APIs. Remove the forwarding rule when finished with `adb reverse --remove tcp:4176`. See [Chrome's device port-forwarding guide](https://developer.chrome.com/docs/devtools/remote-debugging/local-server) and [secure-context requirements](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Secure_Contexts). Opening a plain HTTP LAN address instead will not satisfy the app's secure-context/Web Locks requirement.
 
-This workspace has no `adb` executable or configured Android SDK, so USB forwarding has not been run here.
+Official Platform Tools were downloaded locally to `.tools/android/platform-tools` during this round; a global Android SDK is unnecessary for these checks. In a fresh PowerShell session, use the local executable consistently:
+
+```powershell
+$env:ANDROID_USER_HOME = Join-Path (Get-Location) '.tools/android/android-user-home'
+& '.\.tools\android\platform-tools\adb.exe' devices -l
+& '.\.tools\android\platform-tools\adb.exe' reverse tcp:4176 tcp:4176
+```
+
+The initial USB enumeration returned no phone. Unlock the device, use a USB cable that supports data, choose File transfer if requested and accept the phone's debugging authorization prompt. If it remains missing, check its OEM USB driver in Windows before attempting device tests. A blank device list is not a passed hardware check. Forwarding has not yet been run in this round.
 
 ## iPhone or iPad
 
@@ -41,7 +49,7 @@ For each device, record model, OS version, browser/version, viewport/orientation
 - Hangar and ship builder have no horizontal overflow; visible controls have at least a 44 CSS-pixel target.
 - Drag steering works without page scrolling. Tapping Replay, Help, Pause and other controls does not steer the ship.
 - Backgrounding pauses play; returning does not lose the current prompt, accepted spelling letters or saved rewards.
-- Spelling works with the actual system keyboard, including Backspace, punctuation and keyboard capitalization behavior. Parent settings and editors remain usable while the keyboard is open.
+- Spelling works with the actual system keyboard, including Backspace, punctuation and keyboard capitalization behavior. Test the device's usual keyboard (for example Gboard or the iOS keyboard) with and without suggestions: composition/replacement input is deliberately rejected and must not make ordinary single-letter typing unusable. Parent settings and editors remain usable while the keyboard is open.
 - The currently reviewed voice or recording follows the selected device voice and gating rules. Check start, Replay, Help and audio interruption; record the selected voice and whether it is local or remote.
 - After a successful first online load and service-worker control, turn on airplane mode, relaunch the cached production app, complete a math question and confirm its Adventure Star is stored. Repeat with a fresh browser profile to distinguish install/cache behavior from existing local data.
 - Check PWA install/Home Screen behavior, storage after force-close/relaunch, and recovery after network restoration.

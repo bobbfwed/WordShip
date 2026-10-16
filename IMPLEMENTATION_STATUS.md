@@ -1,16 +1,24 @@
 # Implementation status
 
-Date: October 14, 2026 (America/Los_Angeles). Authority: `Wordship_Game_Design.md` and `Wordship_Cloud_Sync_Google_SignIn_Addendum.md`.
+Date: October 15, 2026 (America/Los_Angeles). Authority: `Wordship_Game_Design.md` and `Wordship_Cloud_Sync_Google_SignIn_Addendum.md`.
 
 ## Next steps
 
-Requested priorities, in order:
+Status of the requested priorities, in order:
 
-1. **Clear enemy-damage feedback.** Make it obvious when an enemy hit causes damage, for example with a brief screen shake. Respect reduced effects, screen-shake settings and reading clarity.
-2. **Build for mobile.** Prepare a mobile build and complete mobile compatibility, including touch controls, responsive layouts and device audio.
-3. **Test on mobile.** Test the mobile build on physical iOS and Android devices, covering controls, readability, audio, performance, installation and offline behavior. Record actual results and remaining limitations.
+1. **Enemy-damage feedback implemented.** Enemy hits highlight shields, show a short damage notice and draw a ship-local impact ring. Optional brief shake only runs during combat; reduced effects and the system motion preference suppress it. Wrong answers, immunity and ignored cooldown hits do not trigger enemy-hit feedback.
+2. **Mobile PWA build prepared.** `npm run mobile:build` creates `dist/wordship-mobile.zip`. Touch targets, safe areas, short portrait screens, browser keyboard input and keyboard-sized viewports have implementation and emulation coverage. Device audio and native keyboard compatibility still require physical checks.
+3. **Physical mobile testing remains next.** Test iOS Safari/Home Screen and Android Chrome on hardware using [the device guide](docs/MOBILE_TEST_GUIDE.md). The user supplied an Android phone; local Platform Tools are installed, but repeated ADB and Windows USB checks have not detected it yet. Reconnect/unlock the phone and accept any debugging prompt, then record model/OS, actual keyboard behavior, controls, readability, audio interruption, performance, installation and offline save retention. Chromium emulation does not complete this priority.
 
-## Current round: expanded ship catalog and handoff integration
+## Current round: enemy damage and mobile preparation
+
+Three Luna agents implemented combat damage/settings, mobile input/layout, and isolated mobile build/tests in separate file groups. Sol reviewed the model, Phaser scene, React input/focus behavior, persistence/backups/cloud rules, build packaging and tests, then integrated the viewport binding and damage HUD. Review corrections kept spelling independent of the hidden canvas height, preserved Pause/Replay/PageSpeech access with the keyboard open, compacted short phone layouts without shrinking answer text, and replaced React's synthetic input assumptions with native input handling.
+
+The optional screen-shake setting uses the existing profile/backup/sync format; no database or backup version changed. The mobile archive contains the generated production PWA only. The supplied source packs remain untracked, and nothing was pushed. [The mobile verification report](docs/MOBILE_TEST_REPORT.md) records exact commands, corrections and remaining device/audio limitations.
+
+Final checks passed: 229 unit tests, strict typecheck/production mobile build, 13 local emulator tests, ten mobile-emulation cases (two duplicate offline skips), six damage-feedback scenarios and 30 separate audio cases. Earlier affected browser runs passed all existing spelling/readability cases but found unreliable new gate-collision fixtures; the final clock-controlled damage fixture passed all six. The complete routine suite was not rerun after corrections. Physical Android checks await a visible USB connection; iOS and audible device behavior remain pending.
+
+## Previous round: expanded ship catalog and handoff integration
 
 Three Luna agents implemented the expanded catalog/save/sync, modular art/builder, and combat/audio/maps in separate file groups. Root reviewed their implementations and corrected integration defects before committing the final round. The current design and cloud addendum retain precedence over older handoff details: question-count missions, per-letter spelling timers, reviewed audio, profile isolation and existing reward earn conditions remain in effect.
 

@@ -1,4 +1,4 @@
-:root { font-family: 'Segoe UI', system-ui, sans-serif; color: #e8eef9; background: #080f24; font-synthesis: none; color-scheme: dark; }
+:root { --mobile-viewport-height: 100dvh; --mobile-viewport-top: 0px; --mobile-viewport-left: 0px; font-family: 'Segoe UI', system-ui, sans-serif; color: #e8eef9; background: #080f24; font-synthesis: none; color-scheme: dark; }
 * { box-sizing: border-box; }
 body { margin: 0; background: radial-gradient(ellipse at 85% 15%, #1b2447 0, transparent 45%), #080f24; }
 button, input, select { font: inherit; }
@@ -140,7 +140,7 @@ summary { cursor: pointer; min-height: 44px; line-height: 1.8; }
 .scout-illustration > .modular-ship { position: absolute; inset: 0; width: 160px; height: 160px; z-index: 1; }
 .scout-illustration > .builder-trail { top: 140px; bottom: auto; z-index: 0; }
 .earned-stars { font-size: 32px !important; color: #facb70; font-weight: 800; }
-.mission-shell { position: fixed; inset: 0; height: 100svh; display: grid; grid-template-rows: auto auto auto minmax(0, 1fr) auto; background: radial-gradient(ellipse at center, #1d304d, #070e20 70%); padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.mission-shell { position: fixed; inset: 0; height: 100vh; height: var(--mobile-viewport-height, 100dvh); top: var(--mobile-viewport-top, 0px); display: grid; grid-template-rows: auto auto auto minmax(0, 1fr) auto; container: mission / size; background: radial-gradient(ellipse at center, #1d304d, #070e20 70%); padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 .mission-hud { width: min(100%, 620px); margin: auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; }
 .shields { color: #7ce8dc; font-size: 24px; letter-spacing: 2px; white-space: nowrap; }
 .mission-time { font: 700 24px ui-monospace, monospace; }
@@ -171,7 +171,7 @@ summary { cursor: pointer; min-height: 44px; line-height: 1.8; }
 .mission-canvas { width: 100%; height: 100%; touch-action: none; outline-offset: -4px; }
 .mission-canvas:focus-visible { outline: 2px solid #7ce8dc; }
 .mission-canvas canvas { display: block; touch-action: none; }
-.answer-pod { --dwell: 0; position: absolute; z-index: 2; transform: translate(-50%, -50%); width: max-content; min-height: 0; border: 3px solid #99cfe4; border-radius: 14px; background: #162e48; box-shadow: inset 0 -5px #0b1c32, 0 5px 0 #040e20; color: #f1f6fd; font-size: 24px; font-weight: 600; font-family: 'Segoe UI', sans-serif; line-height: 1.15; padding: 9px 10px; white-space: normal; overflow-wrap: anywhere; text-align: center; touch-action: manipulation; }
+.answer-pod { --dwell: 0; position: absolute; z-index: 2; transform: translate(-50%, -50%); width: max-content; min-width: 44px; min-height: 44px; border: 3px solid #99cfe4; border-radius: 14px; background: #162e48; box-shadow: inset 0 -5px #0b1c32, 0 5px 0 #040e20; color: #f1f6fd; font-size: 24px; font-weight: 600; font-family: 'Segoe UI', sans-serif; line-height: 1.15; padding: 9px 10px; white-space: normal; overflow-wrap: anywhere; text-align: center; touch-action: manipulation; }
 .answer-pod[data-choice-count="4"] { font-size: 24px; min-width: 44px; }
 .answer-pod[data-capturing=true] { background: linear-gradient(90deg, #27647a var(--dwell), #162e48 0); }
 .answer-pod[data-capturing=true]::after { content: ''; position: absolute; inset: -7px; border-radius: 18px; padding: 3px; background: conic-gradient(#7ce8dc var(--dwell), transparent 0); mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; pointer-events: none; }
@@ -182,7 +182,7 @@ summary { cursor: pointer; min-height: 44px; line-height: 1.8; }
 .mission-controls { width: min(100%, 620px); margin: auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 10px; }
 .mission-controls .button { padding: 10px 6px; min-height: 48px; font-size: 14px; }
 .support-note { position: absolute; pointer-events: none; bottom: 76px; left: 0; width: 100%; text-align: center; color: #d4e3f5; font-size: 14px; }
-.spelling-panel { position: absolute; z-index: 3; top: 12px; left: 50%; transform: translateX(-50%); width: min(calc(100% - 28px), 510px); max-height: calc(100% - 24px); overflow-y: auto; padding: 22px; border: 1px solid #76dce2; border-radius: 18px; background: #101e35f5; box-shadow: 0 12px 38px #0007; }
+.spelling-panel { position: absolute; z-index: 3; inset: 10px max(8px, env(safe-area-inset-right)) 10px max(8px, env(safe-area-inset-left)); overflow-y: auto; overscroll-behavior: contain; padding: 22px; border: 1px solid #76dce2; border-radius: 18px; background: #101e35f5; box-shadow: 0 12px 38px #0007; }
 .spelling-status { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
 .spelling-status strong { font-size: 22px; }
 .spelling-status > span { color: #facb70; font-size: 24px; font-variant-numeric: tabular-nums; }
@@ -190,7 +190,7 @@ summary { cursor: pointer; min-height: 44px; line-height: 1.8; }
 .spelling-letters { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 18px; }
 .spelling-letters span { display: grid; place-items: center; width: 30px; height: 42px; border: 1px solid #657d9e; border-bottom-width: 3px; border-radius: 6px; font-size: 26px; color: #7990ac; }
 .spelling-letters span.filled { border-color: #7ce8dc; color: #c4fff5; background: #173b44; }
-.spelling-panel input { font-size: 28px; font-weight: 600; letter-spacing: 2px; min-height: 52px; }
+.spelling-panel input { font-size: 28px; font-weight: 600; letter-spacing: 2px; min-height: 52px; touch-action: manipulation; }
 .spelling-panel input[readonly] { opacity: .75; }
 .spelling-feedback, .spelling-error { font-size: 15px; min-height: 38px; line-height: 1.5; margin: 12px 0; }
 .spelling-feedback { color: #c4fff5; }
@@ -198,6 +198,22 @@ summary { cursor: pointer; min-height: 44px; line-height: 1.8; }
 .spelling-panel .fine-print { margin-bottom: 0; }
 .rescue-label { position: absolute; top: 55%; width: 100%; color: #facb70; text-align: center; font-size: 14px; pointer-events: none; }
 @media (max-width: 600px) { .word-fields { grid-template-columns: 1fr; } .parent-heading { flex-wrap: wrap; } .mission-hud { gap: 8px; } }
+
+/* Keep browser chrome and the soft keyboard from covering active mission UI. */
+@supports (height: 100dvh) { .mission-shell { height: var(--mobile-viewport-height, 100dvh); } }
+@media (max-width: 620px) {
+  .app-shell { padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); }
+  .parent-page { padding: 24px 0; }
+  .parent-panel { padding: 16px; }
+  .builder-page-header { flex-wrap: wrap; }
+  .mission-hud { padding-top: max(8px, env(safe-area-inset-top)); }
+  .mission-controls { padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+  .spelling-panel { padding: 12px; }
+  .spelling-status strong { font-size: 19px; }
+  .spelling-panel input { font-size: 24px; }
+}
+button:not(.answer-pod), select, summary, nav.builder-tabs button { min-height: 44px; }
+.brand { min-height: 44px; }
 
 .page-speech { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0; color: #b2c4da; }
 .page-speech > span { flex: 1; font-size: 14px; min-width: 80px; }
@@ -364,3 +380,42 @@ progress::-webkit-progress-value { background: #facb70; border-radius: 8px; }
 .legacy-power-preview { color: #9bdcfa; font-size: 46px; }
 .part-preview > canvas.modular-ship { width: 82px; height: 82px; max-width: 100%; max-height: 100%; min-width: 0; min-height: 0; }
 @media (max-width: 980px) { .builder-orbit-layout { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 620px) {
+  .app-shell { padding-top: env(safe-area-inset-top); padding-bottom: max(20px, env(safe-area-inset-bottom)); }
+  .builder-shell { padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+}
+@container mission (max-height: 740px) {
+  .mission-shell .mission-hud { min-height: 44px; padding: 0 8px; gap: 4px; }
+  .mission-shell .shields, .mission-shell .mission-time, .mission-shell .mission-stars { font-size: 18px; }
+  .mission-shell .mission-hud .button { min-height: 44px; padding: 0 8px; font-size: 12px; }
+  .mission-shell > .page-speech { flex-wrap: nowrap; padding: 0 6px; gap: 4px; }
+  .mission-shell > .page-speech > span { display: none; }
+  .mission-shell > .page-speech .button { min-height: 44px; padding: 0 8px; font-size: 11px; white-space: nowrap; }
+  .mission-shell > .page-speech small { display: none; }
+  .mission-shell .mission-banner { min-height: 44px; padding: 4px 8px; gap: 4px; }
+  .mission-shell .mission-banner > span, .mission-shell .mission-banner small { display: none; }
+  .mission-shell .mission-banner strong { font-size: 24px; line-height: 1.15; }
+  .mission-shell .mission-controls { padding: 0 8px; gap: 6px; }
+  .mission-shell .mission-controls .button { min-height: 44px; padding: 4px 2px; font-size: 12px; }
+  .mission-shell .support-note { display: none; }
+}
+@media (max-width: 360px) {
+  .mission-shell .mission-hud { gap: 2px; padding: 0 4px; }
+  .mission-shell .mission-hud .button { padding: 0 4px; }
+}
+@container mission (max-height: 560px) {
+  .mission-shell[data-subject="spelling"] .mission-banner { min-height: 38px; padding: 4px 10px; gap: 4px; }
+  .mission-shell[data-subject="spelling"] .mission-banner strong { font-size: 24px; }
+  .mission-shell[data-subject="spelling"] .spelling-panel { padding: 8px; }
+  .mission-shell[data-subject="spelling"] .spelling-status { margin-bottom: 4px; }
+  .mission-shell[data-subject="spelling"] .spelling-status strong { font-size: 16px; }
+  .mission-shell[data-subject="spelling"] .spelling-status > span { font-size: 19px; }
+  .mission-shell[data-subject="spelling"] .spelling-budget,
+  .mission-shell[data-subject="spelling"] .spelling-panel .fine-print { display: none; }
+  .mission-shell[data-subject="spelling"] .spelling-letters { gap: 4px; margin: 5px 0 8px; }
+  .mission-shell[data-subject="spelling"] .spelling-letters span { width: 25px; height: 32px; font-size: 21px; }
+  .mission-shell[data-subject="spelling"] .spelling-panel .field-label { min-height: 0; margin: 6px 0; }
+  .mission-shell[data-subject="spelling"] .spelling-panel input { min-height: 44px; margin-bottom: 6px; font-size: 22px; }
+  .mission-shell[data-subject="spelling"] .spelling-feedback,
+  .mission-shell[data-subject="spelling"] .spelling-error { min-height: 0; margin: 4px 0; font-size: 13px; }
+}

@@ -9,6 +9,8 @@ import { subjectNames } from '../learning/subjects';
 import { MathCounters } from './MathCounters';
 import { SpellingPanel } from './SpellingPanel';
 import { spellingCharacter } from '../learning/spelling';
+import { attachMobileViewport } from '../platform/mobileViewport';
+import './damage-feedback.css';
 
 export type MissionRun = { mission: WordMission; audio: WordAudio; release: () => void; profile: Profile; loadout: Loadout };
 
@@ -25,6 +27,13 @@ export function MissionView({ run, profile, voices, onToggleSpeech, onFinished }
   const [state, setState] = useState(() => run.mission.snapshot());
   const [sceneError, setSceneError] = useState('');
   const [layoutError, setLayoutError] = useState('');
+  const [damageVisible, setDamageVisible] = useState(false);
+  useEffect(() => {
+    if (!state.combatDamageCount) return;
+    setDamageVisible(true);
+    const timer = setTimeout(() => setDamageVisible(false), 900);
+    return () => clearTimeout(timer);
+  }, [state.combatDamageCount]);
   const starCounter = useRef<HTMLSpanElement>(null);
   const [displayStars, setDisplayStars] = useState(state.stars);
   const [starFlight, setStarFlight] = useState<{ count: number; startX: number; startY: number; endX: number; endY: number; reduced: boolean } | null>(null);
@@ -40,6 +49,7 @@ export function MissionView({ run, profile, voices, onToggleSpeech, onFinished }
     const rootElement = root.current!, element = surface.current!;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    const detachViewport = attachMobileViewport();
     const unsubscribe = run.mission.subscribe(snapshot => {
       if (disposed) return;
       if (snapshot.stars > earnedStars) {
@@ -47,7 +57,7 @@ export function MissionView({ run, profile, voices, onToggleSpeech, onFinished }
         const box = element.querySelector('canvas')?.getBoundingClientRect() ?? element.getBoundingClientRect();
         const counter = starCounter.current?.getBoundingClientRect();
         const endX = counter ? counter.left + counter.width / 2 : box.right, endY = counter ? counter.top + counter.height / 2 : box.top;
-        const reduced = run.profile.reducedEffects ?? matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const reduced = Boolean(run.profile.reducedEffects) || matchMedia('(prefers-reduced-motion: reduce)').matches;
         setStarFlight({ count: snapshot.stars, startX: reduced ? endX : box.left + Number(element.dataset.shipX ?? 360) / 720 * box.width,
           startY: reduced ? endY : box.top + Number(element.dataset.shipY ?? 1080) / 1280 * box.height, endX, endY, reduced });
       }
@@ -87,8 +97,9 @@ export function MissionView({ run, profile, voices, onToggleSpeech, onFinished }
     visibility();
     void Promise.all([import('phaser'), import('./scenes/WordScene')]).then(([{ default: Phaser }, module]) => {
       if (disposed) return;
+      const systemReduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
       const flight = new module.WordScene(element, run.mission, run.audio, run.profile.precision ?? false,
-        run.profile.reducedEffects ?? matchMedia('(prefers-reduced-motion: reduce)').matches,
+        systemReduced || (run.profile.reducedEffects ?? false),
         () => { if (!disposed) {
           // The page introduction finishes before the first required word instruction.
           void (reader.current?.announceTitle() ?? Promise.resolve()).then(() => {
@@ -96,7 +107,8 @@ export function MissionView({ run, profile, voices, onToggleSpeech, onFinished }
           });
         } },
         () => { if (!disposed) { setSceneError('An art asset could not load. Finish now and try again.'); run.mission.pause('assets', true); } },
-        message => { if (!disposed) setLayoutError(message); }, run.loadout);
+        message => { if (!disposed) setLayoutError(message); }, run.loadout,
+        !systemReduced && (run.profile.screenShake ?? true));
       scene.current = flight;
       const game = new Phaser.Game({
         type: Phaser.AUTO, parent: element, width: 720, height: 1280, pixelArt: true, roundPixels: true,
@@ -118,6 +130,7 @@ export function MissionView({ run, profile, voices, onToggleSpeech, onFinished }
     }).catch(() => { if (!disposed) { setSceneError('The mission could not load. Finish now and try again.'); run.mission.pause('assets', true); } });
     return () => {
       disposed = true; unsubscribe(); teardown?.();
+      detachViewport();
       document.body.style.overflow = previousOverflow;
       document.removeEventListener('visibilitychange', visibility);
       window.removeEventListener('blur', blur); window.removeEventListener('focus', focus);
@@ -132,6 +145,7 @@ export function MissionView({ run, profile, voices, onToggleSpeech, onFinished }
   }, [state.subject, state.phase]);
 
   const choices = ['choice', 'assist'].includes(state.phase);
+  const showDamage = damageVisible && ['burst', 'rescue'].includes(state.phase);
   const blocked = state.paused && !run.mission.pageSpeechOnlyPause;
   const onlySubject = run.mission.session.plannedSubjects.length === 1 ? run.mission.session.plannedSubjects[0] : undefined;
   const title = onlySubject === 'words' ? 'Word mission' : onlySubject === 'spelling' ? 'Spelling mission' : 'Mission';
@@ -145,13 +159,14 @@ export function MissionView({ run, profile, voices, onToggleSpeech, onFinished }
     : state.subject === 'spelling' ? state.instruction
     : state.attempt > 0 ? 'Let’s try that one again.' : state.instruction;
 
-  return <div className="mission-shell" ref={root} data-testid="word-mission" data-phase={state.phase} data-subject={state.subject}>
-    <header className="mission-hud"><span aria-label={`${state.shields} shields`} className="shields">{'◆'.repeat(state.shields)}{'◇'.repeat(3 - state.shields)}</span><span className="mission-time" aria-label={`${state.completedQuestions} of ${state.totalQuestions} questions completed`}>{state.completedQuestions}/{state.totalQuestions}</span><span ref={starCounter} className="mission-stars" aria-live="polite" aria-label={`${displayStars} Adventure Stars this mission`}>✦ {displayStars}</span><button className="button secondary" onClick={() => { userPause.current = !blocked; run.mission.pause('user', userPause.current); if (!userPause.current) surface.current?.focus(); }}>{blocked ? 'Resume' : 'Pause'}</button></header>
+  return <div className="mission-shell" ref={root} data-testid="word-mission" data-phase={state.phase} data-subject={state.subject} data-combat-damage-count={state.combatDamageCount}>
+    <header className="mission-hud"><span aria-label={`${state.shields} shields`} className={`shields${showDamage ? ' shields-damaged' : ''}`}>{'◆'.repeat(state.shields)}{'◇'.repeat(3 - state.shields)}</span><span className="mission-time" aria-label={`${state.completedQuestions} of ${state.totalQuestions} questions completed`}>{state.completedQuestions}/{state.totalQuestions}</span><span ref={starCounter} className="mission-stars" aria-live="polite" aria-label={`${displayStars} Adventure Stars this mission`}>✦ {displayStars}</span><button className="button secondary" onClick={() => { userPause.current = !blocked; run.mission.pause('user', userPause.current); if (!userPause.current) surface.current?.focus(); }}>{blocked ? 'Resume' : 'Pause'}</button></header>
     {starFlight && <span key={starFlight.count} className={`collected-star ${starFlight.reduced ? 'calm-star' : ''}`} aria-hidden="true" data-speech-ignore data-testid="collected-star"
       style={{ left: starFlight.startX, top: starFlight.startY, '--star-dx': `${starFlight.endX - starFlight.startX}px`, '--star-dy': `${starFlight.endY - starFlight.startY}px` } as CSSProperties}>✦</span>}
     <PageSpeech ref={reader} page="mission" title={title} profile={profile} voices={voices} onToggle={onToggleSpeech} mission={run.mission} />
     <div className="mission-banner" aria-live="polite"><span aria-hidden="true">{state.speaking ? '♫' : '✦'}</span><strong>{banner}</strong><small className="subject-badge">{subjectNames[state.subject]}{state.modeled ? ' · Teaching practice' : ''}{state.effect ? ` · ${state.effect === 'shield' ? 'Shield bubble' : state.effect === 'slow' ? 'Slow field' : 'Pickup magnet'} active` : ''}</small></div>
     <main className="mission-field">
+      {showDamage && <span className="damage-notice" role="status" data-speech-ignore>Enemy hit · Shield lost</span>}
       <div className="mission-canvas" ref={surface} tabIndex={0} role="group" aria-label={state.subject === 'spelling' && state.phase !== 'burst'
         ? 'Your ship waits while you type the word. Use the spelling input.' : 'Fly your ship with WASD, arrow keys, or relative drag.'} data-testid="mission-flight" />
       {state.subject === 'spelling' && state.spelling && !['burst', 'rescue', 'landing', 'ended'].includes(state.phase)

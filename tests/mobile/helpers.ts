@@ -24,7 +24,7 @@ export async function seedMobileMission(page: Page, subject: 'words' | 'spelling
         subjects: { enabled: { words: true, phonics: false, math: false, spelling: subject === 'spelling' }, weights: { words: subject === 'words' ? 1 : 0, phonics: 0, math: 0, spelling: subject === 'spelling' ? 1 : 0 }, mathMax: 10, addition: true, subtraction: true, mathVisuals: false } });
       const words = tx.objectStore('words').getAll();
       words.onsuccess = () => words.result.forEach(word => {
-        const active = ['rug', 'class'].includes(word.normalizedText);
+        const active = subject === 'spelling' ? word.normalizedText === 'rug' : ['rug', 'class'].includes(word.normalizedText);
         tx.objectStore('words').put({ ...word, active, audioRef: null, audioStatus: 'approved_tts:mobile-test-local' });
         if (active) {
           const timestamp = new Date(Date.now() - 7 * 86400000).toISOString();

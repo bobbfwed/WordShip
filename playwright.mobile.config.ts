@@ -1,14 +1,14 @@
-import { defineConfig, devices, webkit } from '@playwright/test';
+import { defineConfig, devices, webkit, type Project } from '@playwright/test';
 import { existsSync } from 'node:fs';
 
-const projects = [
+const projects: Project[] = [
   { name: 'small-android-chromium', use: { ...devices['Pixel 7'] } },
   { name: 'small-iphone-shaped-chromium', use: { ...devices['iPhone 13'], browserName: 'chromium' as const } },
   { name: 'tablet-chromium', use: { ...devices['iPad Mini'], browserName: 'chromium' as const } },
 ];
 
 if (existsSync(webkit.executablePath())) {
-  projects.push({ name: 'iphone-webkit', use: { ...devices['iPhone 13'], browserName: 'webkit' as const } } as (typeof projects)[number]);
+  projects.push({ name: 'iphone-webkit', use: { ...devices['iPhone 13'], browserName: 'webkit' } });
 }
 
 export default defineConfig({

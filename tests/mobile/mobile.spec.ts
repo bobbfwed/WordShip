@@ -15,6 +15,9 @@ test('hangar and ship builder fit the emulated phone or tablet without clipping 
   const tabs = page.getByRole('navigation', { name: 'Ship part categories' }).getByRole('button');
   await expect(tabs.first()).toBeVisible();
   expect(await tabs.evaluateAll(elements => Math.min(...elements.map(element => element.getBoundingClientRect().height)))).toBeGreaterThanOrEqual(44);
+  await page.setViewportSize({ width: 320, height: 700 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true);
+  expect(await tabs.evaluateAll(elements => Math.min(...elements.map(element => element.getBoundingClientRect().height)))).toBeGreaterThanOrEqual(44);
 });
 
 test('touch steering works while replay controls stay in place and the page does not scroll', async ({ page, context }, testInfo) => {
@@ -84,6 +87,10 @@ test('spelling input events survive a background interruption without dropping a
     viewport.dispatchEvent(new Event('resize'));
   });
   await expect.poll(() => page.locator('html').evaluate(element => getComputedStyle(element).getPropertyValue('--mobile-viewport-height').trim())).toBe('360px');
+  await expect.poll(() => input.evaluate(element => {
+    const panel = element.closest('.spelling-panel')!.getBoundingClientRect(), field = element.getBoundingClientRect();
+    return field.top >= panel.top && field.bottom <= panel.bottom;
+  })).toBe(true);
   const visibleBounds = await page.evaluate(() => {
     const panel = document.querySelector('[data-testid="spelling-panel"]')!.getBoundingClientRect();
     const field = document.querySelector('[data-testid="spelling-input"]')!.getBoundingClientRect();
@@ -94,6 +101,13 @@ test('spelling input events survive a background interruption without dropping a
   expect(visibleBounds.panelBottom).toBeLessThanOrEqual(visibleBounds.bottom + 1);
   expect(visibleBounds.fieldTop).toBeGreaterThanOrEqual(visibleBounds.top - 1);
   expect(visibleBounds.fieldBottom).toBeLessThanOrEqual(visibleBounds.bottom + 1);
+  expect(visibleBounds.fieldTop).toBeGreaterThanOrEqual(visibleBounds.panelTop);
+  expect(visibleBounds.fieldBottom).toBeLessThanOrEqual(visibleBounds.panelBottom);
+  const controls = await page.locator('.mission-hud button, .mission-controls button, .page-speech button').evaluateAll(elements => elements.map(element => {
+    const box = element.getBoundingClientRect();
+    return { top: box.top, bottom: box.bottom, width: box.width, height: box.height };
+  }));
+  expect(controls.every(box => box.top >= visibleBounds.top && box.bottom <= visibleBounds.bottom && box.width >= 44 && box.height >= 44)).toBe(true);
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
   await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, value: true }); document.dispatchEvent(new Event('visibilitychange')); });
   await expect(page.getByRole('button', { name: 'Resume', exact: true })).toBeVisible();

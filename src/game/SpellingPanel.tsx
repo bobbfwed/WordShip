@@ -4,9 +4,75 @@ import { spellingCharacter } from '../learning/spelling';
 
 export function SpellingPanel({ mission, state, blocked }: { mission: WordMission; state: MissionSnapshot; blocked: boolean }) {
   const field = useRef<HTMLInputElement>(null);
+  const composing = useRef(false);
   const spelling = state.spelling!;
   const enabled = mission.inputEnabled && ['choice', 'assist'].includes(state.phase) && !spelling.timedOut;
-  useEffect(() => { if (enabled) field.current?.focus({ preventScroll: true }); }, [enabled, state.promptId]);
+  const liveInputState = useRef({ mission, enabled, prefix: spelling.correctPrefix });
+  liveInputState.current = { mission, enabled, prefix: spelling.correctPrefix };
+  useEffect(() => {
+    if (!enabled || !field.current) return;
+    field.current.focus({ preventScroll: true });
+    field.current.scrollIntoView({ block: 'nearest' });
+  }, [enabled, state.promptId]);
+  useEffect(() => {
+    const input = field.current, panel = input?.closest<HTMLElement>('.spelling-panel');
+    if (!input || !panel || !('ResizeObserver' in window)) return;
+    let frame = 0;
+    const revealInput = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        if (document.activeElement !== input) return;
+        const bounds = panel.getBoundingClientRect(), answer = input.getBoundingClientRect();
+        const top = bounds.top + panel.clientTop, bottom = top + panel.clientHeight;
+        // Scroll only this panel: scrolling the document can make a mobile
+        // browser pan its visual viewport again while the keyboard is opening.
+        if (answer.bottom > bottom) panel.scrollTop += answer.bottom - bottom;
+        else if (answer.top < top) panel.scrollTop -= top - answer.top;
+      });
+    };
+    const observer = new ResizeObserver(revealInput);
+    observer.observe(panel);
+    return () => { cancelAnimationFrame(frame); observer.disconnect(); };
+  }, []);
+  useEffect(() => {
+    const input = field.current;
+    if (!input) return;
+    const onBeforeInput = (event: InputEvent) => {
+      if (!event.cancelable) return;
+      event.preventDefault();
+      const current = liveInputState.current;
+      if (!current.enabled || !current.mission.inputEnabled || composing.current || event.isComposing) return;
+      if (event.inputType === 'deleteContentBackward') { void current.mission.typeSpelling('Backspace'); return; }
+      if (event.inputType !== 'insertText' || !event.data || event.data.length !== 1) return;
+      const character = spellingCharacter(event.data);
+      if (character) void current.mission.typeSpelling(character);
+    };
+    const onInput = (event: Event) => {
+      // Fallback for browsers that emit input without a cancelable beforeinput.
+      const native = event as InputEvent;
+      const rendered = liveInputState.current;
+      const missionPrefix = rendered.mission.snapshot().spelling?.correctPrefix ?? rendered.prefix;
+      const current = { ...rendered, prefix: missionPrefix, enabled: rendered.enabled && rendered.mission.inputEnabled };
+      const value = input.value;
+      input.value = current.prefix;
+      if (!current.enabled || composing.current || native.isComposing) return;
+      if (native.inputType === 'insertText' && native.data?.length === 1
+        && value.toLowerCase() === current.prefix + native.data.toLowerCase()) {
+        const character = spellingCharacter(native.data);
+        if (character) void current.mission.typeSpelling(character);
+      } else if (native.inputType === 'deleteContentBackward' && value === current.prefix.slice(0, -1)) {
+        void current.mission.typeSpelling('Backspace');
+      }
+      // Mission mutates its snapshot before its async persistence work begins.
+      input.value = current.mission.snapshot().spelling?.correctPrefix ?? current.prefix;
+    };
+    input.addEventListener('beforeinput', onBeforeInput);
+    input.addEventListener('input', onInput);
+    return () => {
+      input.removeEventListener('beforeinput', onBeforeInput);
+      input.removeEventListener('input', onInput);
+    };
+  }, []);
   const seconds = Math.ceil(spelling.remainingMs / 1000);
   return <section className="spelling-panel" data-testid="spelling-panel" data-speech-ignore aria-label="Spelling practice">
     <div className="spelling-status"><strong>{state.phase === 'saving' ? 'Saving your progress…' : spelling.timedOut ? 'Your letters are safe' : state.speaking ? 'Listen to your word…' : 'Type what you heard'}</strong>
@@ -16,29 +82,27 @@ export function SpellingPanel({ mission, state, blocked }: { mission: WordMissio
     <div className="spelling-letters" aria-hidden="true">{Array.from({ length: spelling.totalLetters }, (_, index) =>
       <span key={index} className={index < spelling.correctPrefix.length ? 'filled' : ''}>{spelling.correctPrefix[index] ?? '·'}</span>)}</div>
     <label htmlFor="spelling-input" className="field-label">Type the word</label>
-    <input ref={field} id="spelling-input" data-testid="spelling-input" type="text" inputMode="text" value={spelling.correctPrefix}
-      autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false} readOnly={!enabled}
-      aria-describedby="spelling-feedback spelling-keyboard-help" placeholder="Start typing…"
-      onPaste={event => event.preventDefault()} onDrop={event => event.preventDefault()}
+    <input ref={field} id="spelling-input" data-testid="spelling-input" type="text" inputMode="text" enterKeyHint="done"
+      value={spelling.correctPrefix} autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false}
+      readOnly={!enabled} aria-label="Spelling answer input" aria-describedby="spelling-feedback spelling-keyboard-help"
+      data-1p-ignore="true" data-lpignore="true" placeholder="Start typing…"
+      onChange={() => { /* Native input listeners validate and route keyboard entry. */ }}
+      onCompositionStart={() => { composing.current = true; }}
+      onCompositionEnd={event => { composing.current = false; event.currentTarget.value = mission.snapshot().spelling?.correctPrefix ?? spelling.correctPrefix; }}
+      onPaste={event => event.preventDefault()} onDrop={event => event.preventDefault()} onDragOver={event => event.preventDefault()}
       onKeyDown={event => {
-        if (event.ctrlKey || event.metaKey || event.altKey || event.nativeEvent.isComposing) return;
+        if (event.ctrlKey || event.metaKey || event.altKey || event.nativeEvent.isComposing || composing.current) return;
         if (event.key !== 'Backspace' && !spellingCharacter(event.key)) return;
-        event.preventDefault(); event.stopPropagation();
-        if (!event.repeat && mission.inputEnabled) void mission.typeSpelling(event.key);
-      }}
-      onChange={event => {
-        if (!mission.inputEnabled) return;
-        const value = event.target.value.toLowerCase().replaceAll('’', "'");
-        if (value.startsWith(spelling.correctPrefix) && value.length === spelling.correctPrefix.length + 1)
-          void mission.typeSpelling(value.at(-1)!);
-        else if (value === spelling.correctPrefix.slice(0, -1)) void mission.typeSpelling('Backspace');
+        event.stopPropagation();
+        // Let the browser produce beforeinput/input; these paths handle the
+        // entry once and also cover soft keyboards without a keydown event.
+        if (event.repeat) event.preventDefault();
       }} />
     <p id="spelling-feedback" className={spelling.lastMistake ? 'spelling-error' : 'spelling-feedback'} role="status">
       {spelling.lastMistake ? `“${spelling.lastMistake}” isn’t the next letter. Try another letter.`
         : spelling.timedOut ? 'Time for a breather. Try this word again when you’re ready.'
         : state.phase === 'feedback' ? 'Word complete! Adventure Star earned.' : 'Correct letters stay. Keep going!'}</p>
     {spelling.timedOut && <button className="button primary" disabled={blocked || Boolean(state.saveError)} onClick={() => {
-      // Keep focus inside the mission before this button disappears during the prompt.
       field.current?.focus({ preventScroll: true }); mission.retrySpelling();
     }}>Try this word again</button>}
     <p id="spelling-keyboard-help" className="fine-print">Backspace undoes a letter. Use Replay to hear the word again; Help shows its spelling.</p>
