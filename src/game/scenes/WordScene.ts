@@ -205,7 +205,8 @@ export class WordScene extends Phaser.Scene {
     const tooWide = state.options.length !== 4
       && state.options.some(word => this.measurement.measureText(word.displayText).width > rect.width * .85 - 28);
     const positions = podLayout(state.options.length, column, state.subject === 'math' && state.mathVisuals);
-    const layoutMessage = rect.height < (state.subject === 'spelling' && state.phase !== 'burst' ? 180 : 430) || tooWide ? 'Turn your device upright or make this window taller. Your mission will wait.' : '';
+    const needsFlightLayout = state.subject !== 'spelling' || state.phase === 'burst';
+    const layoutMessage = needsFlightLayout && (rect.height < 430 || tooWide) ? 'Turn your device upright or make this window taller. Your mission will wait.' : '';
     if (layoutMessage !== this.layoutMessage) {
       this.layoutMessage = layoutMessage; this.mission.pause('layout', Boolean(layoutMessage)); this.onLayout(layoutMessage);
     }
