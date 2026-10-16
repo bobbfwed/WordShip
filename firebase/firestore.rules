@@ -91,13 +91,13 @@ service cloud.firestore {
         : kind == 'rewardGrants' ? validReward(payload)
         : kind == 'sessionEvents' ? validSession(payload)
         : kind == 'wordOps' ? validWordOp(payload)
-        : kind == 'settingsOps' ? validFieldOp(payload, ['precision', 'reducedEffects', 'narrationVolume', 'effectsVolume', 'musicVolume', 'missionMinutes', 'missionComposition', 'subjectMode', 'timezone'])
+        : kind == 'settingsOps' ? validFieldOp(payload, ['precision', 'reducedEffects', 'screenShake', 'narrationVolume', 'effectsVolume', 'musicVolume', 'missionMinutes', 'missionComposition', 'subjectMode', 'timezone'])
         : kind == 'loadoutOps' ? validLoadout(payload)
         : kind == 'salvageAwards' ? validSalvageAward(payload)
         : kind == 'collectionOps' ? validCollection(payload)
         : kind == 'inventoryOps' ? validInventory(payload)
         : kind == 'phonicsOps' ? validPhonics(payload)
-        : kind == 'profileOps' ? validFieldOp(payload, ['timezone', 'precision', 'reducedEffects', 'narrationVolume', 'effectsVolume', 'musicVolume', 'missionMinutes', 'missionComposition', 'subjectMode'])
+        : kind == 'profileOps' ? validFieldOp(payload, ['timezone', 'precision', 'reducedEffects', 'screenShake', 'narrationVolume', 'effectsVolume', 'musicVolume', 'missionMinutes', 'missionComposition', 'subjectMode'])
         : kind == 'playLogs' ? validPlayLog(payload) : false;
     }
 
@@ -215,7 +215,7 @@ service cloud.firestore {
 
     function fieldValueValid(field, value) {
       return field == 'missionComposition' ? validMissionComposition(value)
-        : (field in ['precision', 'reducedEffects'] && value is bool)
+        : (field in ['precision', 'reducedEffects', 'screenShake'] && value is bool)
         || (field in ['narrationVolume', 'effectsVolume', 'musicVolume'] && (value is int || value is float) && value >= 0 && value <= 1)
         || (field == 'missionMinutes' && value is int && value >= 1 && value <= 5)
         || (field == 'subjectMode' && value in ['mixed', 'words', 'phonics', 'math', 'spelling'])

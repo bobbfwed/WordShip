@@ -83,7 +83,7 @@ export async function decodeWords(file: Blob, timezone: string): Promise<WordPac
 function validateRecords(raw: Obj): Omit<SaveSnapshot, 'audio'> & { audio: Obj[] } {
   shape(raw, 'profile words events grants sessions playLogs salvageAwards inventory audio phonics syncRecords');
   const profile = object(raw.profile);
-  shape(profile, 'id nickname avatar createdAt timezone voiceURI remoteVoiceConsent sampleReviewed voiceReviewed cuesReviewed deviceId precision reducedEffects narrationVolume effectsVolume musicVolume missionMinutes missionComposition pageSpeech subjects subjectMode cloudOwnerUid cloudPlayerId');
+  shape(profile, 'id nickname avatar createdAt timezone voiceURI remoteVoiceConsent sampleReviewed voiceReviewed cuesReviewed deviceId precision reducedEffects screenShake narrationVolume effectsVolume musicVolume missionMinutes missionComposition pageSpeech subjects subjectMode cloudOwnerUid cloudPlayerId');
   if (profile.cloudOwnerUid !== undefined) { id(profile.cloudOwnerUid); if (profile.cloudOwnerUid.length > 128 || profile.cloudPlayerId !== 'primary') fail('Invalid cloud backup identity.'); }
   if (profile.cloudPlayerId !== undefined && profile.cloudOwnerUid === undefined) fail('Missing cloud backup owner.');
   let syncRecords: SyncRecord[] | undefined;
@@ -103,7 +103,7 @@ function validateRecords(raw: Obj): Omit<SaveSnapshot, 'audio'> & { audio: Obj[]
   text(profile.nickname, 30); stamp(profile.createdAt); text(profile.timezone, 100);
   try { new Intl.DateTimeFormat('en', { timeZone: profile.timezone }); } catch { fail('Invalid profile timezone.'); }
   text(profile.voiceURI); bool(profile.remoteVoiceConsent); bool(profile.sampleReviewed);
-  for (const field of ['voiceReviewed', 'cuesReviewed', 'precision', 'reducedEffects']) if (profile[field] !== undefined) bool(profile[field]);
+  for (const field of ['voiceReviewed', 'cuesReviewed', 'precision', 'reducedEffects', 'screenShake']) if (profile[field] !== undefined) bool(profile[field]);
   if (profile.deviceId !== undefined) id(profile.deviceId);
   for (const field of ['narrationVolume', 'effectsVolume', 'musicVolume']) if (profile[field] !== undefined && (typeof profile[field] !== 'number' || !Number.isFinite(profile[field]) || profile[field] < 0 || profile[field] > 1)) fail();
   if (profile.missionMinutes !== undefined) { number(profile.missionMinutes, 5); if (!profile.missionMinutes) fail(); }

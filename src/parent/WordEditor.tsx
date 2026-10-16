@@ -99,6 +99,7 @@ export function WordEditor(props: Props) {
       <label className="check-label"><input type="checkbox" disabled={!cuesPreviewed && !settings.cuesReviewed} checked={settings.cuesReviewed ?? false} onChange={event => changeSettings({ ...settings, cuesReviewed: event.target.checked })} />I listened and the mission cues are clear.</label>
       <label className="check-label"><input type="checkbox" checked={settings.precision ?? false} onChange={event => changeSettings({ ...settings, precision: event.target.checked })} />Precision controls: tap/click a pod to command capture.</label>
       <label className="check-label"><input type="checkbox" checked={settings.reducedEffects ?? matchMedia('(prefers-reduced-motion: reduce)').matches} onChange={event => changeSettings({ ...settings, reducedEffects: event.target.checked })} />Reduced effects: calmer engine, fewer particles, no shake.</label>
+      <label className="check-label"><input type="checkbox" checked={settings.screenShake ?? !matchMedia('(prefers-reduced-motion: reduce)').matches} onChange={event => changeSettings({ ...settings, screenShake: event.target.checked })} />Brief screen shake after enemy damage during combat. Reduced effects always disables shake.</label>
       <label className="field-label" htmlFor="parent-voice">Whole-word device voice</label>
       <select id="parent-voice" value={settings.voiceURI} onChange={event => changeSettings({ ...settings, voiceURI: event.target.value })}>
         <option value="">Use approved recordings</option>

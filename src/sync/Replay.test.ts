@@ -4,7 +4,7 @@ import { replaySettingsOps } from './ReplaySettingsOps';
 import { replayWordOps } from './ReplayWordOps';
 import { resolveConflicts } from './ConflictResolver';
 import { Outbox, type OutboxStore } from './Outbox';
-import type { SyncRecord } from './types';
+import { validateSyncRecord, type SyncRecord } from './types';
 
 function record(kind: SyncRecord['kind'], id: string, logicalTime: number, payload: Record<string, unknown>, deviceId = 'device-a'): SyncRecord {
   return { schemaVersion: 1, ownerUid: 'owner', playerId: 'primary', deviceId, id, deviceSequence: logicalTime + 1,
@@ -44,6 +44,12 @@ it('replays settings winners and exposes only contradictory parent edits as conf
   const second = record('settingsOps', 'setting-b', 3, { field: 'precision', value: false }, 'device-b');
   expect(replaySettingsOps([second, first]).values.precision).toBe(false);
   expect(resolveConflicts([create, first, second])).toMatchObject([{ scope: 'settingsOps', field: 'precision', selected: second }]);
+});
+
+it('accepts an optional saved screen-shake preference while validating its boolean value', () => {
+  const valid = record('settingsOps', 'shake-setting', 4, { field: 'screenShake', value: false });
+  expect(() => validateSyncRecord(valid)).not.toThrow();
+  expect(() => validateSyncRecord({ ...valid, payload: { field: 'screenShake', value: 'yes' } })).toThrow();
 });
 
 it('keeps the durable outbox idempotent and rejects same-ID payload changes', async () => {

@@ -20,6 +20,7 @@ export type MissionSnapshot = {
   subject: Subject; instruction: string;
   assisted: boolean; paused: boolean; speaking: boolean; shields: number; power: number; queuedPower: boolean;
   nova: number; ability: NonNullable<Loadout['power']>; effect: Loadout['power'] | null; stars: number; lifetimeStars: number; completedQuestions: number; totalQuestions: number; mathVisuals: boolean; activeMs: number;
+  combatDamageCount: number;
   supportOffered: boolean; audioError: string; saveError: string; attempt: number; endReason: string | null;
   spelling?: SpellingState;
 };
@@ -105,6 +106,7 @@ export class WordMission {
       assisted: false, paused: false, speaking: false, shields: 3, power: 0, queuedPower: false, nova: 0,
       ability: plan?.ability ?? 'nova', effect: null, stars: 0, lifetimeStars, completedQuestions: 0, totalQuestions: this.questions.length,
       mathVisuals: plan?.settings.mathVisuals !== false, activeMs: 0, supportOffered: false,
+      combatDamageCount: 0,
       audioError: '', saveError: '', attempt: 0, endReason: null };
   }
 
@@ -362,6 +364,7 @@ export class WordMission {
     if (this.state.phase !== 'burst' || this.pauses.size || elapsed - this.damageAt < defaults.gameplay.combatDamageCooldownMs) return;
     if (this.state.effect === 'shield' && elapsed < this.effectUntil) return;
     this.damageAt = elapsed; this.state.shields = Math.max(0, this.state.shields - 1);
+    this.state.combatDamageCount++;
     if (!this.state.shields) this.rescue('burst');
     this.emit();
   }

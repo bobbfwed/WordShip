@@ -11,6 +11,7 @@ import { CombatPatterns, pulseFrameIndex, pulseFramePath, PULSE_IDS, type PulseI
 import { createMapLayers, drawScenery, formationPoint, loadMapLayers, parallaxRates } from '../scenery';
 import { createTrailEmitter, queueTrailAsset, type TrailEmitterHandle } from '../../expansion/trails';
 import { createShipContainer, queueShipLayers } from '../../expansion/shipRenderer';
+import { consumeCombatDamage, shouldShakeForCombatDamage } from '../damageFeedback';
 
 type Pod = { id: string; x: number; y: number; targetY: number };
 type Enemy = { image: Phaser.GameObjects.Image; active: boolean; velocity: number; phase: number; kind: number; fireAt: number; hp: number; maxHp: number };
@@ -51,6 +52,8 @@ export class WordScene extends Phaser.Scene {
   private readonly scrap = Array.from({ length: 24 }, () => ({ x: 0, y: 0, active: false }));
   private rescuer!: Phaser.GameObjects.Image;
   private reportAt = 0;
+  private seenCombatDamage = 0;
+  private damageFlashUntil = 0;
   private readonly random: () => number;
   private readonly enemies: Enemy[] = [];
   private readonly enemyShots: EnemyShot[] = Array.from({ length: 18 }, () => ({ x: 0, y: 0, vx: 0, vy: 0, active: false }));
@@ -61,7 +64,7 @@ export class WordScene extends Phaser.Scene {
   constructor(private readonly surface: HTMLElement, private readonly mission: WordMission,
     private readonly audio: WordAudio, private readonly precision: boolean, private readonly reduced: boolean,
     private readonly onReady: () => void, private readonly onError: () => void, private readonly onLayout: (message: string) => void,
-    private readonly loadout: Loadout) {
+    private readonly loadout: Loadout, private readonly screenShake = false) {
     super('word-mission'); this.state = mission.snapshot(); this.random = seededRandom(mission.session.seed ^ 0xA521);
     this.measurement.font = '600 24px "Segoe UI", sans-serif';
   }
@@ -109,7 +112,16 @@ export class WordScene extends Phaser.Scene {
     });
     this.input.on('pointerup', () => { this.drag = undefined; });
     const unsubscribe = this.mission.subscribe(state => {
-      if (state.shields < this.state.shields) { this.explode(this.ship.x, this.ship.y, 0xf2c16d, 8); this.audio.effect('hit'); this.ship.y = Math.min(1170, this.ship.y + 30); }
+      const damage = consumeCombatDamage(state.combatDamageCount, this.seenCombatDamage);
+      this.seenCombatDamage = damage.previous;
+      if (damage.changed) {
+        this.damageFlashUntil = this.visualTime + .48;
+        this.explode(this.ship.x, this.ship.y, 0xf2c16d, 8);
+        this.audio.effect('hit');
+        this.ship.y = Math.min(1170, this.ship.y + 30);
+        if (shouldShakeForCombatDamage(state.phase, this.screenShake, this.reduced)) this.cameras.main.shake(130, .0018);
+      }
+      if (state.paused || state.phase !== 'burst') this.cameras.main.resetFX();
       if (state.phase === 'rescue' && this.state.phase !== 'rescue') { this.ship.setPosition(360, 1100); this.enemies.forEach(enemy => { enemy.active = false; enemy.image.setVisible(false); }); }
       this.state = state;
       // Input can be temporarily gated while an answer is saved or feedback is
@@ -402,6 +414,11 @@ export class WordScene extends Phaser.Scene {
     }
     this.trailEmitter?.update(dt, this.reduced);
     this.effects.lineStyle(2, state.phase === 'rescue' ? 0xfacb70 : 0x70e0d2, .3).strokeCircle(this.ship.x, this.ship.y, state.phase === 'rescue' ? 76 : 58);
+    if (this.visualTime < this.damageFlashUntil) {
+      const progress = (this.damageFlashUntil - this.visualTime) / .48;
+      this.effects.lineStyle(this.reduced ? 3 : 5, 0xffaa76, .88 * progress).strokeCircle(this.ship.x, this.ship.y, 70 + (1 - progress) * 16);
+      this.effects.lineStyle(2, 0xffe2a8, .72 * progress).strokeCircle(this.ship.x, this.ship.y, 54);
+    }
     if (state.effect) this.effects.lineStyle(this.reduced ? 2 : 5, state.effect === 'shield' ? 0x9bd8ff : state.effect === 'slow' ? 0xdac0ff : 0xf9cd73, .7).strokeCircle(this.ship.x, this.ship.y, 75);
     this.rescuer.setVisible(state.phase === 'rescue').setPosition(this.ship.x + Math.sin(this.cosmeticTime * 4) * 20, this.ship.y - 125);
     const novaAge = this.cosmeticTime - this.novaAt;

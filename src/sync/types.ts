@@ -132,7 +132,7 @@ export function validateSyncPayload(kind: SyncKind, payload: Record<string, unkn
     } else if (!['archive','reactivate'].includes(String(action))||!hasShape(payload,['action','wordKey'])) fail();
   } else if (kind==='settingsOps'||kind==='profileOps') {
     const field=payload.field,value=payload.value;
-    const roots=['precision','reducedEffects','narrationVolume','effectsVolume','musicVolume','missionMinutes','missionComposition','subjectMode','timezone'];
+    const roots=['precision','reducedEffects','screenShake','narrationVolume','effectsVolume','musicVolume','missionMinutes','missionComposition','subjectMode','timezone'];
     if (!hasShape(payload,['field','value'])||typeof field!=='string'||!safeSettingsField(field,roots)||!validSettingValue(field,value)) fail();
   } else if (kind==='loadoutOps') {
     if (!hasShape(payload,['slot','value'])||typeof payload.slot!=='string'||typeof payload.value!=='string'
@@ -174,7 +174,7 @@ function safeSettingsField(field: string, roots: string[]): boolean {
 }
 
 function validSettingValue(field: string, value: unknown): boolean {
-  if (['precision','reducedEffects'].includes(field) || /^pageSpeech\./.test(field) || /^subjects\.enabled\./.test(field)
+  if (['precision','reducedEffects','screenShake'].includes(field) || /^pageSpeech\./.test(field) || /^subjects\.enabled\./.test(field)
     || ['subjects.addition','subjects.subtraction','subjects.mathVisuals'].includes(field)) return typeof value==='boolean';
   if (['narrationVolume','effectsVolume','musicVolume'].includes(field)) return typeof value==='number'&&Number.isFinite(value)&&value>=0&&value<=1;
   if (field==='missionMinutes') return int(value,5)&&(value as number)>=1;

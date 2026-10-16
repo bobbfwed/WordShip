@@ -37,6 +37,16 @@ beforeEach(async () => environment.clearFirestore());
 afterAll(async () => { await environment.cleanup(); });
 
 describe('Firestore immutable family record rules', () => {
+  it('accepts the optional screen-shake setting only as a boolean', async () => {
+    const db = environment.authenticatedContext(owner).firestore();
+    await assertSucceeds(setDoc(doc(db, 'families', owner, 'settingsOps', 'screen-shake'), familyRecord(owner, 'screen-shake', 'settingsOps', {
+      field: 'screenShake', value: false,
+    })));
+    await assertFails(setDoc(doc(db, 'families', owner, 'settingsOps', 'screen-shake-invalid'), familyRecord(owner, 'screen-shake-invalid', 'settingsOps', {
+      field: 'screenShake', value: 'yes',
+    })));
+  });
+
   it('denies unauthenticated access and keeps family records isolated by UID', async () => {
     const path = doc(environment.unauthenticatedContext().firestore(), 'families', owner, 'rewardGrants', 'grant-unauth');
     await assertFails(setDoc(path, grantRecord(owner, 'grant-unauth')));

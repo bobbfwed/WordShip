@@ -102,6 +102,7 @@ describe('word mission integrity', () => {
     await mission.capture(mission.snapshot().target!.id, 'precision'); await settle(); await advance(600);
     expect(mission.snapshot()).toMatchObject({ phase: 'burst', power: 0, queuedPower: false, effect: ability === 'nova' ? 'pulse.nova-burst' : ability, nova: ability === 'nova' ? 1 : 0 });
     const shields = mission.snapshot().shields; mission.combatHit(); expect(mission.snapshot().shields).toBe(ability === 'shield' ? shields : shields - 1);
+    expect(mission.snapshot().combatDamageCount).toBe(ability === 'shield' ? 0 : 1);
     await advance(3000); expect(mission.snapshot().phase).toBe('choice');
     const beforeWrong = mission.snapshot().shields, newWrong = mission.snapshot().options.find(option => option.id !== mission.snapshot().target!.id)!;
     await mission.capture(newWrong.id, 'precision'); await settle(); expect(mission.snapshot().shields).toBe(beforeWrong - 1);
@@ -175,6 +176,24 @@ describe('word mission integrity', () => {
     expect(events[2].priorHelp).toBe(true);
     expect(mission.snapshot().stars).toBe(1);
     expect(mission.snapshot().shields).toBe(3);
+    expect(mission.snapshot().combatDamageCount).toBe(0);
+  });
+
+  it('signals only accepted enemy damage, including the zero-shield rescue hit', async () => {
+    const { mission, advance } = setup(); await mission.start(); await settle();
+    await mission.capture(mission.snapshot().options.find(option => option.id !== mission.snapshot().target!.id)!.id, 'touch');
+    await settle();
+    expect(mission.snapshot()).toMatchObject({ shields: 2, combatDamageCount: 0 });
+    await mission.capture(mission.snapshot().target!.id, 'touch'); await settle(); await advance(600);
+    mission.combatHit();
+    expect(mission.snapshot()).toMatchObject({ shields: 2, combatDamageCount: 1, phase: 'burst' });
+    mission.combatHit(); // cooldown hit is a no-op
+    expect(mission.snapshot().combatDamageCount).toBe(1);
+    mission.pause('background', true); mission.combatHit();
+    expect(mission.snapshot().combatDamageCount).toBe(1);
+    mission.pause('background', false);
+    await advance(1500); mission.combatHit();
+    expect(mission.snapshot()).toMatchObject({ shields: 1, combatDamageCount: 2, phase: 'burst' });
   });
 
   it('does not turn help into independent evidence and does not stop supportive capture', async () => {
@@ -263,7 +282,7 @@ describe('word mission integrity', () => {
     await mission.capture(mission.snapshot().target!.id, 'touch'); await settle(); await advance(600);
     const prompt = mission.snapshot().promptId;
     mission.combatHit(); await advance(1500); mission.combatHit();
-    expect(mission.snapshot().phase).toBe('rescue');
+    expect(mission.snapshot()).toMatchObject({ phase: 'rescue', shields: 0, combatDamageCount: 4 });
     await advance(1400);
     expect(mission.snapshot().shields).toBe(3);
     expect(mission.snapshot().promptId).toBe(prompt);

@@ -12,7 +12,7 @@ import { subjectSettings } from '../learning/subjects';
 async function fixture() {
   const name = `backup-${crypto.randomUUID()}`, repository = new IndexedDBProfileRepository(name);
   const { profile, words } = await repository.load(), now = new Date().toISOString();
-  await repository.saveProfile({ ...profile, nickname: 'Saved pilot', missionMinutes: 2 });
+  await repository.saveProfile({ ...profile, nickname: 'Saved pilot', missionMinutes: 2, screenShake: false });
   const session: Session = { id: 'mission', profileId: profile.id, seed: 42, plannedSubjects: ['words'],
     activeDurationMs: 1234.56, plannedDurationMs: 120000, startedAt: now, endedAt: now, endReason: 'finish_now', completedPromptCount: 5 };
   await repository.saveSession(session);
@@ -61,6 +61,7 @@ describe('portable WordShip backups', () => {
     const reopened = new IndexedDBProfileRepository(saved.name);
     expect((await reopened.load()).words).toEqual(original.words);
     expect((await reopened.load()).profile.missionMinutes).toBe(2);
+    expect((await reopened.load()).profile.screenShake).toBe(false);
     await reopened.close(); await saved.cleanup();
   });
   it('merges word-only metadata by normalized spelling while retaining IDs, age, approval, inventory and evidence unless conflicts are chosen', async () => {

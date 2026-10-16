@@ -27,6 +27,7 @@ export type Profile = {
   deviceId?: string;
   precision?: boolean;
   reducedEffects?: boolean;
+  screenShake?: boolean;
   narrationVolume?: number;
   effectsVolume?: number;
   musicVolume?: number;
@@ -256,7 +257,7 @@ export class IndexedDBProfileRepository implements ProfileRepository, ProgressRe
     // Settings forms can predate an image edit. Image changes use the focused update below.
     const saved = { ...profile, avatar: current?.avatar ?? profile.avatar };
     await store.put(saved);
-    if (current) for (const field of ['timezone', 'precision', 'reducedEffects', 'narrationVolume', 'effectsVolume', 'musicVolume', 'missionMinutes', 'missionComposition', 'subjects', 'subjectMode', 'pageSpeech'] as const) {
+    if (current) for (const field of ['timezone', 'precision', 'reducedEffects', 'screenShake', 'narrationVolume', 'effectsVolume', 'musicVolume', 'missionMinutes', 'missionComposition', 'subjects', 'subjectMode', 'pageSpeech'] as const) {
       if (JSON.stringify(current[field]) !== JSON.stringify(saved[field]) && saved[field] !== undefined)
         for (const [setting, value] of flattenSettings(saved[field], field)) await this.queueOperation(tx, profile.id, 'settingsOps', { field: setting, value });
     }
@@ -464,7 +465,7 @@ export class IndexedDBProfileRepository implements ProfileRepository, ProgressRe
         await this.queueSync(tx, profileId, 'salvageAwards', award.id, { award: { ...award, profileId: undefined } }, award.createdAt);
       for (const item of (await tx.objectStore('phonics').getAll()).filter(sound => sound.profileId === profileId))
         await this.queueInitialOperation(tx, profileId, 'phonicsOps', { action: 'set', sound: { ...item, audioRef: null, profileId: undefined } });
-      const safeFields = ['timezone', 'precision', 'reducedEffects', 'narrationVolume', 'effectsVolume', 'musicVolume', 'missionMinutes', 'missionComposition', 'subjects', 'subjectMode', 'pageSpeech'];
+      const safeFields = ['timezone', 'precision', 'reducedEffects', 'screenShake', 'narrationVolume', 'effectsVolume', 'musicVolume', 'missionMinutes', 'missionComposition', 'subjects', 'subjectMode', 'pageSpeech'];
       for (const field of safeFields) if (profile[field as keyof Profile] !== undefined)
         for (const [setting, value] of flattenSettings(profile[field as keyof Profile], field))
           await this.queueInitialOperation(tx, profileId, 'settingsOps', { field: setting, value });
@@ -527,7 +528,7 @@ export class IndexedDBProfileRepository implements ProfileRepository, ProgressRe
         nickname: snapshot.profile.nickname, avatar: snapshot.profile.avatar ?? currentProfile.avatar,
         cloudOwnerUid: this.ownerUid, cloudPlayerId: this.playerId };
       await profiles.put(importedProfile);
-      for (const field of ['timezone', 'precision', 'reducedEffects', 'narrationVolume', 'effectsVolume', 'musicVolume', 'missionMinutes', 'missionComposition', 'subjects', 'subjectMode', 'pageSpeech'] as const)
+      for (const field of ['timezone', 'precision', 'reducedEffects', 'screenShake', 'narrationVolume', 'effectsVolume', 'musicVolume', 'missionMinutes', 'missionComposition', 'subjects', 'subjectMode', 'pageSpeech'] as const)
         if (!hasWireLedger && importedProfile[field] !== undefined) for (const [setting, value] of flattenSettings(importedProfile[field], field))
           await this.queueOperation(tx, profileId, 'settingsOps', { field: setting, value });
 
