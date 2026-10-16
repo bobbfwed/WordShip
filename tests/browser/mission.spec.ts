@@ -142,7 +142,10 @@ test('parent hold, import deduplication, and recording review persist', async ({
   await page.reload();
   expect((await readSave(page)).words.find(word => word.normalizedText === 'class').audioStatus).toBe('approved_recording');
   await page.getByRole('button', { name: 'Play mission' }).click();
-  await expect(page.getByText('8 questions · About 2–4 minutes', { exact: false })).toBeVisible();
+  await expect(page.locator('.mission-summary > span:nth-child(1) strong')).toHaveText('8 questions');
+  await expect(page.locator('.mission-summary > span:nth-child(2) strong')).toContainText('minutes, at your pace');
+  await expect(page.getByRole('button', { name: 'Start word mission', exact: true })).toBeDisabled();
+  await expect(page.getByRole('alert')).toContainText('parent');
 });
 
 test('recorded teaching and Replay play at 75 percent with pitch preservation', { tag: '@audio' }, async ({ page }) => {
@@ -172,7 +175,7 @@ test('recorded teaching and Replay play at 75 percent with pitch preservation', 
 test('approved WAV teaching capture runs through combat and saves one star', { tag: '@audio' }, async ({ page }, testInfo) => {
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await seed(page, 'recording');
-  await expect(page.getByText('This is teaching-only practice', { exact: false })).toBeVisible();
+  await expect(page.getByText('Teaching practice · one word', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Start teaching practice' }).click();
   const mission = page.getByTestId('word-mission');
   // Startup now speaks the page title before the real recorded teaching cue and word.

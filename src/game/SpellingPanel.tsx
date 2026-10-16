@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { WordMission, MissionSnapshot } from '../learning/mission';
 import { spellingCharacter } from '../learning/spelling';
+import { UiIcon } from '../app/UiIcon';
 
 export function SpellingPanel({ mission, state, blocked }: { mission: WordMission; state: MissionSnapshot; blocked: boolean }) {
   const field = useRef<HTMLInputElement>(null);
@@ -109,13 +110,13 @@ export function SpellingPanel({ mission, state, blocked }: { mission: WordMissio
   }, []);
   const seconds = Math.ceil(spelling.remainingMs / 1000);
   return <section className="spelling-panel" data-testid="spelling-panel" data-speech-ignore aria-label="Spelling practice">
-    <div className="spelling-status"><strong>{state.phase === 'saving' ? 'Saving your progress…' : spelling.timedOut ? 'Your letters are safe' : state.speaking ? 'Listen to your word…' : 'Type what you heard'}</strong>
+    <div className="spelling-status"><strong><UiIcon name={state.speaking ? 'sound' : spelling.timedOut ? 'replay' : 'spelling'} /><span className="sr-only">{state.phase === 'saving' ? 'Saving your progress…' : spelling.timedOut ? 'Your letters are safe' : state.speaking ? 'Listen to your word…' : 'Type what you heard'}</span></strong>
       <span data-testid="spelling-timer" aria-label={`${seconds} seconds left`}>{seconds}s</span></div>
     <progress aria-label="Spelling time remaining" value={spelling.remainingMs} max={spelling.timeLimitMs} />
-    <p className="spelling-budget">25 seconds to start · 15 seconds after each letter press · {spelling.totalLetters} letters</p>
+    <p className="spelling-budget sr-only">25 seconds to start · 15 seconds after each letter press · {spelling.totalLetters} letters</p>
     <div className="spelling-letters" aria-hidden="true">{Array.from({ length: spelling.totalLetters }, (_, index) =>
       <span key={index} className={index < spelling.correctPrefix.length ? 'filled' : ''}>{spelling.correctPrefix[index] ?? '·'}</span>)}</div>
-    <label htmlFor="spelling-input" className="field-label">Type the word</label>
+    <label htmlFor="spelling-input" className="field-label">Type</label>
     <input ref={field} id="spelling-input" data-testid="spelling-input" type="text" inputMode="text" enterKeyHint="done"
       value={spelling.correctPrefix} autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false}
       readOnly={!fieldEditable} aria-label="Spelling answer input" aria-describedby="spelling-feedback spelling-keyboard-help"
@@ -133,12 +134,13 @@ export function SpellingPanel({ mission, state, blocked }: { mission: WordMissio
         if (event.repeat) event.preventDefault();
       }} />
     <p id="spelling-feedback" className={spelling.lastMistake ? 'spelling-error' : 'spelling-feedback'} role="status">
-      {spelling.lastMistake ? `“${spelling.lastMistake}” isn’t the next letter. Try another letter.`
+      <span aria-hidden="true">{spelling.lastMistake ? `“${spelling.lastMistake}”` : <UiIcon name={spelling.timedOut ? 'replay' : 'check'} />}</span>
+      <span className="sr-only">{spelling.lastMistake ? `“${spelling.lastMistake}” isn’t the next letter. Try another letter.`
         : spelling.timedOut ? 'Time for a breather. Try this word again when you’re ready.'
-        : state.phase === 'feedback' ? 'Word complete! Adventure Star earned.' : 'Correct letters stay. Keep going!'}</p>
+        : state.phase === 'feedback' ? 'Word complete! Adventure Star earned.' : 'Correct letters stay. Keep going!'}</span></p>
     {spelling.timedOut && <button className="button primary" disabled={blocked || Boolean(state.saveError)} onClick={() => {
       field.current?.focus({ preventScroll: true }); mission.retrySpelling();
-    }}>Try this word again</button>}
+    }} aria-label="Try this word again"><UiIcon name="replay" /></button>}
     <p id="spelling-keyboard-help" className="fine-print">Backspace undoes a letter. Use Replay to hear the word again; Help shows its spelling.</p>
   </section>;
 }

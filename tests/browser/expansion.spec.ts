@@ -31,34 +31,61 @@ async function seedCollection(page: Page, complete = false) {
 
 async function category(page: Page, slot: string) {
   await page.locator(`.builder-tabs button[data-slot="${slot}"]`).click();
-  await expect(page.locator('.builder-category')).toHaveCount(1);
+  await expect(page.locator('.builder-picker')).toHaveCount(1);
+  await expect(page.locator('.builder-picker-heading h2')).toBeVisible();
+}
+async function showPart(page: Page, id: string) {
+  const part = page.locator(`button[data-item-id="${id}"]`);
+  const previous = page.getByRole('button', { name: 'Previous parts' });
+  while (!(await previous.isDisabled())) await previous.click();
+  while (!(await part.count())) {
+    const next = page.getByRole('button', { name: 'Next parts' });
+    if (await next.isDisabled()) throw new Error(`Part ${id} was not found in this category`);
+    await next.click();
+  }
+  return part;
 }
 async function equip(page: Page, slot: string, id: string) {
   await category(page, slot);
-  const button = page.locator(`button[data-item-id="${id}"]`);
+  const button = await showPart(page, id);
   await button.click(); await expect(button).toHaveAttribute('aria-pressed', 'true');
   await expect(button).toBeEnabled();
+}
+async function startSalvageRun(page: Page) {
+  await page.getByRole('button', { name: 'Activities', exact: true }).click();
+  await page.getByRole('button', { name: 'Play Salvage Run', exact: true }).click();
 }
 
 test('expanded queues show the right next rewards and one locked builder category at a time', async ({ page }) => {
   await seedCollection(page);
+  await page.getByRole('button', { name: 'Build your ship', exact: true }).click();
   await expect(page.getByRole('progressbar', { name: 'Progress toward Twin Needles', exact: true })).toHaveAttribute('max', '5');
   await expect(page.getByRole('progressbar', { name: 'Progress toward Firecracker', exact: true })).toHaveAttribute('max', '4');
-  await page.getByRole('button', { name: 'Build your ship', exact: true }).click();
+  await page.setViewportSize({ width: 390, height: 664 });
+  await expect(page.locator('.part-grid > .part-card')).toHaveCount(2);
   for (const [slot, count] of [['weapon', 24], ['map', 14], ['canopy', 10], ['nozzle', 10], ['paint', 24], ['paintAccent', 24], ['wings', 20]] as const) {
     await category(page, slot);
-    await expect(page.locator('.part-grid > .part-card')).toHaveCount(count);
-    expect(await page.locator('.part-grid button[aria-pressed]:disabled').count()).toBeGreaterThan(0);
+    const previous = page.getByRole('button', { name: 'Previous parts' });
+    while (!(await previous.isDisabled())) await previous.click();
+    const seen = new Set<string>();
+    while (true) {
+      const cards = page.locator('.part-grid > .part-card');
+      await expect(cards).toHaveCount(Math.min(2, count - seen.size));
+      expect(await page.locator('.part-grid button[aria-pressed]:disabled').count()).toBeGreaterThan(0);
+      const pageIds = await page.locator('.part-grid button[data-item-id]').evaluateAll(buttons => buttons.map(button => button.getAttribute('data-item-id')!));
+      pageIds.forEach(id => seen.add(id));
+      expect(await cards.evaluateAll(items => items.every(card => {
+        const bounds = card.getBoundingClientRect(), button = card.querySelector('button')!.getBoundingClientRect();
+        return button.top >= bounds.top && button.bottom <= bounds.bottom;
+      }))).toBe(true);
+      const next = page.getByRole('button', { name: 'Next parts' });
+      if (await next.isDisabled()) break;
+      await next.click();
+    }
+    expect(seen.size).toBe(count);
+    await expect(page.locator('.builder-pages > span')).toHaveText(`${Math.ceil(count / 2)} / ${Math.ceil(count / 2)}`);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
-  expect(await page.locator('.part-grid > .part-card').evaluateAll(cards => cards.every(card => {
-    const bounds = card.getBoundingClientRect(), button = card.querySelector('button')!.getBoundingClientRect();
-    return button.top >= bounds.top && button.bottom <= bounds.bottom;
-  }))).toBe(true);
-  expect(await page.locator('.part-grid .part-ship > canvas').evaluateAll(canvases => canvases.every(canvas => {
-    const image = canvas.getBoundingClientRect(), frame = canvas.parentElement!.getBoundingClientRect();
-    return image.left >= frame.left && image.right <= frame.right && image.top >= frame.top && image.bottom <= frame.bottom;
-  }))).toBe(true);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
 test('independent palette channels and modular parts persist with late equipment', async ({ page }, info) => {
@@ -116,7 +143,7 @@ test(`${pulse} and its weapon stay inert until an answer is collected`, async ({
   await expect(surface).toHaveAttribute('data-power-effect', pulse);
   if (pulse === 'pulse.chrono-echo') await expect(surface).toHaveAttribute('data-chrono-source', weapon);
   await page.getByRole('button', { name: 'Finish now', exact: true }).click();
-  await expect(page.getByText('✦ 4 Adventure Stars', { exact: true })).toBeVisible();
+  await expect(page.locator('.earned-stars')).toContainText('4 Adventure Stars');
 });
 }
 
@@ -124,7 +151,7 @@ test('a selected beam is visible in Salvage and kills award no learning credit',
   test.setTimeout(60000); await seedCollection(page, true);
   await page.getByRole('button', { name: 'Build your ship', exact: true }).click(); await equip(page, 'weapon', 'weapon.stream-laser');
   await page.getByRole('button', { name: 'Back to hangar', exact: true }).click();
-  await page.getByRole('button', { name: 'Play Salvage Run', exact: true }).click();
+  await startSalvageRun(page);
   const surface = page.getByTestId('flight-area'); await expect(surface).toHaveAttribute('data-ready', 'true');
   await surface.click({ position: { x: 100, y: 100 } });
   await page.keyboard.down('ArrowLeft');
@@ -138,11 +165,11 @@ test('a selected beam is visible in Salvage and kills award no learning credit',
     return { inventory: inventory[0], events, grants };
   });
   await expect.poll(async () => (await saved()).inventory.salvage, { timeout: 25000 }).toBeGreaterThan(99000);
-  await page.getByRole('button', { name: 'Finish salvage run', exact: true }).click();
+  await page.getByRole('button', { name: 'Finish Salvage Run', exact: true }).click();
   expect(await saved()).toMatchObject({ inventory: { lifetimeStars: 99000 }, events: [], grants: [] });
 });
 
-test('leaving during Salvage asset preparation cancels the late launch and releases its play lock', async ({ page }) => {
+for (const exit of ['parent', 'home'] as const) test(`leaving during Salvage asset preparation through ${exit} cancels the late launch and releases its play lock`, async ({ page }) => {
   await seedCollection(page);
   let releaseAsset!: () => void;
   const held = new Promise<void>(resolve => { releaseAsset = resolve; });
@@ -150,20 +177,23 @@ test('leaving during Salvage asset preparation cancels the late launch and relea
   await page.route('**/assets/expansion/audio/weapons/pulse-blaster.wav', async route => {
     const response = await route.fetch(); requested = true; await held; await route.fulfill({ response });
   });
-  await page.getByRole('button', { name: 'Play Salvage Run', exact: true }).click();
+  await startSalvageRun(page);
   await expect.poll(() => requested).toBe(true);
-  await expect(page.getByRole('button', { name: 'Build your ship', exact: true })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Launch flight check', exact: false })).toBeDisabled();
-  await page.getByRole('button', { name: /Parent area/ }).focus(); await page.keyboard.down('Space');
-  await expect(page.getByRole('heading', { name: 'Cloud Sync', exact: true })).toBeVisible(); await page.keyboard.up('Space');
+  await expect(page.getByRole('button', { name: 'Play Salvage Run', exact: true })).toBeDisabled();
+  if (exit === 'parent') {
+    await page.getByRole('button', { name: /Parent area/ }).focus(); await page.keyboard.down('Space');
+    await expect(page.getByRole('heading', { name: 'Cloud Sync', exact: true })).toBeVisible(); await page.keyboard.up('Space');
+  } else await page.getByRole('button', { name: 'Back to hangar', exact: true }).click();
   releaseAsset();
   await expect.poll(() => page.evaluate(() => navigator.locks.request('wordship-play', { ifAvailable: true }, lock => Boolean(lock)))).toBe(true);
   await expect(page.getByTestId('flight-area')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Back to hangar', exact: true }).click();
+  if (exit === 'parent') await page.getByRole('button', { name: 'Back to hangar', exact: true }).click();
+  await page.getByRole('button', { name: 'Activities', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Play Salvage Run', exact: true })).toBeEnabled();
 });
 
-test('leaving preflight during mission sound preparation cancels the late mission', async ({ page }) => {
+for (const exit of ['parent', 'home'] as const) test(`leaving preflight during mission sound preparation through ${exit} cancels the late mission`, async ({ page }) => {
   await seedCollection(page);
   let releaseAsset!: () => void;
   const held = new Promise<void>(resolve => { releaseAsset = resolve; });
@@ -174,11 +204,13 @@ test('leaving preflight during mission sound preparation cancels the late missio
   await page.getByRole('button', { name: 'Play mission' }).click();
   await page.getByRole('button', { name: 'Start teaching practice', exact: true }).click();
   await expect.poll(() => requested).toBe(true);
-  await page.getByRole('button', { name: /Parent area/ }).focus(); await page.keyboard.down('Space');
-  await expect(page.getByRole('heading', { name: 'Cloud Sync', exact: true })).toBeVisible(); await page.keyboard.up('Space');
+  if (exit === 'parent') {
+    await page.getByRole('button', { name: /Parent area/ }).focus(); await page.keyboard.down('Space');
+    await expect(page.getByRole('heading', { name: 'Cloud Sync', exact: true })).toBeVisible(); await page.keyboard.up('Space');
+  } else await page.getByRole('button', { name: 'Back to hangar', exact: true }).click();
   releaseAsset();
   await expect.poll(() => page.evaluate(() => navigator.locks.request('wordship-play', { ifAvailable: true }, lock => Boolean(lock)))).toBe(true);
   await expect(page.getByTestId('word-mission')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Back to hangar', exact: true }).click();
+  if (exit === 'parent') await page.getByRole('button', { name: 'Back to hangar', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Play mission' })).toBeEnabled();
 });

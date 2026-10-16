@@ -1,16 +1,28 @@
 import { expect, test } from '@playwright/test';
 
+async function openParentDeviceSettings(page: import('@playwright/test').Page) {
+  const hold = page.getByRole('button', { name: 'Parent area · hold 3 seconds' });
+  await hold.focus(); await page.keyboard.down('Space');
+  await expect(page.getByRole('heading', { name: 'Words for the next adventure.' })).toBeVisible({ timeout: 4500 });
+  await page.keyboard.up('Space');
+  await page.locator('summary').filter({ hasText: /^Device and pilot settings$/ }).click();
+  await expect(page.getByLabel('Device voice', { exact: true })).toBeVisible();
+}
+
 test('local profile and audio review survive a reload', async ({ page }, testInfo) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/');
   await expect(page.getByText('Local save loaded', { exact: true })).toBeVisible();
-  await expect(page.getByText('7 words saved in this browser.', { exact: false })).toBeVisible();
+  await openParentDeviceSettings(page);
+  await expect(page.getByRole('heading', { name: /Your words · 7/ })).toBeVisible();
   await page.getByLabel('Pilot nickname (optional)').fill('Finnick');
   await page.getByLabel('I listened and the sample is clear.').check();
   await page.getByRole('button', { name: 'Save settings' }).click();
   await expect(page.getByText('Settings saved on this device', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Back to hangar', exact: true }).click();
   await page.reload();
+  await openParentDeviceSettings(page);
   await expect(page.getByLabel('Pilot nickname (optional)')).toHaveValue('Finnick');
   await expect(page.getByLabel('I listened and the sample is clear.')).toBeChecked();
   await page.screenshot({ path: testInfo.outputPath('flight-deck.png'), fullPage: true });
@@ -18,7 +30,7 @@ test('local profile and audio review survive a reload', async ({ page }, testInf
 });
 
 test('saved audio file plays without a speech service', { tag: '@audio' }, async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/'); await openParentDeviceSettings(page);
   await page.getByRole('button', { name: 'Play saved sample' }).click();
   await expect(page.getByText('Preview finished. Check that “class” sounded clear.', { exact: true })).toBeVisible();
   const clip = await page.request.get('/assets/audio/class-preview.wav');
@@ -27,7 +39,7 @@ test('saved audio file plays without a speech service', { tag: '@audio' }, async
 });
 
 test('available local device speech completes its preview', { tag: '@audio' }, async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/'); await openParentDeviceSettings(page);
   await expect(page.getByText('Local save loaded', { exact: true })).toBeVisible();
   const localVoice = await page.evaluate(() => speechSynthesis.getVoices().find(voice => voice.localService && voice.lang === 'en-US')?.voiceURI);
   test.skip(!localVoice, 'This browser has no local US-English speech voice; device review is still required.');
@@ -36,10 +48,11 @@ test('available local device speech completes its preview', { tag: '@audio' }, a
   await expect(page.getByText('Preview finished. Check that “class” sounded clear.', { exact: true })).toBeVisible({ timeout: 16000 });
 });
 
-test('flight input, pause, resize, and editor focus work', async ({ page }, testInfo) => {
+test('flight input, pause, resize, and focus work', async ({ page }, testInfo) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/');
+  await page.getByRole('button', { name: 'Activities', exact: true }).click();
   await page.getByRole('button', { name: 'Launch flight check' }).click();
   const surface = page.getByTestId('flight-area');
   await expect(surface).toHaveAttribute('data-ready', 'true');
@@ -63,7 +76,6 @@ test('flight input, pause, resize, and editor focus work', async ({ page }, test
   await page.getByRole('button', { name: 'Pause flight', exact: true }).click();
   await expect(surface).toHaveAttribute('data-paused', 'true');
   const pausedTime = await surface.getAttribute('data-active-ms');
-  await page.getByLabel('Pilot nickname (optional)').fill('class');
   await page.waitForTimeout(250); // Observe a real pause interval rather than merely the pause flag.
   expect(await surface.getAttribute('data-active-ms')).toBe(pausedTime);
   await page.getByRole('button', { name: 'Resume flight', exact: true }).click();
@@ -88,7 +100,7 @@ test('flight input, pause, resize, and editor focus work', async ({ page }, test
   const canvasBox = await surface.locator('canvas').boundingBox();
   const surfaceBox = await surface.boundingBox();
   expect(canvasBox!.width).toBeLessThanOrEqual(surfaceBox!.width + 1);
-  await page.getByRole('button', { name: 'Finish check' }).click();
+  await page.getByRole('button', { name: 'Finish Flight check' }).click();
   await expect(surface).toHaveCount(0);
   expect(errors).toEqual([]);
 });

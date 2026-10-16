@@ -35,6 +35,14 @@ async function readSessions(page: Page) {
   });
 }
 
+async function expectQuestionCount(page: Page, count: number) {
+  await expect(page.locator('.mission-summary > span:nth-child(1) strong')).toHaveText(`${count} questions`);
+  await expect(page.locator('.mission-summary > span:nth-child(2) strong')).toContainText('minutes');
+}
+async function expectMissionOrder(page: Page, order: string) {
+  await expect(page.locator('.mission-order .sr-only')).toHaveText(`Mission order: ${order}.`);
+}
+
 async function seedReadyWordsAndMath(page: Page) {
   await page.addInitScript(() => {
     const voice = { voiceURI: 'test-local', name: 'Test local voice', lang: 'en-US', localService: true, default: true };
@@ -79,21 +87,21 @@ test('mixed checklist preserves parent block order and count, and available-only
   await expect(sounds).toBeChecked();
   await expect(math).toBeChecked();
   await expect(choices.getByRole('checkbox', { name: 'Include Spelling' })).toBeDisabled();
-  await expect(page.getByText('4 questions', { exact: false })).toBeVisible();
-  await expect(page.getByText(/Mission order: 1 math → 2 sounds → 1 math\./)).toBeVisible();
+  await expectQuestionCount(page, 4);
+  await expectMissionOrder(page, '1 math → 2 sounds → 1 math');
   await expect(page.getByRole('button', { name: 'Start mixed mission' })).toBeDisabled();
   await page.getByRole('button', { name: 'Continue with Math only' }).click();
   await expect(sounds).not.toBeChecked();
-  await expect(page.getByText('2 questions', { exact: false })).toBeVisible();
-  await expect(page.getByText(/Mission order: 1 math → 1 math\./)).toBeVisible();
+  await expectQuestionCount(page, 2);
+  await expectMissionOrder(page, '1 math → 1 math');
   await expect(page.getByRole('button', { name: 'Start math mission' })).toBeEnabled();
 
   // A manual edit after the explicit available-only choice starts from that effective subset.
   await sounds.check();
-  await expect(page.getByText('4 questions', { exact: false })).toBeVisible();
+  await expectQuestionCount(page, 4);
   await expect(page.getByRole('button', { name: 'Continue with Math only' })).toBeVisible();
   await sounds.uncheck();
-  await expect(page.getByText('2 questions', { exact: false })).toBeVisible();
+  await expectQuestionCount(page, 2);
   await page.getByRole('button', { name: 'Start math mission' }).click();
   await expect(page.getByTestId('word-mission')).toHaveAttribute('data-subject', 'math');
   await page.getByRole('button', { name: 'Finish now', exact: true }).click();
@@ -112,20 +120,20 @@ test('mixed mode requires a subject and keeps parent-disabled subjects unavailab
   await expect(choices.getByRole('checkbox', { name: 'Include Words' })).toBeDisabled();
   await expect(choices.getByRole('checkbox', { name: 'Include Spelling' })).toBeDisabled();
   await sounds.uncheck(); await math.uncheck();
-  await expect(page.getByText('Choose one or more subjects to start a mission.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Choose a subject, or ask a parent to set up questions.', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Start mixed mission' })).toBeDisabled();
-  await expect(choices.getByRole('button', { name: 'Include all' })).toBeEnabled();
-  await choices.getByRole('button', { name: 'Include all' }).click();
+  await expect(choices.getByRole('button', { name: 'All' })).toBeEnabled();
+  await choices.getByRole('button', { name: 'All' }).click();
   await expect(sounds).toBeChecked(); await expect(math).toBeChecked();
 });
 
 test('ready mixed subset launches in parent order and records two planned subjects with one earned star', async ({ page }) => {
   await seedReadyWordsAndMath(page);
-  await expect(page.getByText('3 questions', { exact: false })).toBeVisible();
+  await expectQuestionCount(page, 3);
   await expect(page.getByRole('button', { name: 'Continue with Words + Math only' })).toBeVisible();
   await page.getByRole('checkbox', { name: 'Include Sounds', exact: true }).uncheck();
-  await expect(page.getByText('2 questions', { exact: false })).toBeVisible();
-  await expect(page.getByText(/Mission order: 1 words → 1 math\./)).toBeVisible();
+  await expectQuestionCount(page, 2);
+  await expectMissionOrder(page, '1 words → 1 math');
   await page.getByRole('button', { name: 'Start mixed mission' }).click();
   const mission = page.getByTestId('word-mission');
   await expect(mission).toHaveAttribute('data-subject', 'words');

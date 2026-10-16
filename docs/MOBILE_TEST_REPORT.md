@@ -1,5 +1,39 @@
 # Mobile build and test report
 
+## October 15 beginning-reader interface
+
+Three Luna agents implemented separate groups: protected Parent hold/shared icons, paged ship building, and the hangar/child menus. Sol reviewed the integration, source changes and screenshots. The child now starts on an animated ship scene with large Play and Build actions. Activities and Collection use separate screens; page-reading, App settings and Parent entry sit at the top right. Setup paragraphs, nickname and voice/sample controls moved into Parent. App installation and safe worker updates moved to gear → App. Learning prompts and readable answer text remain; child controls use symbols, short labels and accessible names. Large collections use category buttons and pagination.
+
+Integration review corrected late mission/Salvage launches after leaving their loading screens, a flight canvas collapsed by conflicting CSS, a narrow ship preview, stale builder page state on resize, save-retry controls overlapping the header, and immediate voice preferences overwriting draft Parent settings. The hold suppresses selection/context menus, uses pointer capture and a progress ring, and cancels on drift, release, capture loss, window blur or backgrounding. A final PWA review restored automatic offline preparation at startup: moving the settings panel must not make caching depend on opening that menu. The bootstrap never activates waiting updates. A fresh-context production regression checks offline reload and ship building without opening App settings. No save, backup or cloud schema changed.
+
+Physical checks used the existing Samsung SM-S928U / Android 16 / Chrome 154 and isolated **Android QA** child at `localhost:4178`. The default family child was not modified. Native Chrome touch checks passed three-second Parent entry with no selected text, the gear-based update flow, home/preflight/Activities/Collection/App bounds, all 11 Builder categories and their next pages, and at least 44 CSS-pixel controls in the 384 × 693 viewport. Sol inspected the home and Builder screenshots after correcting preview geometry.
+
+The final QA playtest also passed multiple subject selection and stored the expected Math → Words → Math plan. Both a contact held through collection and a contact started during feedback moved the ship during combat without another press. Each pair of six-pixel moves advanced the ship by 27 logical units, with no accumulated jump. An initial sample missed the short combat input window; repeating against the scene's reported phase and two ordinary moves passed. A separate phone check verified a visible 303 × 539 CSS-pixel flight canvas, native touch steering, pause/resume, Finish and return home. The scripts were `node .tools/phone-ui-check.mjs`, `node .tools/phone-playtest-fixes.mjs`, and `node .tools/phone-flight-check.mjs`; they guard the QA child before changing anything.
+
+The phone locked between test rounds. The owner unlocked it; a temporary per-page screen wake lock kept it awake during checks. Global phone sleep settings were not changed. The preview and USB reverse remain available for the user's update checks. DevTools forwarding is removed when inspection finishes.
+
+Commands actually run for this revision (routine browser tests exclude `@audio`):
+
+| Command | Result |
+| --- | --- |
+| `npm.cmd test` | Final run: 229 tests passed in 30 files. Audio unit tests are included. |
+| `npm.cmd run typecheck` | Passed. |
+| `npm.cmd run test:e2e -- tests/browser/child-ui.spec.ts` | Initial geometry runs exposed builder overflow and header sizing; these were corrected. The later routine run passed its six then-existing cases. Final expanded coverage is in the 14-case run below. |
+| `npm.cmd run test:e2e` | Initial broad run: 103 passed, 21 failed in 24.7 minutes. Failures covered obsolete dashboard selectors, launch/flight integration, an incorrect teaching-note assertion, the empty-Mixed accessible name and several scene-start timeouts while other graphics/build checks were running. |
+| `npm.cmd run test:e2e -- --last-failed` | 19 passed; two account-return checks still attempted a Back button after automatic return home. Corrected that test navigation without removing namespace/save assertions. |
+| `npm.cmd run test:e2e -- tests/browser/child-ui.spec.ts tests/browser/cloud-settings.spec.ts` | All 14 passed. Includes 320 × 568, 384 × 693, tablet and desktop geometry; every Builder category; full touch hold/drift/blur cancellation; long compositions; reduced effects; mission/results/flight bounds and account isolation. |
+| `npm.cmd run test:e2e -- tests/browser/expansion.spec.ts --grep 'leaving.*preparation'` | All eight passed: Home and Parent cancel mission/Salvage preparation, release play locks and prevent late scenes. |
+| `npm.cmd run test:e2e:pwa` | Final four passed, including automatic first-launch caching/offline ship building, saved offline math, waiting-worker mission safety and authentication-helper bypass. |
+| `npm.cmd run test:e2e:audio -- --config=.tools/playwright-audio.config.ts` | An early isolated-port run overlapped the graphics regression suite: eight passed and two failed before it was stopped. Repeated the complete audio suite alone below. |
+| `npm.cmd run test:e2e:audio` | Final separate run: all 30 passed in 5.4 minutes. Covers moved voice controls, title/hover/focus narration, remote consent, protected answer pods, slow Replay/Help, recorded prompts, spelling audio recovery and phonics transport. This verifies browser behavior, not audible phone quality. |
+| `npm.cmd run mobile:build` | Passed strict typecheck, Vite production build and packaging to `dist/wordship-mobile.zip`. Existing bundle-size/Firebase dynamic-import warnings remain non-fatal. |
+| `npm.cmd run test:e2e:mobile` | Final production build and mobile suite: ten passed, two intentional duplicate-offline skips in 53.5 seconds. Includes Android/iPhone-shaped/tablet Chromium layouts, touch steering, spelling composition/Backspace/background recovery and cached offline math saves. An earlier overlapping-build run had one blank-start failure; its isolated Android spelling rerun passed before this final complete mobile run. |
+| `git -c core.autocrlf=false diff --check` | Passed. The per-command override avoids Windows line-ending warnings; repository settings were not changed. |
+
+The complete routine suite was not repeated as one final run after its corrections; failed cases and added checks were rerun separately. The combined `test:e2e:full` suite was not requested or run.
+
+This round does not establish iOS/Safari or Home Screen installation behavior, audible voice quality, audio interruption recovery, or sustained device performance. Native Samsung spelling composition/Backspace passed in the earlier round below; the current browser suite checks that pipeline with the compact interface. Device checks here are portrait checks; retain the existing readable-playfield pause on insufficient space.
+
 ## October 15 phone-playtest follow-up
 
 The next phone playtest reported two issues: the preflight screen could choose only a single subject mode or the entire configured mix, and answer saving/feedback cleared a held drag so steering needed a new press.

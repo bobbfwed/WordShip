@@ -1,0 +1,30 @@
+.page-speech .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.page-speech-compact {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 0;
+}
+
+.page-speech-compact .button {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+
+.page-speech-compact small.sr-only { display: block; }

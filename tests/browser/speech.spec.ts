@@ -38,6 +38,23 @@ async function savedProfile(page: Page) {
   });
 }
 
+async function openParentDeviceSettings(page: Page) {
+  const hold = page.getByRole('button', { name: 'Parent area · hold 3 seconds' });
+  await hold.focus(); await page.keyboard.down('Space');
+  await expect(page.getByRole('heading', { name: 'Words for the next adventure.' })).toBeVisible({ timeout: 4500 });
+  await page.keyboard.up('Space');
+  const details = page.locator('summary').filter({ hasText: /^Device and pilot settings$/ });
+  await details.click();
+  await expect(page.getByLabel('Device voice', { exact: true })).toBeVisible();
+}
+
+async function setParentDeviceVoice(page: Page, voiceURI: string) {
+  await openParentDeviceSettings(page);
+  await page.getByLabel('Device voice', { exact: true }).selectOption(voiceURI);
+  await expect.poll(async () => (await savedProfile(page)).voiceURI).toBe(voiceURI);
+  await page.getByRole('button', { name: 'Back to hangar', exact: true }).click();
+}
+
 async function reviewedWords(page: Page, precision = true) {
   await page.evaluate(async precision => {
     const db = await new Promise<IDBDatabase>(resolve => { const request = indexedDB.open('wordship'); request.onsuccess = () => resolve(request.result); });
@@ -62,21 +79,24 @@ async function reviewedWords(page: Page, precision = true) {
 
 test('titles, hover and focus reading use the chosen voice; page switches persist independently', { tag: '@audio' }, async ({ page }, testInfo) => {
   await speechBrowser(page);
-  await expect.poll(async () => (await spoken(page)).some(entry => entry.text.startsWith('WordShip.'))).toBe(true);
-  await page.getByLabel('Device voice', { exact: true }).selectOption('local-b');
-  await expect.poll(async () => (await savedProfile(page)).voiceURI).toBe('local-b');
+  await expect.poll(async () => (await spoken(page)).some(entry => entry.text.startsWith('WordShip'))).toBe(true);
+  await setParentDeviceVoice(page, 'local-b');
   await page.reload();
-  await expect.poll(async () => (await spoken(page)).some(entry => entry.text.startsWith('WordShip.') && entry.voice === 'local-b')).toBe(true);
+  await expect.poll(async () => (await spoken(page)).some(entry => entry.text.startsWith('WordShip') && entry.voice === 'local-b')).toBe(true);
   if (testInfo.project.name === 'desktop-chromium') {
-    await page.locator('.hangar-title strong').hover();
-    await expect.poll(async () => (await spoken(page)).some(entry => entry.text === 'The Scout' && entry.voice === 'local-b')).toBe(true);
+    await page.locator('.hangar-caption small').hover();
+    await expect.poll(async () => (await spoken(page)).some(entry => entry.text.startsWith('Scout') && entry.voice === 'local-b')).toBe(true);
   }
-  const launch = page.getByRole('button', { name: 'Launch flight check' });
+  const launch = page.getByRole('button', { name: 'Play mission' });
   if (testInfo.project.name === 'desktop-chromium') await launch.hover(); else await launch.focus();
-  await expect.poll(async () => (await spoken(page)).some(entry => entry.text === 'Launch flight check' && entry.voice === 'local-b')).toBe(true);
+  await expect.poll(async () => (await spoken(page)).some(entry => entry.text === 'Play mission' && entry.voice === 'local-b')).toBe(true);
   await launch.click();
-  await expect.poll(async () => (await spoken(page)).some(entry => entry.text === 'Flight check. Meet your Scout.')).toBe(true);
-  await page.getByRole('button', { name: 'Finish check' }).click();
+  await page.getByRole('button', { name: 'Back to hangar', exact: true }).click();
+  await page.getByRole('button', { name: 'Activities', exact: true }).click();
+  await page.getByRole('button', { name: 'Launch flight check' }).click();
+  await expect.poll(async () => (await spoken(page)).some(entry => entry.text === 'Flight Check' && entry.voice === 'local-b')).toBe(true);
+  await page.getByRole('button', { name: 'Finish Flight check', exact: true }).click();
+  await page.getByRole('button', { name: 'Back to hangar', exact: true }).click();
   const parentEntry = page.getByRole('button', { name: 'Parent area · hold 3 seconds' });
   await parentEntry.focus(); if (testInfo.project.name === 'desktop-chromium') await parentEntry.hover();
   await page.waitForTimeout(550);
@@ -111,8 +131,7 @@ test('titles, hover and focus reading use the chosen voice; page switches persis
 
 test('Replay slows speech without revealing the answer; Help and correction slow and preserve assistance', { tag: '@audio' }, async ({ page }) => {
   await speechBrowser(page);
-  await page.getByLabel('Device voice', { exact: true }).selectOption('local-b');
-  await expect.poll(async () => (await savedProfile(page)).voiceURI).toBe('local-b');
+  await setParentDeviceVoice(page, 'local-b');
   await reviewedWords(page);
   await page.getByRole('button', { name: 'Play mission' }).click();
   await page.getByRole('button', { name: 'Start word mission', exact: true }).click();
@@ -156,11 +175,22 @@ test('Replay slows speech without revealing the answer; Help and correction slow
     .toEqual(['assisted_correct', 'independent_incorrect']);
 });
 
+test('immediate device voice saves survive saving a draft Parent setting', async ({ page }) => {
+  await speechBrowser(page);
+  await openParentDeviceSettings(page);
+  await page.getByLabel('Math range', { exact: true }).selectOption('5');
+  await page.getByLabel('Device voice', { exact: true }).selectOption('local-b');
+  await expect.poll(async () => (await savedProfile(page)).voiceURI).toBe('local-b');
+  await expect(page.getByLabel('Whole-word device voice', { exact: true })).toHaveValue('local-b');
+  await page.getByRole('button', { name: 'Save parent settings', exact: true }).click();
+  await expect(page.getByText('Parent settings saved.', { exact: true })).toBeVisible();
+  expect(await savedProfile(page)).toMatchObject({ voiceURI: 'local-b', subjects: { mathMax: 5 } });
+});
+
 test('global voice overrides reviewed recordings and page speech off leaves game instructions on', { tag: '@audio' }, async ({ page }) => {
   test.setTimeout(45000);
   await speechBrowser(page);
-  await page.getByLabel('Device voice', { exact: true }).selectOption('local-b');
-  await expect.poll(async () => (await savedProfile(page)).voiceURI).toBe('local-b');
+  await setParentDeviceVoice(page, 'local-b');
   await reviewedWords(page);
   await page.getByRole('button', { name: 'Play mission' }).click();
   await expect(page.getByRole('button', { name: 'Start word mission', exact: true })).toBeEnabled();
@@ -189,8 +219,7 @@ test('global voice overrides reviewed recordings and page speech off leaves game
 
 test('hovered and focused precision pods stay silent and preserve independent evidence', { tag: '@audio' }, async ({ page }, testInfo) => {
   await speechBrowser(page);
-  await page.getByLabel('Device voice', { exact: true }).selectOption('local-b');
-  await expect.poll(async () => (await savedProfile(page)).voiceURI).toBe('local-b');
+  await setParentDeviceVoice(page, 'local-b');
   await reviewedWords(page);
   await page.getByRole('button', { name: 'Play mission' }).click();
   await page.getByRole('button', { name: 'Start word mission', exact: true }).click();
@@ -215,16 +244,16 @@ test('hovered and focused precision pods stay silent and preserve independent ev
 
 test('selected remote voice requires consent for both page reading and game prompts', { tag: '@audio' }, async ({ page }) => {
   await speechBrowser(page); await reviewedWords(page);
-  await page.getByLabel('Device voice', { exact: true }).selectOption('remote');
-  await expect.poll(async () => (await savedProfile(page)).voiceURI).toBe('remote');
+  await setParentDeviceVoice(page, 'remote');
   await page.getByRole('button', { name: 'Hear title', exact: true }).click();
-  await expect(page.getByText('This voice needs remote speech consent in the hangar.', { exact: true })).toBeVisible();
+  await expect(page.getByText(/needs remote speech consent/)).toBeVisible();
   expect((await spoken(page)).some(entry => entry.voice === 'remote')).toBe(false);
   await page.getByRole('button', { name: 'Play mission' }).click();
   await expect(page.getByRole('button', { name: 'Start word mission', exact: true })).toBeDisabled();
-  await page.getByRole('button', { name: 'Back to hangar', exact: true }).click();
+  await openParentDeviceSettings(page);
   await page.getByLabel('Allow a remote device voice to process preview text and game narration.').check();
   await expect.poll(async () => (await savedProfile(page)).remoteVoiceConsent).toBe(true);
+  await page.getByRole('button', { name: 'Back to hangar', exact: true }).click();
   await expect.poll(async () => (await spoken(page)).some(entry => entry.voice === 'remote')).toBe(true);
   await page.getByRole('button', { name: 'Play mission' }).click();
   await page.getByRole('button', { name: 'Start word mission', exact: true }).click();
@@ -234,8 +263,7 @@ test('selected remote voice requires consent for both page reading and game prom
 
 test('free-steering pods remain silent when hovered through the canvas', { tag: '@audio' }, async ({ page }) => {
   await speechBrowser(page);
-  await page.getByLabel('Device voice', { exact: true }).selectOption('local-b');
-  await expect.poll(async () => (await savedProfile(page)).voiceURI).toBe('local-b');
+  await setParentDeviceVoice(page, 'local-b');
   await reviewedWords(page, false);
   await page.getByRole('button', { name: 'Play mission' }).click();
   await page.getByRole('button', { name: 'Start word mission', exact: true }).click();
@@ -250,8 +278,7 @@ test('free-steering pods remain silent when hovered through the canvas', { tag: 
 
 test('hover reading waits for a required word prompt to finish', { tag: '@audio' }, async ({ page }) => {
   await speechBrowser(page);
-  await page.getByLabel('Device voice', { exact: true }).selectOption('local-b');
-  await expect.poll(async () => (await savedProfile(page)).voiceURI).toBe('local-b');
+  await setParentDeviceVoice(page, 'local-b');
   await reviewedWords(page);
   await page.getByRole('button', { name: 'Play mission' }).click();
   await page.evaluate(() => { (window as unknown as { speechDelay: number }).speechDelay = 1200; });

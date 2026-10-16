@@ -51,7 +51,8 @@ test('parent rearranges a question composition, reloads it, and the available-su
   await page.getByLabel('Block 3 subject').selectOption('math'); await page.getByRole('button', { name: 'Move block 2 earlier', exact: true }).click();
   await page.getByRole('button', { name: 'Save parent settings' }).click(); await expect(page.getByText('Parent settings saved.', { exact: true })).toBeVisible();
   await page.reload(); await page.getByRole('button', { name: 'Play mission' }).click(); await page.getByRole('button', { name: 'Continue with Math only' }).click();
-  await expect(page.getByText('2 questions · About 1–2 minutes', { exact: false })).toBeVisible();
+  await expect(page.locator('.mission-summary > span:nth-child(1) strong')).toHaveText('2 questions');
+  await expect(page.locator('.mission-summary > span:nth-child(2) strong')).toContainText('minutes, at your pace');
   await page.getByRole('button', { name: 'Start math mission' }).click();
   for (let i = 0; i < 2; i++) {
     await expect(page.getByTestId('word-mission')).toHaveAttribute('data-phase', 'choice');
@@ -84,11 +85,11 @@ test('silent math keeps answer private; wrong then Help shows accurate dots and 
 });
 test('missing sounds require an explicit available-subject choice; all disabled stays disabled after reload', async ({ page }) => {
   await seed(page, 'mixed'); await page.getByRole('button', { name: 'Play mission' }).click();
-  await expect(page.getByRole('button', { name: 'Start mixed mission' })).toBeDisabled(); await expect(page.getByText('No sound pack is supplied.', { exact: false })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start mixed mission' })).toBeDisabled(); await expect(page.getByText('Sounds need parent approved recordings.', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Continue with Math only' }).click(); await expect(page.getByRole('button', { name: 'Start math mission' })).toBeEnabled();
   await openParent(page); for (const name of ['Words', 'Sounds', 'Math']) await page.getByRole('checkbox', { name: `Enable ${name}`, exact: true }).uncheck();
   await page.getByRole('button', { name: 'Save parent settings' }).click(); await expect(page.getByText('Parent settings saved.', { exact: true })).toBeVisible();
-  await page.reload(); await page.getByRole('button', { name: 'Play mission' }).click(); await expect(page.getByText('Add questions for an enabled subject', { exact: false })).toBeVisible();
+  await page.reload(); await page.getByRole('button', { name: 'Play mission' }).click(); await expect(page.getByText('Choose a subject, or ask a parent to set up questions.', { exact: true })).toBeVisible();
   for (const name of ['Words', 'Sounds', 'Math']) await expect(page.getByRole('button', { name, exact: true })).toBeDisabled();
   expect((await save(page)).profile.subjects.enabled).toEqual({ words: false, phonics: false, math: false, spelling: false });
 });

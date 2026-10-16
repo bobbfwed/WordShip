@@ -11,6 +11,22 @@ async function parent(page: Page) {
   await page.keyboard.up('Space');
 }
 
+async function deviceSettings(page: Page) {
+  await page.locator('summary').filter({ hasText: /^Device and pilot settings$/ }).click();
+  await expect(page.getByLabel('Pilot nickname (optional)')).toBeVisible();
+}
+
+async function saveNickname(page: Page, nickname: string) {
+  await parent(page); await deviceSettings(page);
+  await page.getByLabel('Pilot nickname (optional)').fill(nickname);
+  await page.getByRole('button', { name: 'Save settings', exact: true }).click();
+  await expect(page.getByText('Settings saved on this device', { exact: true })).toBeVisible();
+}
+
+async function expectHangarNickname(page: Page, nickname: string) {
+  await expect(page.locator('.hangar-caption strong')).toHaveText(nickname || 'Pilot');
+}
+
 test('unconfigured cloud setup leaves guest play, parent settings and backup available', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByText('Local save loaded', { exact: true })).toBeVisible();
@@ -29,32 +45,32 @@ test('unconfigured cloud setup leaves guest play, parent settings and backup ava
 test('returning from an offline account namespace preserves the independent guest save', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByText('Local save loaded', { exact: true })).toBeVisible();
-  await page.getByLabel('Pilot nickname (optional)').fill('Guest pilot');
-  await page.getByRole('button', { name: 'Save settings', exact: true }).click();
-  await expect(page.getByText('Settings saved on this device', { exact: true })).toBeVisible();
+  await saveNickname(page, 'Guest pilot');
   await page.evaluate(() => localStorage.setItem('wordship-cloud-namespace', 'offline-account-a'));
   await page.reload();
   await expect(page.getByText('Local save loaded', { exact: true })).toBeVisible();
+  await parent(page); await deviceSettings(page);
   await expect(page.getByLabel('Pilot nickname (optional)')).toHaveValue('');
   await page.getByLabel('Pilot nickname (optional)').fill('Account pilot');
   await page.getByRole('button', { name: 'Save settings', exact: true }).click();
   await expect(page.getByText('Settings saved on this device', { exact: true })).toBeVisible();
-  await parent(page);
   await expect(page.getByText('This offline save belongs to a previously connected account.', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: 'Not now (play on this device)', exact: true }).click();
-  await expect(page.getByLabel('Pilot nickname (optional)')).toHaveValue('Guest pilot');
+  await expectHangarNickname(page, 'Guest pilot');
+  expect(await page.evaluate(() => localStorage.getItem('wordship-cloud-namespace'))).toBeNull();
+  await page.reload(); await expect(page.getByText('Local save loaded', { exact: true })).toBeVisible();
+  await expectHangarNickname(page, 'Guest pilot');
   await page.evaluate(() => localStorage.setItem('wordship-cloud-namespace', 'offline-account-a'));
-  await page.reload();
-  await expect(page.getByLabel('Pilot nickname (optional)')).toHaveValue('Account pilot');
+  await page.reload(); await expect(page.getByText('Local save loaded', { exact: true })).toBeVisible();
+  await expectHangarNickname(page, 'Account pilot');
 });
 
 test('a different authenticated account leaves the previous account save isolated', async ({ page }) => {
   await page.goto('/'); await expect(page.getByText('Local save loaded', { exact: true })).toBeVisible();
-  await page.getByLabel('Pilot nickname (optional)').fill('Guest pilot');
-  await page.getByRole('button', { name: 'Save settings', exact: true }).click();
-  await expect(page.getByText('Settings saved on this device', { exact: true })).toBeVisible();
+  await saveNickname(page, 'Guest pilot');
   await page.evaluate(() => localStorage.setItem('wordship-cloud-namespace', 'previous-owner'));
   await page.reload(); await expect(page.getByText('Local save loaded', { exact: true })).toBeVisible();
+  await parent(page); await deviceSettings(page);
   await page.getByLabel('Pilot nickname (optional)').fill('Previous account pilot');
   await page.getByRole('button', { name: 'Save settings', exact: true }).click();
   await expect(page.getByText('Settings saved on this device', { exact: true })).toBeVisible();
@@ -71,7 +87,8 @@ test('a different authenticated account leaves the previous account save isolate
     }
   ` }));
   await page.reload();
-  await expect(page.getByLabel('Pilot nickname (optional)')).toHaveValue('Guest pilot');
+  await expect(page.getByText('Local save loaded', { exact: true })).toBeVisible();
+  await expectHangarNickname(page, 'Guest pilot');
   expect(await page.evaluate(() => localStorage.getItem('wordship-cloud-namespace'))).toBeNull();
   const preserved = await page.evaluate(async () => {
     const db = await new Promise<IDBDatabase>(resolve => { const request = indexedDB.open('wordship-account-previous-owner'); request.onsuccess = () => resolve(request.result); });

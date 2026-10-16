@@ -30,8 +30,8 @@ test('badge choices survive reload and each child keeps their own image', async 
   await expect(page.getByText('Profile image saved on this device.', { exact: true })).toBeVisible();
   await page.locator('.profile-image-picker').screenshot({ path: testInfo.outputPath('badge-picker.png') });
   await page.getByRole('button', { name: 'Back to hangar', exact: true }).click();
-  await expect(page.locator('.pilot-identity svg text')).toHaveText('F');
-  await page.reload(); await expect(page.locator('.pilot-identity svg text')).toHaveText('F');
+  await expect(page.locator('.hangar-caption svg text')).toHaveText('F');
+  await page.reload(); await expect(page.locator('.hangar-caption svg text')).toHaveText('F');
   await openParent(page);
   await expect(page.getByRole('button', { name: 'Rocket badge', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByLabel('Badge letter')).toHaveValue('F');
@@ -79,7 +79,7 @@ test('PNG uploads validate, survive settings saves and restore from the full pro
   await expect(preview).toHaveAttribute('src', dataUrl!);
   await page.locator('.profile-image-picker').screenshot({ path: testInfo.outputPath('uploaded-profile.png') });
   await page.getByRole('button', { name: 'Back to hangar', exact: true }).click(); await page.reload();
-  await expect(page.locator('.pilot-identity img')).toHaveAttribute('src', dataUrl!);
+  await expect(page.locator('.hangar-caption img')).toHaveAttribute('src', dataUrl!);
 });
 
 test('parent counts, names and category resets remain scoped and history resets still export a valid backup', async ({ page }) => {

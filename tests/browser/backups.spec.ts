@@ -20,6 +20,23 @@ async function exportFile(page: Page, name: string) {
   const downloading = page.waitForEvent('download'); await page.getByRole('button', { name, exact: true }).click();
   const download = await downloading; return { bytes: readFileSync((await download.path())!), name: download.suggestedFilename() };
 }
+async function expectEquippedPart(page: Page, slot: string, partId: string) {
+  await page.locator(`.builder-tabs button[data-slot="${slot}"]`).click();
+  const pageStatus = page.locator('.builder-pages > span');
+  const [, totalText] = (await pageStatus.textContent() ?? '1 / 1').split(' / ');
+  const total = Number(totalText) || 1;
+  const item = page.locator(`.part-grid button[data-item-id="${partId}"]`);
+  for (let index = 0; index < total; index++) {
+    if (await item.count()) {
+      await expect(item).toHaveAttribute('aria-pressed', 'true');
+      return;
+    }
+    const next = page.getByRole('button', { name: 'Next parts', exact: true });
+    await expect(next).toBeEnabled();
+    await next.click();
+  }
+  throw new Error(`Equipped part ${partId} was not found in ${slot} pages.`);
+}
 async function seedProgress(page: Page) {
   await page.evaluate(async () => {
     const response = await fetch('/assets/audio/words/class.wav'), blob = await response.blob();
@@ -66,6 +83,7 @@ test('word-list download previews conflicts and merges without replacing progres
   await expect(page.getByLabel('black introduced date')).toHaveValue('2026-01-01');
   await expect(page.getByLabel('black priority')).toHaveValue('focus');
   await page.getByRole('button', { name: 'Back to hangar', exact: true }).click();
+  await page.getByRole('button', { name: 'Collection', exact: true }).click();
   await expect(page.getByRole('progressbar', { name: 'Progress toward Twin Needles' })).toHaveAttribute('value', '0');
 });
 
@@ -95,10 +113,8 @@ test('full ZIP restores only after confirmation and retains uploaded bytes, rewa
   await page.screenshot({ path: testInfo.outputPath('backup-controls.png'), fullPage: true });
   await page.getByRole('button', { name: 'Back to hangar', exact: true }).click(); await page.reload();
   await page.getByRole('button', { name: 'Build your ship', exact: true }).click();
-  await page.locator('.builder-tabs button[data-slot="paint"]').click();
-  await expect(page.locator('.part-grid button[data-item-id="palette.sunset-sorbet"]')).toHaveAttribute('aria-pressed', 'true');
-  await page.locator('.builder-tabs button[data-slot="trail"]').click();
-  await expect(page.locator('.part-grid button[data-item-id="trail.solar-flare"]')).toHaveAttribute('aria-pressed', 'true');
+  await expectEquippedPart(page, 'paint', 'palette.sunset-sorbet');
+  await expectEquippedPart(page, 'trail', 'trail.solar-flare');
 });
 
 test('invalid archive fails before confirmation and does not change the current settings', async ({ page }) => {

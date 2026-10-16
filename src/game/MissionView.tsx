@@ -11,6 +11,8 @@ import { SpellingPanel } from './SpellingPanel';
 import { spellingCharacter } from '../learning/spelling';
 import { attachMobileViewport } from '../platform/mobileViewport';
 import './damage-feedback.css';
+import { UiIcon } from '../app/UiIcon';
+import './child-game.css';
 
 export type MissionRun = { mission: WordMission; audio: WordAudio; release: () => void; profile: Profile; loadout: Loadout };
 
@@ -151,19 +153,18 @@ export function MissionView({ run, profile, voices, onToggleSpeech, onFinished }
   const title = onlySubject === 'words' ? 'Word mission' : onlySubject === 'spelling' ? 'Spelling mission' : 'Mission';
   const banner = state.phase === 'loading' ? 'Preparing your ship…'
     : state.phase === 'feedback' ? `${state.subject === 'spelling' ? 'Spelled' : 'Collected'} ${state.target?.displayText}!`
-    : state.phase === 'burst' ? 'Boost ready. Clear the drones!'
-    : state.phase === 'rescue' ? 'Rescue drone on the way. You’re safe.'
+    : state.phase === 'burst' ? 'Battle!'
+    : state.phase === 'rescue' ? 'Safe!'
     : ['landing', 'ended'].includes(state.phase) ? 'Heading home…'
     : state.subject === 'math' ? state.instruction
     : state.revealed ? `Let’s learn: ${state.target?.displayText ?? ''}`
     : state.subject === 'spelling' ? state.instruction
     : state.attempt > 0 ? 'Let’s try that one again.' : state.instruction;
 
-  return <div className="mission-shell" ref={root} data-testid="word-mission" data-phase={state.phase} data-subject={state.subject} data-combat-damage-count={state.combatDamageCount}>
-    <header className="mission-hud"><span aria-label={`${state.shields} shields`} className={`shields${showDamage ? ' shields-damaged' : ''}`}>{'◆'.repeat(state.shields)}{'◇'.repeat(3 - state.shields)}</span><span className="mission-time" aria-label={`${state.completedQuestions} of ${state.totalQuestions} questions completed`}>{state.completedQuestions}/{state.totalQuestions}</span><span ref={starCounter} className="mission-stars" aria-live="polite" aria-label={`${displayStars} Adventure Stars this mission`}>✦ {displayStars}</span><button className="button secondary" onClick={() => { userPause.current = !blocked; run.mission.pause('user', userPause.current); if (!userPause.current) surface.current?.focus(); }}>{blocked ? 'Resume' : 'Pause'}</button></header>
+  return <div className="mission-shell child-mission" ref={root} data-testid="word-mission" data-phase={state.phase} data-subject={state.subject} data-combat-damage-count={state.combatDamageCount}>
+    <header className="mission-hud"><div className="mission-stats"><span aria-label={`${state.shields} shields`} className={`shields${showDamage ? ' shields-damaged' : ''}`}>{'◆'.repeat(state.shields)}{'◇'.repeat(3 - state.shields)}</span><span className="mission-time" aria-label={`${state.completedQuestions} of ${state.totalQuestions} questions completed`}>{state.completedQuestions}/{state.totalQuestions}</span><span ref={starCounter} className="mission-stars" aria-live="polite" aria-label={`${displayStars} Adventure Stars this mission`}>✦ {displayStars}</span></div><div className="mission-toolbar"><PageSpeech compact ref={reader} page="mission" title={title} profile={profile} voices={voices} onToggle={onToggleSpeech} mission={run.mission} /><button className="button secondary" aria-label={blocked ? 'Resume' : 'Pause'} onClick={() => { userPause.current = !blocked; run.mission.pause('user', userPause.current); if (!userPause.current) surface.current?.focus(); }}><UiIcon name={blocked ? 'play' : 'pause'} /></button></div></header>
     {starFlight && <span key={starFlight.count} className={`collected-star ${starFlight.reduced ? 'calm-star' : ''}`} aria-hidden="true" data-speech-ignore data-testid="collected-star"
       style={{ left: starFlight.startX, top: starFlight.startY, '--star-dx': `${starFlight.endX - starFlight.startX}px`, '--star-dy': `${starFlight.endY - starFlight.startY}px` } as CSSProperties}>✦</span>}
-    <PageSpeech ref={reader} page="mission" title={title} profile={profile} voices={voices} onToggle={onToggleSpeech} mission={run.mission} />
     <div className="mission-banner" aria-live="polite"><span aria-hidden="true">{state.speaking ? '♫' : '✦'}</span><strong>{banner}</strong><small className="subject-badge">{subjectNames[state.subject]}{state.modeled ? ' · Teaching practice' : ''}{state.effect ? ` · ${state.effect === 'shield' ? 'Shield bubble' : state.effect === 'slow' ? 'Slow field' : 'Pickup magnet'} active` : ''}</small></div>
     <main className="mission-field">
       {showDamage && <span className="damage-notice" role="status" data-speech-ignore>Enemy hit · Shield lost</span>}
@@ -184,10 +185,9 @@ export function MissionView({ run, profile, voices, onToggleSpeech, onFinished }
       {choices && state.revealed && state.subject === 'math' && state.target && 'fact' in state.target && <div className="math-support" aria-label={`Counting help: ${state.target.fact.answer}`}>
         <strong>{state.instruction.replace('?', String(state.target.fact.answer))}</strong>
         <div className="ten-frame">{Array.from({ length: 10 }, (_, i) => <span key={i} className={i < (state.target && 'fact' in state.target ? state.target.fact.answer : 0) ? 'filled' : ''} aria-hidden="true" />)}</div>
-        <span>{state.target.fact.answer} counting dots · guided practice</span>
+        <span className="sr-only">{state.target.fact.answer} counting dots · guided practice</span>
       </div>}
     </main>
-    <footer className="mission-controls"><button className="button secondary" disabled={!['announce', 'choice', 'assist', 'feedback'].includes(state.phase) || blocked} onClick={() => { surface.current?.focus(); run.mission.replay(); }}>Replay</button><button className="button secondary" disabled={!choices || blocked} onClick={() => { surface.current?.focus(); run.mission.help(); }}>Help</button><button className="button primary" disabled={state.power < 3 || blocked} onClick={() => { surface.current?.focus(); run.mission.power(); }}>{state.queuedPower ? 'Power queued' : `Power ${state.power}/3`}</button><button className="button secondary" onClick={() => void run.mission.end()}>Finish now</button></footer>
-    {state.supportOffered && choices && !state.revealed && state.subject !== 'spelling' && <p className="support-note">Take your time. Replay or Help is here.</p>}
+    <footer className="mission-controls"><button className="button secondary" aria-label="Replay" disabled={!['announce', 'choice', 'assist', 'feedback'].includes(state.phase) || blocked} onClick={() => { surface.current?.focus(); run.mission.replay(); }}><UiIcon name="replay" /></button><button className="button secondary" aria-label="Help" disabled={!choices || blocked} onClick={() => { surface.current?.focus(); run.mission.help(); }}><UiIcon name="help" /></button><button className="button primary" aria-label={state.queuedPower ? 'Power queued' : `Power ${state.power}/3`} disabled={state.power < 3 || blocked} onClick={() => { surface.current?.focus(); run.mission.power(); }}><UiIcon name="power" /><span aria-hidden="true">{state.power}/3</span></button><button className="button secondary" aria-label="Finish now" onClick={() => void run.mission.end()}><UiIcon name="home" /></button></footer>
   </div>;
 }

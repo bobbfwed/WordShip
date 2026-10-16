@@ -9,7 +9,7 @@ test('hangar and ship builder fit the emulated phone or tablet without clipping 
   const play = page.getByRole('button', { name: 'Play mission' });
   expect(await play.evaluate(element => element.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
   await page.getByRole('button', { name: 'Build your ship', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Build your ship' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Build ship' })).toBeVisible();
   const layout = await page.evaluate(() => ({ width: document.documentElement.clientWidth, scrollWidth: document.documentElement.scrollWidth }));
   expect(layout.scrollWidth).toBeLessThanOrEqual(layout.width + 1);
   const tabs = page.getByRole('navigation', { name: 'Ship part categories' }).getByRole('button');
@@ -216,7 +216,7 @@ test('installed production PWA finishes and saves a math question after offline 
   await page.getByRole('button', { name: 'Finish now', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Nice collecting!' })).toBeVisible({ timeout: 15000 });
   await page.reload();
-  await expect(page.getByRole('heading', { name: /A little practice/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Play mission' })).toBeVisible();
   const stars = await page.evaluate(async () => {
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
       const request = indexedDB.open('wordship'); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error);

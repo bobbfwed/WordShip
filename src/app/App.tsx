@@ -9,7 +9,7 @@ import { MissionView, type MissionRun } from '../game/MissionView';
 import { WordEditor } from '../parent/WordEditor';
 import { HoldButton } from './HoldButton';
 import { PageSpeech, type SpeechPage } from '../audio/PageSpeech';
-import { canonicalItemId, earnedRewards, mapName, resolveLoadout, shipName, nextCosmetic, type Loadout } from '../learning/progression';
+import { canonicalItemId, earnedRewards, mapName, resolveLoadout, shipName, type Loadout } from '../learning/progression';
 import { ProgressRail, ShipBuilder } from './ShipBuilder';
 import { MapPreview, ModularShip } from '../expansion/ModularShip';
 import { TrailPreview } from './PartPreview';
@@ -21,6 +21,8 @@ import { PlayTimeTracker, type PlayTimeState } from '../platform/playTime';
 import { PwaSettings } from '../platform/pwa/PwaSettings';
 import { CloudSyncSettings } from '../parent/CloudSyncSettings';
 import type { CloudUi, AppCloudBridge } from './CloudApp';
+import { UiIcon } from './UiIcon';
+import './child-shell.css';
 
 type PlaySession = { id: string; missions: number; played: number; completed: string[] };
 function readPlaySession(): PlaySession {
@@ -52,6 +54,14 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
   const preparingMissionRelease = useRef<(() => void) | undefined>(undefined);
   const latestTimeState = useRef<PlayTimeState>({ profileId: 'local-player', playSessionId: '', activity: 'menu', missionCount: 0 });
   const [profile, setProfile] = useState<Profile>(() => newProfile());
+  const [systemReduced, setSystemReduced] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
+  useEffect(() => {
+    const preference = matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => setSystemReduced(preference.matches);
+    preference.addEventListener('change', update);
+    return () => preference.removeEventListener('change', update);
+  }, []);
+  const reducedEffects = systemReduced || Boolean(profile.reducedEffects);
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [wordCount, setWordCount] = useState(0);
   const [saveState, setSaveState] = useState('Loading local save…');
@@ -63,6 +73,7 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
   const [startingSalvage, setStartingSalvage] = useState(false), [salvageStartError, setSalvageStartError] = useState('');
   const [paused, setPaused] = useState(false);
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const voice = voices.find(entry => entry.voiceURI === profile.voiceURI);
   const [audioState, setAudioState] = useState('Choose a preview to check your sound.');
   const [playing, setPlaying] = useState(false);
   const [words, setWords] = useState<Word[]>([]);
@@ -79,9 +90,10 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
   const [ownedCosmetics, setOwnedCosmetics] = useState<string[]>([]);
   const [loadout, setLoadout] = useState<Loadout>(() => resolveLoadout(undefined, 0));
   const [progressReady, setProgressReady] = useState(false);
-  const [screen, setScreen] = useState<'hangar' | 'builder' | 'parent' | 'preflight' | 'results'>('hangar');
+  const [screen, setScreen] = useState<'hangar' | 'builder' | 'parent' | 'preflight' | 'results' | 'activities' | 'collection' | 'appsettings'>('hangar');
   const [run, setRun] = useState<MissionRun | null>(null);
   const [result, setResult] = useState<MissionSnapshot | null>(null);
+  const [resultRewardPage, setResultRewardPage] = useState(0);
   const [resultPreviousParts, setResultPreviousParts] = useState<string[]>([]);
   const [launchError, setLaunchError] = useState('');
   const [launching, setLaunching] = useState(false);
@@ -194,8 +206,37 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
       .catch(() => setSaveState('Could not save voice or page speech. Try your choice again.'));
   }
   const toggleSpeech = (page: SpeechPage, value: boolean) => updatePreferences({ pageSpeech: { [page]: value } });
-  const reader = (page: SpeechPage, title: string) => <PageSpeech key={page} page={page} title={title}
-    profile={profile} voices={voices} onToggle={toggleSpeech} ready={loaded} />;
+  const reader = (page: SpeechPage, title: string, compact = false) => <PageSpeech key={page} page={page} title={title}
+    profile={profile} voices={voices} onToggle={toggleSpeech} ready={loaded} compact={compact} />;
+
+  const deviceSettings = <details className="parent-device-settings" data-speech-ignore>
+    <summary>Device and pilot settings</summary>
+    <section className="setup-card" aria-labelledby="sound-heading">
+      <h2 id="sound-heading">Listen before launch</h2>
+      <p>Our saved sample says “class.” It was made with a Windows speech voice and needs your review.</p>
+      <button className="button secondary" disabled={playing} onClick={() => void preview('file')}>▶ Play saved sample</button>
+      <label className="check-label"><input type="checkbox" checked={profile.sampleReviewed} onChange={event => setProfile({ ...profile, sampleReviewed: event.target.checked })} />I listened and the sample is clear.</label>
+      <label className="field-label" htmlFor="voice">Device voice</label>
+      <select id="voice" value={profile.voiceURI} disabled={!loaded} onChange={event => updatePreferences({ voiceURI: event.target.value })}>
+        <option value="">Use approved recordings for words</option>
+        {voices.map(entry => <option key={entry.voiceURI} value={entry.voiceURI}>{entry.name} ({entry.localService ? 'local' : 'remote'})</option>)}
+      </select>
+      <p className="fine-print">Your choice saves automatically and speaks throughout the game. With recordings selected, page reading uses an available local English voice.</p>
+      <label className="check-label"><input type="checkbox" disabled={!loaded} checked={profile.remoteVoiceConsent} onChange={event => updatePreferences({ remoteVoiceConsent: event.target.checked })} />Allow a remote device voice to process preview text and game narration.</label>
+      <button className="button secondary" disabled={playing || !voice || (!voice.localService && !profile.remoteVoiceConsent)} onClick={() => void preview('voice')}>▶ Preview device voice</button>
+      <p className="feedback" role="status">{audioState}</p>
+      <p className="fine-print">Voice availability varies by device. Offline speech still needs a device test.</p>
+    </section>
+    <section className="setup-card" aria-labelledby="save-heading">
+      <h2 id="save-heading">Pilot settings</h2>
+      <label className="field-label" htmlFor="nickname">Pilot nickname (optional)</label>
+      <input id="nickname" maxLength={30} placeholder="Your pilot name" value={profile.nickname} disabled={!loaded || saving} onChange={event => setProfile({ ...profile, nickname: event.target.value })} />
+      <button className="button secondary" disabled={!loaded || saving} onClick={() => void save()}>Save settings</button>
+      <p className="feedback" role="status">{saveState}</p>
+      <p className="fine-print">{wordCount} words saved in this browser. {cloud.ownerUid ? 'Cloud sync keeps a separate save for this account.' : 'Connect Google in the Parent area to sync this pilot.'}</p>
+      <button className="button secondary" onClick={newPlaySession}>New play session</button>
+    </section>
+  </details>;
 
   async function launch() {
     if (!canLaunch || launching) return;
@@ -249,7 +290,7 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
       ...current, missions: current.missions + 1, completed: [...current.completed, run.mission.session.id],
     });
     run.mission.dispose(); run.audio.dispose(); run.release();
-    setResultPreviousParts(ownedParts); setRun(null); setResult(snapshot); setScreen('results');
+    setResultPreviousParts(ownedParts); setResultRewardPage(0); setRun(null); setResult(snapshot); setScreen('results');
     void refresh().catch(() => setSaveState('Could not refresh the hangar. Reload to read your saved progress.'));
   }
 
@@ -319,7 +360,6 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
       } });
   });
 
-  const voice = voices.find(entry => entry.voiceURI === profile.voiceURI);
 
   async function save() {
     setSaving(true); setSaveState('Saving…');
@@ -407,127 +447,86 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
     onBack={() => setScreen('hangar')} onSelectProfile={selectProfile} onCreateProfile={createProfile}
     onSetCounts={async values => { await repository.setCollectionCounts(values, profile.id); }} onResetProgress={resetProgress}
     cloudOwnerUid={cloud.linkedProfileId === profile.id ? cloud.ownerUid ?? undefined : undefined}
-    onBeforeRestore={beforeProfileRestore} onAfterRestore={afterProfileRestore} /></div>;
-  if (screen === 'builder') return <div className="builder-shell">{reader('hangar', 'Build your ship')}
-    <ShipBuilder loadout={loadout} stars={stars} ownedParts={ownedParts} salvage={salvage} ownedCosmetics={ownedCosmetics} ready={progressReady}
-      reduced={profile.reducedEffects ?? matchMedia('(prefers-reduced-motion: reduce)').matches} effectsVolume={profile.effectsVolume} onEquip={equip} onBack={() => setScreen('hangar')} />
-  </div>;
-  if (screen === 'preflight') return <main className="launch-page">
-    {reader('preflight', 'Ready to collect?')}
-    <p className="eyebrow">{selected.map(subject => subjectNames[subject]).join(' + ')} / {shipName(loadout)} / {mapName(loadout)}</p><h1>Ready to collect?</h1>
-    <div className="button-row subject-modes" aria-label="Mission subject"><button className="button secondary" disabled={launching} aria-pressed={mode === 'mixed'} onClick={() => chooseMode('mixed')}>Mixed</button>
-      {subjects.map(subject => <button key={subject} className="button secondary" disabled={launching || !settings.enabled[subject] || settings.weights[subject] <= 0 || !composition.some(block => block.subject === subject)} aria-pressed={mode === subject} onClick={() => chooseMode(subject)}>{subjectNames[subject]}</button>)}</div>
-    {mode === 'mixed' && <section className="mixed-subject-picker" role="group" aria-labelledby="mixed-subject-heading">
-      <div className="mixed-subject-picker-heading"><h2 id="mixed-subject-heading">Choose what to practice</h2>
-        <button type="button" className="button secondary mixed-reset" disabled={launching} onClick={() => { setAvailableOverride(null); setMixedSelection(configuredMixedSubjects); }}>Include all</button></div>
-      <div className="mixed-subject-options">{subjects.map(subject => {
-        const included = selected.includes(subject);
-        const hasBlock = composition.some(block => block.subject === subject);
-        const permitted = settings.enabled[subject] && settings.weights[subject] > 0 && hasBlock;
-        return <label className="mixed-subject-option" key={subject}>
-          <input type="checkbox" checked={included} disabled={launching || !permitted} onChange={event => toggleMixedSubject(subject, event.target.checked)} />
-          <span>Include {subjectNames[subject]}</span>
-        </label>;
-      })}</div>
-    </section>}
-    {selected.includes('words') && <p>Listen for the word. Fly into its pod and hold steady to collect. First introductions show you the word; later visits ask you to find it by listening.</p>}
-    <p>{questionCount} questions · {durationEstimate}. Pause or finish whenever you need. Help is always welcome.</p>
-    <p>Mission order: {composition.filter(block => selected.includes(block.subject)).map(block => `${block.questions} ${subjectNames[block.subject].toLowerCase()}`).join(' → ')}.</p>
-    <p>{selected.some(subject => subject !== 'spelling') ? 'Fly into the matching answer pod to collect it. ' : ''}Lasers turn on for a short drone battle after each completed question.</p>
-    {(selected.includes('words') || selected.includes('spelling')) && <><p>{enabled.length} active words · {enabled.length - unready.length} with approved audio</p>
-      {unready.length > 0 && <p role="alert">A parent needs to review audio for: {unready.map(word => word.displayText).join(', ')}.</p>}
-      {selected.includes('words') && needsCues && <p role="alert">Preview and approve the short mission cues in the parent area’s sound settings.</p>}
-      {!enabled.length && <p role="alert">Add or enable at least one word in the parent area.</p>}</>}
-    {selected.includes('phonics') && !readiness.phonics && <p role="alert">Sounds needs enabled, previewed and approved phoneme recordings in the parent area. No sound pack is supplied.</p>}
-    {selected.includes('math') && <p>Math: addition/subtraction within 0–{settings.mathMax}. Equations remain visible; spoken math is optional.</p>}
-    {selected.includes('math') && !readiness.math && <p role="alert">Enable addition or subtraction in the parent area.</p>}
-    {selected.includes('spelling') && <p>Spelling: listen, then type the word one letter at a time. Correct letters stay; incorrect letters make a soft error sound. You get 25 seconds to start, then a fresh 15 seconds after each letter press. Replay and pauses stop the clock. A complete word earns one Adventure Star and two extra seconds of drone combat.</p>}
-    {!selected.length && mode === 'mixed' && configuredMixedSubjects.length > 0 && <p role="alert">Choose one or more subjects to start a mission.</p>}
-    {!selected.length && (mode !== 'mixed' || configuredMixedSubjects.length === 0) && <p role="alert">Add questions for an enabled subject in the parent area.</p>}
-    {(profile.narrationVolume ?? 1) === 0 && selected.some(subject => subject !== 'math') && <p role="alert">Turn narration up before playing Words, Sounds or Spelling.</p>}
-    {wordOnly && enabled.length === 1 && <p>This is teaching-only practice with one word. Listening recognition needs more choices.</p>}
-    {!availableOverride && available.length > 0 && available.length < selected.length && <button className="button secondary" disabled={launching} onClick={() => setAvailableOverride(available)}>Continue with {available.map(subject => subjectNames[subject]).join(' + ')} only</button>}
-    <p>{selected.some(subject => subject !== 'spelling') ? profile.precision ? 'Precision controls: tap or click a pod to command your ship. ' : 'Move with WASD, arrow keys, or touch and drag in the flight area. ' : ''}Replay repeats the instruction. Help shows you how.</p>
-    <div className="button-row"><button className="button primary" disabled={!canLaunch || launching} onClick={() => void launch()}>{launching ? 'Preparing…' : !selected.length && mode === 'mixed' ? 'Start mixed mission' : wordOnly && enabled.length === 1 ? 'Start teaching practice' : selected.length > 1 ? 'Start mixed mission' : selected[0] === 'math' ? 'Start math mission' : selected[0] === 'phonics' ? 'Start sound mission' : selected[0] === 'spelling' ? 'Start spelling mission' : 'Start word mission'}</button><button className="button secondary" disabled={launching} onClick={() => setScreen('hangar')}>Back to hangar</button><HoldButton onOpen={openParent} /></div>
-    {launchError && <p role="alert">{launchError}</p>}
+    onBeforeRestore={beforeProfileRestore} onAfterRestore={afterProfileRestore} deviceSettings={deviceSettings} /></div>;
+  if (screen === 'preflight') return <main className="child-screen preflight-screen">
+    <header className="child-toolbar"><button className="icon-button" aria-label="Back to hangar" onClick={() => { stopFlight(); setScreen('hangar'); }}><UiIcon name="home" /></button><strong>Ready?</strong><div className="toolbar-actions">{reader('preflight', 'Ready to collect?', true)}<HoldButton compact onOpen={openParent} /></div></header>
+    <section className="preflight-content" aria-label="Choose mission subjects">
+      <h1 className="sr-only">Ready to collect?</h1>
+      <div className="subject-tiles" role="group" aria-label="Mission subject">
+        <button type="button" className="subject-tile" disabled={launching} aria-pressed={mode === 'mixed'} onClick={() => chooseMode('mixed')}><UiIcon name="collection" size={30} /><span>Mixed</span></button>
+        {subjects.map(subject => {
+          const permitted = settings.enabled[subject] && settings.weights[subject] > 0 && composition.some(block => block.subject === subject);
+          const icon = subject === 'words' ? 'words' : subject === 'phonics' ? 'phonics' : subject === 'math' ? 'math' : 'spelling';
+          return <button key={subject} type="button" className="subject-tile" disabled={launching || !permitted} aria-pressed={mode === subject} onClick={() => chooseMode(subject)}><UiIcon name={icon} size={30} /><span>{subjectNames[subject]}</span></button>;
+        })}
+      </div>
+      {mode === 'mixed' && <section className="mixed-picker-compact" role="group" aria-label="Choose what to practice">
+        {subjects.map(subject => {
+          const permitted = settings.enabled[subject] && settings.weights[subject] > 0 && composition.some(block => block.subject === subject);
+          const icon = subject === 'words' ? 'words' : subject === 'phonics' ? 'phonics' : subject === 'math' ? 'math' : 'spelling';
+          return <label key={subject} className={`mixed-chip${selected.includes(subject) ? ' is-selected' : ''}${!permitted ? ' is-disabled' : ''}`}>
+            <input type="checkbox" aria-label={`Include ${subjectNames[subject]}`} checked={selected.includes(subject)} disabled={launching || !permitted} onChange={event => toggleMixedSubject(subject, event.target.checked)} />
+            <UiIcon name={icon} size={22} /><span>{subjectNames[subject]}</span>
+          </label>;
+        })}
+        <button type="button" className="button secondary reset-subjects" disabled={launching} onClick={() => { setAvailableOverride(null); setMixedSelection(configuredMixedSubjects); }}>All</button>
+      </section>}
+      <div className="mission-summary">
+        <span><strong>{questionCount} questions</strong></span><span><strong>{durationEstimate}</strong></span>
+        <div className="mission-order" aria-label="Question order"><span className="sr-only">Mission order: {composition.filter(block => selected.includes(block.subject)).map(block => `${block.questions} ${subjectNames[block.subject].toLowerCase()}`).join(' → ')}.</span>{selected.map(subject => <span key={subject}><UiIcon name={subject === 'phonics' ? 'phonics' : subject} size={20} />{composition.filter(block => block.subject === subject).reduce((sum, block) => sum + block.questions, 0)}</span>)}</div>
+      </div>
+      {(selected.some(subject => subject === 'words' || subject === 'spelling') && (!enabled.length || unready.length || (selected.includes('words') && needsCues))) && <p className="preflight-alert" role="alert">{!enabled.length ? 'Ask a parent to add words.' : selected.includes('words') && needsCues ? 'Ask a parent to review the mission sounds.' : `${unready.length} words need parent audio review.`}{Boolean(unready.length) && <span className="sr-only"> Words needing review: {unready.map(word => word.displayText).join(', ')}.</span>}</p>}
+      {selected.includes('phonics') && !readiness.phonics && <p className="preflight-alert" role="alert">Sounds need parent approved recordings.</p>}
+      {selected.includes('math') && !readiness.math && <p className="preflight-alert" role="alert">Ask a parent to enable Math questions.</p>}
+      {!selected.length && <p className="preflight-alert" role="alert">Choose a subject, or ask a parent to set up questions.</p>}
+      {(profile.narrationVolume ?? 1) === 0 && selected.some(subject => subject !== 'math') && <p className="preflight-alert" role="alert">Ask a parent to turn narration up.</p>}
+      {wordOnly && enabled.length === 1 && <p className="preflight-note">Teaching practice · one word</p>}
+      {!availableOverride && available.length > 0 && available.length < selected.length && <button className="button secondary" aria-label={`Continue with ${available.map(subject => subjectNames[subject]).join(' + ')} only`} disabled={launching} onClick={() => setAvailableOverride(available)}>Continue with ready subjects</button>}
+      <p className="preflight-note sr-only">{selected.some(subject => subject !== 'spelling') ? profile.precision ? 'Tap a pod to steer.' : 'Use touch and drag or the arrow keys.' : 'Listen and type each word.'} Pause or finish whenever you need.</p>
+    </section>
+    <footer className="child-bottom-actions"><button className="button primary launch-button" aria-label={launching ? 'Preparing mission' : wordOnly && enabled.length === 1 ? 'Start teaching practice' : selected.length > 1 || (!selected.length && mode === 'mixed') ? 'Start mixed mission' : selected[0] === 'math' ? 'Start math mission' : selected[0] === 'phonics' ? 'Start sound mission' : selected[0] === 'spelling' ? 'Start spelling mission' : 'Start word mission'} disabled={!canLaunch || launching} onClick={() => void launch()}><UiIcon name="play" size={30} />{launching ? 'Preparing…' : 'Start mission'}</button>{launchError && <p role="alert">{launchError}</p>}</footer>
   </main>;
-  if (screen === 'results' && result) return <main className="launch-page results-page">
-    {reader('results', `Nice collecting${profile.nickname ? `, ${profile.nickname}` : ''}!`)}
-    <p className="eyebrow">HOME SAFE / {shipName(loadout)}</p><ModularShip className="result-ship" loadout={loadout} label={`Your ${shipName(loadout)} ship`} /><h1>Nice collecting{profile.nickname ? `, ${profile.nickname}` : ''}!</h1>
-    <p className="earned-stars">✦ {result.stars} Adventure Stars</p><p>Your upgrades are safe. You have {result.lifetimeStars} lifetime Adventure Stars.</p>
-    {earnedRewards(result.lifetimeStars - result.stars, result.lifetimeStars, resultPreviousParts).map(reward =>
-      <p className="unlock-reveal" key={reward.stars}><span aria-hidden="true">{reward.icon}</span> Unlocked: {reward.name}! Try it in your hangar.</p>)}
-    <ProgressRail stars={result.lifetimeStars} ownedParts={ownedParts} salvage={salvage} ownedCosmetics={ownedCosmetics} loadout={loadout} />
-    <div className="button-row"><button className="button primary" onClick={() => setScreen('hangar')}>Done · Back to hangar</button><button className="button secondary" onClick={() => setScreen('preflight')}>Play again</button></div>
+  if (screen === 'results' && result) return <main className="child-screen results-screen">
+    <header className="child-toolbar"><button className="icon-button" aria-label="Back to hangar" onClick={() => setScreen('hangar')}><UiIcon name="home" /></button><strong>Mission complete</strong><div className="toolbar-actions">{reader('results', `Nice collecting${profile.nickname ? `, ${profile.nickname}` : ''}!`, true)}<HoldButton compact onOpen={openParent} /></div></header>
+    <div className="result-hero"><div className="result-ship-frame"><MapPreview id={loadout.map} /><ModularShip className="result-ship" loadout={loadout} label={`Your ${shipName(loadout)} ship`} /></div><h1>Nice collecting{profile.nickname ? `, ${profile.nickname}` : ''}!</h1><p className="earned-stars"><UiIcon name="star" size={26} /> {result.stars} Adventure Stars</p><p className="result-balance">{result.lifetimeStars} total Adventure Stars</p></div>
+    {(() => { const rewards = earnedRewards(result.lifetimeStars - result.stars, result.lifetimeStars, resultPreviousParts), pageSize = 2, pageCount = Math.max(1, Math.ceil(rewards.length / pageSize));
+      return <div className="result-reward-pager"><div className="result-rewards">{rewards.slice(resultRewardPage * pageSize, (resultRewardPage + 1) * pageSize).map(reward => <p className="unlock-reveal" key={reward.stars}><span aria-hidden="true">{reward.icon}</span> Unlocked: {reward.name}!</p>)}</div>{pageCount > 1 && <div className="reward-page-controls"><button className="button secondary" disabled={resultRewardPage === 0} aria-label="Previous unlocks" onClick={() => setResultRewardPage(value => Math.max(0, value - 1))}><UiIcon name="previous" size={18} />Previous</button><span>{resultRewardPage + 1} / {pageCount}</span><button className="button secondary" disabled={resultRewardPage >= pageCount - 1} aria-label="Next unlocks" onClick={() => setResultRewardPage(value => Math.min(pageCount - 1, value + 1))}>Next<UiIcon name="next" size={18} /></button></div>}</div>;
+    })()}
+    <ProgressRail stars={result.lifetimeStars} ownedParts={ownedParts} salvage={salvage} ownedCosmetics={ownedCosmetics} loadout={loadout} reduced={reducedEffects} compact />
+    <footer className="child-bottom-actions"><button className="button secondary" onClick={() => setScreen('hangar')}>Done · Back to hangar</button><button className="button primary" onClick={() => setScreen('preflight')}>Play again</button></footer>
   </main>;
 
-  return <div className="app-shell">
-    {reader(flying ? 'flight' : 'hangar', flying ? `Flight check. Meet your ${shipName(loadout)}.` : 'WordShip. A little practice. A big adventure.')}
-    <header className="masthead">
-      <a className="brand" href="#main"><span className="brand-mark" aria-hidden="true">✦</span><span>WORD<span>SHIP</span><small>ARCADE LEARNING</small></span></a>
-      <div className="pilot-identity"><ProfileImage avatar={profile.avatar} profileId={profile.id} label={`${profile.nickname || 'Current pilot'} profile image`} /><span>{profile.nickname || 'Pilot'}<small>{mode === 'mixed' ? 'MIXED' : subjectNames[mode].toUpperCase()} / {shipName(loadout).toUpperCase()}</small></span></div>
-    </header>
-    {!flying && !salvageRun && loaded && progressReady && <div className="cloud-menu-status" role="status" data-speech-ignore>{cloud.ownerUid && cloud.linkedProfileId !== profile.id ? 'Saved on this device' : cloud.childStatus}</div>}
-    <main id="main" className="deck-layout">
-      <section className="briefing">
-        <p className="eyebrow"><span className="status-dot" /> ALL PILOTS WELCOME</p>
-        <h1>A little practice.<br /><em>A big adventure.</em></h1>
-        <p className="intro">Listen. Collect. Light up the stars. Your next word adventure starts here.</p>
-        <div className="launch-card mission-launch"><span className="eyebrow">{mode === 'mixed' ? 'MIXED' : subjectNames[mode].toUpperCase()} / {questionCount} QUESTIONS</span><h2>Let’s go, pilot.</h2><p>{mode === 'spelling' ? 'Listen and type your words. Power your ship. Bring every part home.' : 'Collect answer pods. Power your ship. Bring every part home.'}</p><button className="button primary" disabled={!loaded || !progressReady || salvagePending} onClick={() => { stopFlight(); setScreen('preflight'); }}>Play mission <span aria-hidden="true">↗</span></button><ProgressRail stars={stars} ownedParts={ownedParts} salvage={salvage} ownedCosmetics={ownedCosmetics} loadout={loadout} /><HoldButton onOpen={openParent} /></div>
-        <div className="launch-card">
-          <span className="eyebrow">01 / FLIGHT CHECK</span>
-          <h2>Meet your {shipName(loadout)}</h2>
-          <p>Fly with WASD or arrow keys. On a phone, touch and drag anywhere in the flight area.</p>
-          <div className="controls-legend"><kbd>W A S D</kbd><span>or</span><kbd>↑ ← ↓ →</kbd><span>or drag</span></div>
-          {!flying && !salvageRun ? <button className="button primary" disabled={!loaded || startingSalvage} onClick={() => { setFlying(true); setPaused(false); }}>Launch flight check <span aria-hidden="true">↗</span></button>
-            : <p className="flight-notice">{salvageRun ? 'Shoot the alien ships to collect Salvage.' : 'Flight check is running. Use the controls beneath the flight area to pause or finish.'}</p>}
-          <p className="fine-print">An untimed flight check for trying the controls.</p>
-        </div>
-        <section className="setup-card" aria-labelledby="sound-heading">
-          <span className="eyebrow">02 / SOUND CHECK</span>
-          <h2 id="sound-heading">Listen before launch</h2>
-          <p>Our saved sample says “class.” It was made with a Windows speech voice and needs your review.</p>
-          <button className="button secondary" disabled={playing} onClick={() => void preview('file')}>▶ Play saved sample</button>
-          <label className="check-label"><input type="checkbox" checked={profile.sampleReviewed} onChange={event => setProfile({ ...profile, sampleReviewed: event.target.checked })} />I listened and the sample is clear.</label>
-          <label className="field-label" htmlFor="voice">Device voice</label>
-          <select id="voice" value={profile.voiceURI} disabled={!loaded} onChange={event => updatePreferences({ voiceURI: event.target.value })}>
-            <option value="">Use approved recordings for words</option>
-            {voices.map(entry => <option key={entry.voiceURI} value={entry.voiceURI}>{entry.name} ({entry.localService ? 'local' : 'remote'})</option>)}
-          </select>
-          <p className="fine-print">Your choice saves automatically and speaks throughout the game. With recordings selected, page reading uses an available local English voice.</p>
-          <label className="check-label"><input type="checkbox" disabled={!loaded} checked={profile.remoteVoiceConsent} onChange={event => updatePreferences({ remoteVoiceConsent: event.target.checked })} />Allow a remote device voice to process preview text and game narration.</label>
-          <button className="button secondary" disabled={playing || !voice || (!voice.localService && !profile.remoteVoiceConsent)} onClick={() => void preview('voice')}>▶ Preview device voice</button>
-          <p className="feedback" role="status">{audioState}</p>
-          <p className="fine-print">Voice availability varies by device. Offline speech still needs a device test.</p>
-        </section>
-        <section className="setup-card" aria-labelledby="save-heading">
-          <span className="eyebrow">03 / YOUR HANGAR</span>
-          <h2 id="save-heading">Make yourself at home</h2>
-          <label className="field-label" htmlFor="nickname">Pilot nickname (optional)</label>
-          <input id="nickname" maxLength={30} placeholder="Your pilot name" value={profile.nickname} disabled={!loaded || saving} onChange={event => setProfile({ ...profile, nickname: event.target.value })} />
-          <button className="button secondary" disabled={!loaded || saving} onClick={() => void save()}>Save settings</button>
-          <p className="feedback" role="status">{saveState}</p>
-          <p className="fine-print">{wordCount} words saved in this browser. {cloud.ownerUid ? 'Cloud sync keeps a separate save for this account.' : 'Connect Google in the Parent area to sync this pilot.'}</p>
-        </section>
-        {!flying && !salvageRun && <PwaSettings canUpdate={screen === 'hangar' && safeForCloud} />}
-      </section>
-      <aside className="visual-deck" aria-label="Ship flight preview">
-        <div className="deck-heading"><span><span className="status-dot" /> {mapName(loadout).toUpperCase()}</span><span>{shipName(loadout).toUpperCase()}</span></div>
-        {flying || salvageRun ? <FlightDeck loadout={loadout} audio={salvageAudio.current} reduced={profile.reducedEffects ?? matchMedia('(prefers-reduced-motion: reduce)').matches} paused={paused || playing} onPause={() => setPaused(true)} salvageMode={salvageRun} salvageCount={salvage} onSalvage={awardSalvage} onSavingChange={setSalvagePending} /> : <div className="hangar-preview">
-          <MapPreview id={loadout.map} />
-          <div className="planet" /><div className="orbit" />
-          <div className="scout-illustration" aria-hidden="true"><TrailPreview id={loadout.trail} reduced={profile.reducedEffects ?? matchMedia('(prefers-reduced-motion: reduce)').matches} /><ModularShip loadout={loadout} /></div>
-          <div className="hangar-title"><span className="eyebrow">YOUR EQUIPPED SHIP</span><strong>The {shipName(loadout)}</strong><span>Every part you earn stays yours.</span></div>
-        </div>}
-        <div className="deck-footer">{flying || salvageRun
-          ? <div className="button-row"><button className="button primary" onClick={() => setPaused(value => !value)}>{paused ? 'Resume flight' : 'Pause flight'}</button><button className="button secondary" disabled={salvagePending} onClick={stopFlight}>Finish {salvageRun ? 'salvage run' : 'check'}</button></div>
-          : <><span>MOVE · LISTEN · EXPLORE</span><span>✦</span></>}
-        </div>
-        {!flying && !salvageRun && <><section className="session-progress" aria-label="This play session's mission progress"><div><strong>THIS PLAY SESSION</strong><span>{playSession.missions} learning missions played</span><span>Battle length grows with missions played.</span></div><progress aria-label="Progress toward longer post-answer battles" value={playSession.missions} max={5} /><button className="button secondary" onClick={newPlaySession}>New play session</button>
-          <p>{salvage} Salvage collected. Shoot alien ships between missions to unlock ship cosmetics. Next: {nextCosmetic(salvage, ownedCosmetics)?.name ?? 'all cosmetics collected'}.</p>
-          <div className="button-row"><button className="button secondary" disabled={!loaded || startingSalvage} onClick={() => void startSalvage()}>{startingSalvage ? 'Preparing Salvage Run…' : 'Play Salvage Run'}</button><button className="button secondary" disabled={startingSalvage} onClick={() => setScreen('builder')}>Build your ship</button></div>{salvageStartError && <p role="alert">{salvageStartError}</p>}</section></>}
-      </aside>
-    </main>
-    <footer className="site-footer"><span>WORDSHIP / A FAMILY ARCADE ADVENTURE</span><span>Built for practice. Made for play.</span></footer>
+  const childHeader = (title: string) => <header className="child-toolbar"><button className="icon-button" aria-label="Back to hangar" disabled={salvagePending} onClick={() => { if (salvagePending) return; if (flying || salvageRun || startingSalvage) stopFlight(); setScreen('hangar'); }}><UiIcon name="home" /></button><strong>{title}</strong><div className="toolbar-actions">{reader(screen === 'activities' ? 'flight' : 'hangar', title, true)}<button className="icon-button" aria-label="App settings" disabled={salvagePending} onClick={() => { if (salvagePending) return; if (flying || salvageRun || startingSalvage) stopFlight(); setScreen('appsettings'); }}><UiIcon name="settings" /></button><HoldButton compact onOpen={openParent} /></div></header>;
+  if (screen === 'builder') return <div className="builder-shell">{reader('hangar', 'Build your ship', true)}
+    <ShipBuilder loadout={loadout} stars={stars} ownedParts={ownedParts} salvage={salvage} ownedCosmetics={ownedCosmetics} ready={progressReady}
+      reduced={reducedEffects} effectsVolume={profile.effectsVolume} onEquip={equip} onBack={() => setScreen('hangar')} />
   </div>;
+  if (screen === 'activities') return <main className="child-screen activities-screen">
+    {childHeader(flying || salvageRun ? salvageRun ? 'Salvage Run' : 'Flight Check' : 'Activities')}
+    {flying || salvageRun ? <><section className="child-flight-area" aria-label={salvageRun ? 'Salvage Run' : 'Flight check'}><FlightDeck loadout={loadout} audio={salvageAudio.current} reduced={reducedEffects} paused={paused || playing} onPause={() => setPaused(true)} salvageMode={salvageRun} salvageCount={salvage} onSalvage={awardSalvage} onSavingChange={setSalvagePending} /></section><footer className="child-bottom-actions"><button className="button secondary" onClick={() => setPaused(value => !value)}><UiIcon name={paused ? 'play' : 'pause'} />{paused ? 'Resume flight' : 'Pause flight'}</button><button className="button primary" disabled={salvagePending} onClick={stopFlight}>Finish {salvageRun ? 'Salvage Run' : 'Flight check'}</button></footer>{salvageStartError && <p role="alert">{salvageStartError}</p>}</>
+      : <div className="activity-grid"><button className="activity-card" aria-label="Launch flight check" disabled={!loaded || startingSalvage} onClick={() => { setFlying(true); setPaused(false); }}><UiIcon name="flight" size={42} /><strong>Flight check</strong><span>Practice steering</span><UiIcon name="next" /></button><button className="activity-card" aria-label="Play Salvage Run" disabled={!loaded || startingSalvage} onClick={() => void startSalvage()}><UiIcon name="salvage" size={42} /><strong>{startingSalvage ? 'Preparing…' : 'Salvage Run'}</strong><span>Shoot alien ships · {salvage} salvage</span><UiIcon name="next" /></button>{salvageStartError && <p role="alert">{salvageStartError}</p>}</div>}
+  </main>;
+  if (screen === 'collection') return <main className="child-screen collection-screen">
+    {childHeader('Collection')}
+    <section className="collection-hero"><div className="collection-stat"><UiIcon name="star" size={34} /><strong>{stars}</strong><span>Adventure Stars</span></div><div className="collection-stat"><UiIcon name="salvage" size={34} /><strong>{salvage}</strong><span>Salvage</span></div></section>
+    <ProgressRail stars={stars} ownedParts={ownedParts} salvage={salvage} ownedCosmetics={ownedCosmetics} loadout={loadout} reduced={reducedEffects} compact />
+    <footer className="child-bottom-actions"><button className="button secondary" onClick={() => setScreen('activities')}><UiIcon name="salvage" />Activities</button><button className="button primary" onClick={() => setScreen('builder')}><UiIcon name="build" />Build your ship</button></footer>
+  </main>;
+  if (screen === 'appsettings') return <main className="child-screen app-settings-screen">
+    {childHeader('App')}
+    <section className="app-settings-content"><PwaSettings canUpdate={safeForCloud} compact /><p className="fine-print">Voice and profile options are in the Parent area.</p></section>
+  </main>;
+
+  return <main className="child-screen hangar-screen">
+    <p className="sr-only" role="status" data-speech-ignore>{saveState}</p>
+    <header className="child-toolbar hangar-toolbar"><div className="hangar-brand"><span className="brand-mark" aria-hidden="true">✦</span><strong>WORD<span>SHIP</span></strong></div><div className="toolbar-actions">{reader('hangar', 'WordShip hangar', true)}<button className="icon-button" aria-label="App settings" onClick={() => setScreen('appsettings')}><UiIcon name="settings" /></button><HoldButton compact onOpen={openParent} /></div></header>
+    {loaded && progressReady && <div className="cloud-menu-status" role="status" data-speech-ignore><UiIcon name="check" size={16} /><span className="sr-only">{cloud.ownerUid && cloud.linkedProfileId !== profile.id ? 'Saved on this device' : cloud.childStatus}</span></div>}
+    <section className="hangar-main">
+      <div className={`hangar-sky${reducedEffects ? ' reduced-preview' : ''}`}><MapPreview id={loadout.map} /><div className="hangar-planet" /><div className="hangar-glow" /><div className={`hangar-ship${reducedEffects ? ' reduced-preview' : ''}`}><TrailPreview id={loadout.trail} reduced={reducedEffects} /><ModularShip loadout={loadout} label={`Your ${shipName(loadout)} ship`} /></div>
+        <div className="hangar-caption"><ProfileImage avatar={profile.avatar} profileId={profile.id} label={`${profile.nickname || 'Current pilot'} profile image`} /><span><strong>{profile.nickname || 'Pilot'}</strong><small>{shipName(loadout)} · {mapName(loadout)}</small></span></div>
+      </div>
+      <div className="hangar-actions"><button className="button primary hangar-play" aria-label="Play mission" disabled={!loaded || !progressReady || salvagePending} onClick={() => { stopFlight(); setScreen('preflight'); }}><UiIcon name="play" size={40} /><span>Play</span></button><button className="button secondary hangar-build" aria-label="Build your ship" disabled={startingSalvage} onClick={() => setScreen('builder')}><UiIcon name="build" size={33} /><span>Build</span></button></div>
+      <nav className="hangar-menu" aria-label="More activities"><button className="menu-tile" onClick={() => setScreen('activities')}><UiIcon name="flight" /><span>Activities</span></button><button className="menu-tile" onClick={() => setScreen('collection')}><UiIcon name="collection" /><span>Collection</span></button></nav>
+    </section>
+  </main>;
 }

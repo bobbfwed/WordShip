@@ -1,5 +1,17 @@
 import { expect, test } from '@playwright/test';
 
+test('first launch prepares the offline copy without opening App settings', async ({ page, context }) => {
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Play mission' })).toBeEnabled();
+  await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistration('/'))?.active?.state), { timeout: 20000 }).toBe('activated');
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+  await context.setOffline(true); await page.reload();
+  await expect(page.getByRole('button', { name: 'Play mission' })).toBeEnabled();
+  await page.getByRole('button', { name: 'Build your ship', exact: true }).click();
+  await expect(page.getByTestId('builder-preview')).toBeVisible();
+});
+
 async function installAndControlWorker(page: import('@playwright/test').Page) {
   await page.evaluate(async () => {
     const registration = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
@@ -12,7 +24,7 @@ async function installAndControlWorker(page: import('@playwright/test').Page) {
 
 test('a math mission finishes and saves after the browser goes offline', async ({ page, context }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: /A little practice/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Play mission' })).toBeVisible();
   await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', '/manifest.webmanifest');
   const icon = await page.request.get('/icons/icon-192.png');
   expect(icon.ok()).toBe(true);
@@ -52,7 +64,7 @@ test('a math mission finishes and saves after the browser goes offline', async (
   await page.getByRole('button', { name: 'Finish now', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Nice collecting!' })).toBeVisible({ timeout: 15000 });
   await page.reload();
-  await expect(page.getByRole('heading', { name: /A little practice/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Play mission' })).toBeVisible();
   const savedStars = await page.evaluate(async () => {
     const db = await new Promise<IDBDatabase>(resolve => { const request = indexedDB.open('wordship'); request.onsuccess = () => resolve(request.result); });
     const rows = await new Promise<any[]>(resolve => { const request = db.transaction('inventory').objectStore('inventory').getAll(); request.onsuccess = () => resolve(request.result); });

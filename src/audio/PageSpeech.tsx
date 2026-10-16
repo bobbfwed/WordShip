@@ -2,13 +2,15 @@ import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState,
 import type { Profile } from '../storage/repository';
 import type { WordMission } from '../learning/mission';
 import { AudioPreview } from './preview';
+import { UiIcon } from '../app/UiIcon';
+import './page-speech.css';
 
 export type SpeechPage = keyof NonNullable<Profile['pageSpeech']>;
 export type PageSpeechHandle = { announceTitle: () => Promise<void> };
 type Props = {
   page: SpeechPage; title: string; profile: Profile; voices: SpeechSynthesisVoice[];
   onToggle: (page: SpeechPage, enabled: boolean) => void; ready?: boolean;
-  mission?: WordMission; ref?: Ref<PageSpeechHandle>;
+  mission?: WordMission; compact?: boolean; ref?: Ref<PageSpeechHandle>;
 };
 
 function labelFor(element: Element): string {
@@ -49,9 +51,9 @@ export function PageSpeech(props: Props) {
     if (ready === false || page === 'parent' || profile.pageSpeech?.[page] === false || document.hidden
       || element?.closest('[data-speech-ignore], [data-pod-id], .answer-pod')) return;
     if (promptId !== undefined && mission?.snapshot().promptId !== promptId) return;
-    if (!selected) { setStatus('No available voice. Choose a device voice in the hangar.'); return; }
+    if (!selected) { setStatus('No available voice. Choose a device voice in the Parent area.'); return; }
     if (!selected.localService && !profile.remoteVoiceConsent) {
-      setStatus('This voice needs remote speech consent in the hangar.'); return;
+      setStatus('This voice needs remote speech consent in the Parent area.'); return;
     }
     // Required game instructions and explicit pronunciation previews own the audio first.
     if (audio.otherAudioActive || mission?.snapshot().speaking) {
@@ -128,13 +130,13 @@ export function PageSpeech(props: Props) {
   }, [enabled, read, stop]);
 
   if (props.page === 'parent') return null;
-  return <aside className="page-speech" aria-label="Page reading controls">
-    <span>{props.title}</span>
-    <button type="button" className="button secondary" aria-pressed={enabled}
+  return <aside className={`page-speech${props.compact ? ' page-speech-compact' : ''}`} aria-label="Page reading controls">
+    <span className={props.compact ? 'page-speech-title sr-only' : undefined}>{props.title}</span>
+    <button type="button" className="button secondary" aria-label={`Page speech: ${enabled ? 'On' : 'Off'}`} aria-pressed={enabled}
       title="Read this page title and hovered labels. Game word prompts stay on."
-      onClick={() => { stop(); props.onToggle(props.page, !enabled); }}>Page speech: {enabled ? 'On' : 'Off'}</button>
-    <button type="button" className="button secondary" disabled={!enabled || props.ready === false}
-      onClick={() => void read(props.title)}>Hear title</button>
-    {status && enabled && <small role="status">{status}</small>}
+      onClick={() => { stop(); props.onToggle(props.page, !enabled); }}>{props.compact ? <UiIcon name={enabled ? 'sound' : 'soundOff'} size={18} /> : `Page speech: ${enabled ? 'On' : 'Off'}`}</button>
+    <button type="button" className="button secondary" aria-label="Hear title" title="Hear title" disabled={!enabled || props.ready === false}
+      onClick={() => void read(props.title)}>{props.compact ? <UiIcon name="replay" size={18} /> : 'Hear title'}</button>
+    {status && enabled && <small className={props.compact ? 'sr-only' : undefined} role="status">{status}</small>}
   </aside>;
 }

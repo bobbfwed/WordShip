@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import defaults from '../../default-config.json';
 import { AudioPreview } from '../audio/preview';
 import { recordingFor, starterRecordings, missionCues } from '../audio/words';
@@ -14,6 +14,7 @@ import { ProfilePanel } from './ProfilePanel';
 
 type Props = { repository: IndexedDBProfileRepository; profile: Profile; words: Word[]; assets: AudioAsset[];
   cloudOwnerUid?: string;
+  deviceSettings?: ReactNode;
   sounds: PhonicsItem[]; events: PracticeEvent[]; sessions: Session[]; playLogs: PlayLog[]; profiles: Profile[];
   stars: number; salvage: number; voices: SpeechSynthesisVoice[]; onRefresh: () => Promise<void>; onBack: () => void;
   onSelectProfile: (id: string) => Promise<void>; onCreateProfile: (name: string) => Promise<void>;
@@ -27,6 +28,19 @@ export function WordEditor(props: Props) {
   const [transferBusy, setTransferBusy] = useState(false);
   const [restoreGeneration, setRestoreGeneration] = useState(0);
   const [settings, setSettings] = useState(props.profile);
+  const previousProfile = useRef(props.profile);
+  useEffect(() => {
+    const previous = previousProfile.current;
+    previousProfile.current = props.profile;
+    if (previous.id !== props.profile.id) { setSettings(props.profile); return; }
+    // The device panel saves these preferences immediately. Merge only fields
+    // it changed, preserving other unsaved parent settings.
+    const patch: Partial<Profile> = {};
+    for (const field of ['voiceURI', 'remoteVoiceConsent', 'sampleReviewed'] as const) {
+      if (previous[field] !== props.profile[field]) Object.assign(patch, { [field]: props.profile[field] });
+    }
+    if (Object.keys(patch).length) setSettings(current => ({ ...current, ...patch }));
+  }, [props.profile]);
   const settingsVersion = useRef(0);
   const [cuesPreviewed, setCuesPreviewed] = useState(false);
   const previewAudio = useMemo(() => new AudioPreview(), []);
@@ -114,6 +128,7 @@ export function WordEditor(props: Props) {
       {props.words.map(word => <WordRow key={`${restoreGeneration}:${word.id}`} {...props} word={word} previewAudio={previewAudio} />)}
     </section>
     </fieldset>
+    {props.deviceSettings && <fieldset className="parent-device-settings" disabled={transferBusy}><legend>Device and pilot settings</legend>{props.deviceSettings}</fieldset>}
     <BackupPanel repository={props.repository} words={props.words} profile={props.profile} onRefresh={props.onRefresh} cloudOwnerUid={props.cloudOwnerUid}
       onBeforeRestore={props.onBeforeRestore} onAfterRestore={props.onAfterRestore}
       onBusy={setTransferBusy} onMerged={() => setRestoreGeneration(value => value + 1)}

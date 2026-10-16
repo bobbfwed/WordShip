@@ -194,9 +194,27 @@ function formatBytes(value: number | null) {
   return value < 1024 * 1024 ? `${Math.round(value / 1024)} KB` : `${(value / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-export function PwaSettings({ canUpdate }: { canUpdate: boolean }) {
+// Offline preparation starts on every launch, independently of the settings menu.
+// This instance never activates a waiting update; that remains an idle-menu action.
+export function PwaBootstrap() {
+  usePwaStatus({ canUpdate: false });
+  return null;
+}
+
+export function PwaSettings({ canUpdate, compact = false }: { canUpdate: boolean; compact?: boolean }) {
   const pwa = usePwaStatus({ canUpdate });
   const appleMobile = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+  if (compact) return <section className="pwa-settings pwa-settings-compact" aria-label="WordShip app settings">
+    <p role="status">{pwa.updateMessage || (pwa.online ? 'Online' : 'Offline')}</p>
+    {!pwa.installed && <div>{pwa.installAvailable
+      ? <button type="button" className="button primary" onClick={() => void pwa.install()}>Install WordShip</button>
+      : <p>{appleMobile ? 'Safari → Share → Add to Home Screen' : 'Chrome → ⋮ → Add to home screen'}</p>}</div>}
+    {pwa.supported && <div className="button-row">
+      <button type="button" className="button secondary" disabled={!pwa.online} onClick={() => void pwa.checkForUpdates()}>Check for updates</button>
+      {pwa.updateReady && <button type="button" className="button primary" disabled={!canUpdate} onClick={pwa.applyUpdate}>Apply update</button>}
+    </div>}
+  </section>;
 
   return <section className="pwa-settings" aria-labelledby="pwa-settings-heading">
     <div className="pwa-settings-heading">

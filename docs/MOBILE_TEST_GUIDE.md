@@ -17,6 +17,8 @@ Playwright emulates viewport, touch events, browser identity and keyboard events
 
 ## Android over USB
 
+The child hangar is a single screen with the ship above large **Play** and **Build** buttons. **Activities** contains Flight check and Salvage Run; **Collection** contains both reward tracks. Use the top-right sound control for page reading, gear → **App** for install/update status, and hold **Parent area** for three seconds. Parent voice, sample and nickname controls are in **Parent area → Device and pilot settings → Device voice, sample and app settings**. Mixed preflight has visible **Include Words/Sounds/Math/Spelling** checkboxes and an **All** reset. The Builder has 11 icon categories and paged previews: two parts per page on small screens, four on larger screens. Child pages should fit without scrolling; the parent interface can scroll.
+
 Use the repository-local Android Platform Tools and the dedicated production preview. Keep any pre-existing ADB forwards intact; inspect them before adding the QA ports:
 
 ```powershell
@@ -32,11 +34,16 @@ $adb = Join-Path (Get-Location) '.tools/android/platform-tools/adb.exe'
 
 Open `http://localhost:4178` in a dedicated Android Chrome test tab. Device port 4178 forwards to the host's preview at 4176; port 9223 exposes Chrome DevTools Protocol for inspection. `localhost` is a secure context, allowing service workers and Web Locks. Create a new **Android QA** child through the app's parent area and verify it is selected before changing settings or playing test missions. Attach DevTools only to the test tab; leave existing personal tabs and profiles alone. See [Chrome's device port-forwarding guide](https://developer.chrome.com/docs/devtools/remote-debugging/local-server) and [secure-context requirements](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Secure_Contexts). A plain HTTP LAN address does not satisfy the app's secure-context requirement.
 
-Official Platform Tools 37.0.1 were downloaded locally to `.tools/android/platform-tools`; `ANDROID_USER_HOME` is scoped to `.tools/android/android-user-home`. A global Android SDK is unnecessary for these checks. When finished, remove only the two QA forwards added above:
+Official Platform Tools 37.0.1 were downloaded locally to `.tools/android/platform-tools`; `ANDROID_USER_HOME` is scoped to `.tools/android/android-user-home`. A global Android SDK is unnecessary for these checks. When DevTools inspection is finished, remove its forward:
+
+```powershell
+& $adb forward --remove tcp:9223
+```
+
+Keep the `tcp:4178` reverse while an installed app needs to reach this computer's preview for update checks. Remove that reverse only when the user no longer needs preview updates:
 
 ```powershell
 & $adb reverse --remove tcp:4178
-& $adb forward --remove tcp:9223
 ```
 
 ## Android device evidence
@@ -45,7 +52,7 @@ On October 15, 2026, physical QA used a Samsung SM-S928U running Android 16 (SDK
 
 Passed on that device: native `r`, `ru`, then `rug` entry; wrong-letter recovery and Backspace; retained spelling letters and a frozen timer while backgrounded; visible keyboard controls; touch steering and pause; no builder overflow; an explicit app update applied from the hangar; and cached offline relaunch with a saved math reward. See [MOBILE_TEST_REPORT.md](MOBILE_TEST_REPORT.md) for the complete command and suite record.
 
-The follow-up phone playtest also passed **Play mission → Mixed → Choose what to practice** with multiple subjects, 50-pixel checklist rows and the correct saved question order. Steering passed both with contact held through collection and with a new contact begun during answer feedback. Include both contact flows when checking other devices; movement during saving/feedback must not accumulate into a jump when combat opens.
+The follow-up phone playtest also passed **Play mission → Mixed → Choose what to practice** with multiple subjects, touch-sized checklist rows (44 pixels in the compact UI) and the correct saved question order. Steering passed both with contact held through collection and with a new contact begun during answer feedback. A later phone check verified the Parent hold and all 11 Builder category buttons; screenshot review led to a ship-preview correction. The final phone rerun passed Parent entry without selected text, all 11 category pages and the child menu bounds at 384 × 693. Earlier update verification used the then-current hangar UI; in the current UI, check and apply updates from gear → **App** while idle. Include both steering contact flows when checking other devices; movement during saving/feedback must not accumulate into a jump when combat opens.
 
 ## iPhone or iPad
 
@@ -57,7 +64,7 @@ Add the app to the Home Screen and check both Safari and Home Screen launches. V
 
 For each device, record model, OS version, browser/version, viewport/orientation, test date, secure URL method, and pass/fail for each check. Keep actual device results separate from emulation.
 
-- Hangar and ship builder have no horizontal overflow; visible controls have at least a 44 CSS-pixel target.
+- Hangar and ship builder have no horizontal overflow; child menus fit without page scrolling; visible controls have at least a 44 CSS-pixel target. Reach installation/update status through gear → **App**, then check/apply updates while idle.
 - Drag steering works without page scrolling. Tapping Replay, Help, Pause and other controls does not steer the ship.
 - Backgrounding pauses play; returning does not lose the current prompt, accepted spelling letters or saved rewards.
 - Spelling works with the actual system keyboard, including Backspace, punctuation and capitalization. Incremental composition accepts only one additional supported character per update; duplicate commits add no credit. Bulk paste and multi-character replacement are rejected. Check wrong-letter recovery and Backspace. Parent settings and editors remain usable while the keyboard is open.
