@@ -16,6 +16,7 @@ import { TrailPreview } from './PartPreview';
 import { missionComposition, missionEstimate, questionSequence, selectedSubjects, subjectNames, subjectSettings, subjects, type Subject, type SubjectMode } from '../learning/subjects';
 import type { PhonicsItem } from '../learning/challenges';
 import { ProfileImage } from '../profiles/ProfileImage';
+import './preflight.css';
 import { PlayTimeTracker, type PlayTimeState } from '../platform/playTime';
 import { PwaSettings } from '../platform/pwa/PwaSettings';
 import { CloudSyncSettings } from '../parent/CloudSyncSettings';
@@ -71,6 +72,7 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
   const [playLogs, setPlayLogs] = useState<PlayLog[]>([]);
   const [sounds, setSounds] = useState<PhonicsItem[]>([]);
   const [availableOverride, setAvailableOverride] = useState<Subject[] | null>(null);
+  const [mixedSelection, setMixedSelection] = useState<Subject[] | null>(null);
   const [stars, setStars] = useState(0);
   const [salvage, setSalvage] = useState(0);
   const [ownedParts, setOwnedParts] = useState<string[]>([]);
@@ -132,7 +134,7 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
   async function selectProfile(profileId: string) {
     if (!(await repository.listProfiles()).some(entry => entry.id === profileId)) return;
     trackingSuspended.current = true; queueTime(timeTracker.close()); await trackingWrites.current;
-    try { repository.activateProfile(profileId); setProgressReady(false); stopFlight(); await refresh(); newPlaySession(); }
+    try { setMixedSelection(null); setAvailableOverride(null); repository.activateProfile(profileId); setProgressReady(false); stopFlight(); await refresh(); newPlaySession(); }
     finally { trackingSuspended.current = false; }
   }
 
@@ -152,7 +154,11 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
   const needsCues = !profile.voiceURI && enabled.some(word => recordingFor(word, assets)) && !profile.cuesReviewed;
   const settings = subjectSettings(profile.subjects), mode = profile.subjectMode ?? 'mixed';
   const composition = missionComposition(profile.missionComposition);
-  const requested = selectedSubjects(mode, settings).filter(subject => composition.some(block => block.subject === subject)), selected = availableOverride ?? requested;
+  const configuredMixedSubjects = selectedSubjects('mixed', settings).filter(subject => composition.some(block => block.subject === subject));
+  const modeSelection = mode === 'mixed' ? mixedSelection ?? configuredMixedSubjects
+    : selectedSubjects(mode, settings).filter(subject => composition.some(block => block.subject === subject));
+  const validForMode = mode === 'mixed' ? configuredMixedSubjects : selectedSubjects(mode, settings).filter(subject => composition.some(block => block.subject === subject));
+  const selected = (availableOverride ?? modeSelection).filter(subject => validForMode.includes(subject));
   const questionCount = questionSequence(composition, selected).length;
   const spellingQuestions = questionSequence(composition, selected).filter(subject => subject === 'spelling').length;
   const durationEstimate = missionEstimate(questionCount, spellingQuestions, Math.max(1, ...enabled.map(word => word.normalizedText.length)));
@@ -163,12 +169,21 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
     phonics: enabledSounds.length > 0 && enabledSounds.every(sound => soundEligible(sound, assets)) && (profile.narrationVolume ?? 1) > 0,
     math: settings.addition || settings.subtraction,
   };
-  const available = requested.filter(subject => readiness[subject]);
+  const available = selected.filter(subject => readiness[subject]);
   const canLaunch = progressReady && selected.length > 0 && selected.every(subject => readiness[subject]);
   const wordOnly = selected.length === 1 && selected[0] === 'words';
-  function chooseMode(mode: SubjectMode) { setAvailableOverride(null); updatePreferences({ subjectMode: mode }); }
+  function chooseMode(mode: SubjectMode) {
+    setAvailableOverride(null);
+    if (mode === 'mixed') setMixedSelection(configuredMixedSubjects);
+    updatePreferences({ subjectMode: mode });
+  }
+  function toggleMixedSubject(subject: Subject, included: boolean) {
+    setAvailableOverride(null);
+    const base = selected;
+    setMixedSelection(included ? (base.includes(subject) ? base : [...base, subject]) : base.filter(item => item !== subject));
+  }
 
-  function openParent() { if (salvagePending) return; stopFlight(); setAvailableOverride(null); setScreen('parent'); void refresh().catch(() => setSaveState('Could not refresh the parent area. Reload to read saved progress.')); }
+  function openParent() { if (salvagePending) return; stopFlight(); setAvailableOverride(null); setMixedSelection(null); setScreen('parent'); void refresh().catch(() => setSaveState('Could not refresh the parent area. Reload to read saved progress.')); }
 
   function updatePreferences(patch: Partial<Pick<Profile, 'voiceURI' | 'remoteVoiceConsent' | 'pageSpeech' | 'subjectMode'>>) {
     const owner = profile.id;
@@ -400,8 +415,21 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
   if (screen === 'preflight') return <main className="launch-page">
     {reader('preflight', 'Ready to collect?')}
     <p className="eyebrow">{selected.map(subject => subjectNames[subject]).join(' + ')} / {shipName(loadout)} / {mapName(loadout)}</p><h1>Ready to collect?</h1>
-    <div className="button-row subject-modes" aria-label="Mission subject"><button className="button secondary" aria-pressed={mode === 'mixed'} onClick={() => chooseMode('mixed')}>Mixed</button>
-      {subjects.map(subject => <button key={subject} className="button secondary" disabled={!settings.enabled[subject] || settings.weights[subject] <= 0 || !composition.some(block => block.subject === subject)} aria-pressed={mode === subject} onClick={() => chooseMode(subject)}>{subjectNames[subject]}</button>)}</div>
+    <div className="button-row subject-modes" aria-label="Mission subject"><button className="button secondary" disabled={launching} aria-pressed={mode === 'mixed'} onClick={() => chooseMode('mixed')}>Mixed</button>
+      {subjects.map(subject => <button key={subject} className="button secondary" disabled={launching || !settings.enabled[subject] || settings.weights[subject] <= 0 || !composition.some(block => block.subject === subject)} aria-pressed={mode === subject} onClick={() => chooseMode(subject)}>{subjectNames[subject]}</button>)}</div>
+    {mode === 'mixed' && <section className="mixed-subject-picker" role="group" aria-labelledby="mixed-subject-heading">
+      <div className="mixed-subject-picker-heading"><h2 id="mixed-subject-heading">Choose what to practice</h2>
+        <button type="button" className="button secondary mixed-reset" disabled={launching} onClick={() => { setAvailableOverride(null); setMixedSelection(configuredMixedSubjects); }}>Include all</button></div>
+      <div className="mixed-subject-options">{subjects.map(subject => {
+        const included = selected.includes(subject);
+        const hasBlock = composition.some(block => block.subject === subject);
+        const permitted = settings.enabled[subject] && settings.weights[subject] > 0 && hasBlock;
+        return <label className="mixed-subject-option" key={subject}>
+          <input type="checkbox" checked={included} disabled={launching || !permitted} onChange={event => toggleMixedSubject(subject, event.target.checked)} />
+          <span>Include {subjectNames[subject]}</span>
+        </label>;
+      })}</div>
+    </section>}
     {selected.includes('words') && <p>Listen for the word. Fly into its pod and hold steady to collect. First introductions show you the word; later visits ask you to find it by listening.</p>}
     <p>{questionCount} questions · {durationEstimate}. Pause or finish whenever you need. Help is always welcome.</p>
     <p>Mission order: {composition.filter(block => selected.includes(block.subject)).map(block => `${block.questions} ${subjectNames[block.subject].toLowerCase()}`).join(' → ')}.</p>
@@ -414,12 +442,13 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
     {selected.includes('math') && <p>Math: addition/subtraction within 0–{settings.mathMax}. Equations remain visible; spoken math is optional.</p>}
     {selected.includes('math') && !readiness.math && <p role="alert">Enable addition or subtraction in the parent area.</p>}
     {selected.includes('spelling') && <p>Spelling: listen, then type the word one letter at a time. Correct letters stay; incorrect letters make a soft error sound. You get 25 seconds to start, then a fresh 15 seconds after each letter press. Replay and pauses stop the clock. A complete word earns one Adventure Star and two extra seconds of drone combat.</p>}
-    {!selected.length && <p role="alert">Add questions for an enabled subject in the parent area.</p>}
+    {!selected.length && mode === 'mixed' && configuredMixedSubjects.length > 0 && <p role="alert">Choose one or more subjects to start a mission.</p>}
+    {!selected.length && (mode !== 'mixed' || configuredMixedSubjects.length === 0) && <p role="alert">Add questions for an enabled subject in the parent area.</p>}
     {(profile.narrationVolume ?? 1) === 0 && selected.some(subject => subject !== 'math') && <p role="alert">Turn narration up before playing Words, Sounds or Spelling.</p>}
     {wordOnly && enabled.length === 1 && <p>This is teaching-only practice with one word. Listening recognition needs more choices.</p>}
-    {!availableOverride && available.length > 0 && available.length < requested.length && <button className="button secondary" onClick={() => setAvailableOverride(available)}>Continue with {available.map(subject => subjectNames[subject]).join(' + ')} only</button>}
+    {!availableOverride && available.length > 0 && available.length < selected.length && <button className="button secondary" disabled={launching} onClick={() => setAvailableOverride(available)}>Continue with {available.map(subject => subjectNames[subject]).join(' + ')} only</button>}
     <p>{selected.some(subject => subject !== 'spelling') ? profile.precision ? 'Precision controls: tap or click a pod to command your ship. ' : 'Move with WASD, arrow keys, or touch and drag in the flight area. ' : ''}Replay repeats the instruction. Help shows you how.</p>
-    <div className="button-row"><button className="button primary" disabled={!canLaunch || launching} onClick={() => void launch()}>{launching ? 'Preparing…' : wordOnly && enabled.length === 1 ? 'Start teaching practice' : selected.length > 1 ? 'Start mixed mission' : selected[0] === 'math' ? 'Start math mission' : selected[0] === 'phonics' ? 'Start sound mission' : selected[0] === 'spelling' ? 'Start spelling mission' : 'Start word mission'}</button><button className="button secondary" disabled={launching} onClick={() => setScreen('hangar')}>Back to hangar</button><HoldButton onOpen={openParent} /></div>
+    <div className="button-row"><button className="button primary" disabled={!canLaunch || launching} onClick={() => void launch()}>{launching ? 'Preparing…' : !selected.length && mode === 'mixed' ? 'Start mixed mission' : wordOnly && enabled.length === 1 ? 'Start teaching practice' : selected.length > 1 ? 'Start mixed mission' : selected[0] === 'math' ? 'Start math mission' : selected[0] === 'phonics' ? 'Start sound mission' : selected[0] === 'spelling' ? 'Start spelling mission' : 'Start word mission'}</button><button className="button secondary" disabled={launching} onClick={() => setScreen('hangar')}>Back to hangar</button><HoldButton onOpen={openParent} /></div>
     {launchError && <p role="alert">{launchError}</p>}
   </main>;
   if (screen === 'results' && result) return <main className="launch-page results-page">

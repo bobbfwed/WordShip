@@ -10,7 +10,13 @@ Status of the requested priorities, in order:
 2. **Mobile PWA build prepared and Android checked.** `npm run mobile:build` creates `dist/wordship-mobile.zip`. Touch targets, safe areas, short portrait screens and keyboard-sized viewports have implementation and emulation coverage. Samsung HoneyBoard entry, wrong-letter recovery and native Backspace also passed on hardware after composition and transient-save fixes.
 3. **Continue the mobile release matrix.** Physical Samsung SM-S928U / Android 16 / Chrome 154 checks passed for touch steering, pause, backgrounding, keyboard geometry, builder overflow, hangar updates and cached offline math saves. Follow [the device guide](docs/MOBILE_TEST_GUIDE.md) for remaining iOS Safari/Home Screen, Android installation/back navigation, punctuation/other keyboards, audible quality/interruption and sustained performance checks. The completed checks and limits are recorded in [the report](docs/MOBILE_TEST_REPORT.md).
 
-## Current round: enemy damage and mobile verification
+## Current round: phone playtest fixes
+
+Two Luna agents implemented separate preflight and scene changes, followed by Sol's integration/code review. **Play mission → Mixed** now offers touch-sized subject checkboxes, retaining parent-enabled content and ordered question blocks. The launch estimate, readiness and saved plan follow that temporary subset. Parent/profile changes clear stale selections, and selection controls lock during launch. Held touch survives answer saving/feedback; a new contact begun during feedback also steers when combat starts, with movement rebased while input is gated and cleared by actual interruptions.
+
+Physical Samsung checks passed for multiple-subject selection, 50-pixel checklist targets, correct saved block order, held-touch continuity and a contact begun during feedback. Each six-CSS-pixel combat move advanced the ship by 15 logical units without another press. Final verification passed 229 unit tests, typecheck/production build, six new checklist cases, four new touch cases, six existing keyboard/background cases and ten mobile cases (two intentional skips). All 12 existing subject cases also passed. The report records fixture corrections, exact commands and remaining device/audio limits. No profile, backup or cloud schema changed.
+
+## Previous round: enemy damage and mobile verification
 
 Three Luna agents implemented combat damage/settings, mobile input/layout, and isolated mobile build/tests in separate file groups. Sol reviewed the model, Phaser scene, React input/focus behavior, persistence/backups/cloud rules, build packaging and tests, then integrated the viewport binding and damage HUD. Review corrections kept spelling independent of the hidden canvas height, preserved Pause/Replay/PageSpeech access with the keyboard open, compacted short phone layouts without shrinking answer text, and replaced React's synthetic input assumptions with native input handling.
 

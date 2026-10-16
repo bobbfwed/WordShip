@@ -24,6 +24,7 @@ export class WordScene extends Phaser.Scene {
   private effects!: Phaser.GameObjects.Graphics;
   private keys?: Record<string, Phaser.Input.Keyboard.Key>;
   private drag?: Point;
+  private activePointerId?: number;
   private inputMode: InputMode = 'keyboard';
   private readonly dwell = new CaptureDwell();
   private pods: Pod[] = [];
@@ -100,19 +101,49 @@ export class WordScene extends Phaser.Scene {
     this.pulseSprites = PULSE_IDS.includes(canonicalItemId('power', this.loadout.power ?? 'nova') as PulseId)
       ? Array.from({ length: 4 }, (_, i) => this.add.image(0, 0, 'combat-pulse-0').setVisible(false).setDepth(3.5 + i)) : [];
     this.keys = this.input.keyboard?.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT', true) as typeof this.keys;
-    const releaseInput = () => { this.drag = undefined; this.command = undefined; this.dwell.reset(); Object.values(this.keys ?? {}).forEach(key => key.reset()); };
+    const releasePointer = (pointerId?: number) => {
+      if (pointerId !== undefined && pointerId !== this.activePointerId) return;
+      this.activePointerId = undefined; this.drag = undefined;
+    };
+    const releaseInput = () => { releasePointer(); this.command = undefined; this.dwell.reset(); Object.values(this.keys ?? {}).forEach(key => key.reset()); };
     this.surface.addEventListener('blur', releaseInput);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.surface.removeEventListener('blur', releaseInput));
+    const pointerCancel = () => releaseInput();
+    this.surface.addEventListener('pointercancel', pointerCancel);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.surface.removeEventListener('blur', releaseInput); this.surface.removeEventListener('pointercancel', pointerCancel);
+    });
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-      if (this.mission.inputEnabled && (this.state.subject !== 'spelling' || this.state.phase === 'burst')) { this.captureArmed = true; this.drag = { x: pointer.x, y: pointer.y }; this.inputMode = pointer.wasTouch ? 'touch' : 'keyboard'; }
+      const spellingBlocked = this.state.subject === 'spelling' && this.state.phase !== 'burst';
+      if (spellingBlocked || this.state.paused || this.state.audioError || ['loading', 'rescue', 'landing', 'ended'].includes(this.state.phase)) {
+        releasePointer(); return;
+      }
+      if (this.activePointerId !== undefined && pointer.id !== this.activePointerId) return;
+      this.activePointerId = pointer.id;
+      this.drag = { x: pointer.x, y: pointer.y };
+      if (this.mission.inputEnabled) {
+        this.captureArmed = true; this.inputMode = pointer.wasTouch ? 'touch' : 'keyboard';
+      }
     });
     this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
-      if (!this.drag || !pointer.isDown || !this.mission.inputEnabled) return;
+      if (this.activePointerId !== pointer.id) return;
+      if (!pointer.isDown) { releasePointer(pointer.id); return; }
+      const spellingBlocked = this.state.subject === 'spelling' && this.state.phase !== 'burst';
+      if (this.state.paused || this.state.audioError || spellingBlocked || ['loading', 'rescue', 'landing', 'ended'].includes(this.state.phase)) {
+        releasePointer(pointer.id); return;
+      }
+      const next = { x: pointer.x, y: pointer.y };
+      // Keep the anchor current while gated so movement made during saving or
+      // feedback is never replayed as a catch-up jump when combat resumes.
+      if (!this.mission.inputEnabled) { this.drag = next; return; }
+      if (!this.drag) { this.drag = next; return; }
+      if (next.x === this.drag.x && next.y === this.drag.y) return;
       this.command = undefined;
-      const next = { x: pointer.x, y: pointer.y }, moved = relativeDrag(this.ship, this.drag, next, MISSION_BOUNDS);
-      this.ship.setPosition(moved.x, moved.y); this.drag = next;
+      const moved = relativeDrag(this.ship, this.drag, next, MISSION_BOUNDS);
+      this.ship.setPosition(moved.x, moved.y); this.drag = next; this.captureArmed = true;
+      this.inputMode = pointer.wasTouch ? 'touch' : 'keyboard';
     });
-    this.input.on('pointerup', () => { this.drag = undefined; });
+    this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => releasePointer(pointer.id));
+    this.input.on('pointerupoutside', (pointer: Phaser.Input.Pointer) => releasePointer(pointer.id));
     const unsubscribe = this.mission.subscribe(state => {
       const damage = consumeCombatDamage(state.combatDamageCount, this.seenCombatDamage);
       this.seenCombatDamage = damage.previous;
@@ -125,11 +156,13 @@ export class WordScene extends Phaser.Scene {
       }
       if (state.paused || state.phase !== 'burst') this.cameras.main.resetFX();
       if (state.phase === 'rescue' && this.state.phase !== 'rescue') { this.ship.setPosition(360, 1100); this.enemies.forEach(enemy => { enemy.active = false; enemy.image.setVisible(false); }); }
+      const spellingBlocked = state.subject === 'spelling' && state.phase !== 'burst';
+      if (state.paused || state.audioError || spellingBlocked || ['loading', 'rescue', 'landing', 'ended'].includes(state.phase)) releasePointer();
       this.state = state;
       // Input can be temporarily gated while an answer is saved or feedback is
       // shown. Keep held keys tracked so continuous steering resumes when the
       // next phase accepts input; blur explicitly clears them above.
-      if (!this.mission.inputEnabled || state.subject === 'spelling' && state.phase !== 'burst') { this.drag = undefined; this.dwell.reset(); }
+      if (!this.mission.inputEnabled || spellingBlocked) this.dwell.reset();
     });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, unsubscribe);
     this.surface.dataset.ready = 'true';

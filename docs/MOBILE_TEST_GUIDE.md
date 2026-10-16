@@ -45,6 +45,8 @@ On October 15, 2026, physical QA used a Samsung SM-S928U running Android 16 (SDK
 
 Passed on that device: native `r`, `ru`, then `rug` entry; wrong-letter recovery and Backspace; retained spelling letters and a frozen timer while backgrounded; visible keyboard controls; touch steering and pause; no builder overflow; an explicit app update applied from the hangar; and cached offline relaunch with a saved math reward. See [MOBILE_TEST_REPORT.md](MOBILE_TEST_REPORT.md) for the complete command and suite record.
 
+The follow-up phone playtest also passed **Play mission → Mixed → Choose what to practice** with multiple subjects, 50-pixel checklist rows and the correct saved question order. Steering passed both with contact held through collection and with a new contact begun during answer feedback. Include both contact flows when checking other devices; movement during saving/feedback must not accumulate into a jump when combat opens.
+
 ## iPhone or iPad
 
 Safari on iOS needs a trusted HTTPS origin for service worker installation and offline PWA checks. Serve the production `dist/` directory over HTTPS using a certificate trusted by the device, then open that HTTPS address in Safari. The host and phone must be on the same trusted network. Do not use an untrusted certificate warning as an offline/PWA test result.

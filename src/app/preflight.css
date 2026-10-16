@@ -1,0 +1,70 @@
+.mixed-subject-picker {
+  margin: 1rem 0;
+  padding: 1rem;
+  border: 1px solid rgba(127, 177, 206, .48);
+  border-radius: 1rem;
+  background: rgba(5, 23, 43, .76);
+}
+
+.mixed-subject-picker-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  margin-bottom: .75rem;
+}
+
+.mixed-subject-picker h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.mixed-subject-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .625rem;
+}
+
+.mixed-subject-option {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  gap: .7rem;
+  padding: .5rem .75rem;
+  border: 1px solid rgba(127, 177, 206, .42);
+  border-radius: .75rem;
+  background: rgba(16, 52, 78, .74);
+  color: #f3f8ff;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.mixed-subject-option:has(input:disabled) {
+  opacity: .52;
+  cursor: not-allowed;
+}
+
+.mixed-subject-option input {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  accent-color: #ffce62;
+}
+
+.mixed-subject-option:focus-within,
+.mixed-reset:focus-visible {
+  outline: 3px solid #ffce62;
+  outline-offset: 2px;
+}
+
+.mixed-subject-picker .mixed-reset {
+  min-height: 44px;
+}
+
+@media (max-width: 420px) {
+  .mixed-subject-picker { padding: .75rem; }
+  .mixed-subject-picker-heading { align-items: flex-start; }
+  .mixed-subject-options { grid-template-columns: minmax(0, 1fr); }
+  .mixed-subject-option { min-height: 50px; }
+}

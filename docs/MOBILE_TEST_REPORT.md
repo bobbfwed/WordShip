@@ -1,5 +1,34 @@
 # Mobile build and test report
 
+## October 15 phone-playtest follow-up
+
+The next phone playtest reported two issues: the preflight screen could choose only a single subject mode or the entire configured mix, and answer saving/feedback cleared a held drag so steering needed a new press.
+
+Two Luna agents worked in separate file groups for preflight selection and scene touch tracking. Sol reviewed and integrated both. Mixed now offers an explicit checklist of parent-enabled subjects with configured question blocks. The selected subset controls readiness, question count, estimate and ordered session composition. Parent settings and learning/audio approvals still apply. Empty selection cannot launch; selecting another child or opening the parent area resets the temporary subset. The scene retains a pointer through temporary saving/feedback, updates its anchor while movement is gated, and uses only new movement when combat opens. Actual pauses, cancellation, release, focus loss, spelling input and mission interruptions clear tracking. Menu controls remain separate from canvas steering.
+
+Review corrected stale subject selections after parent/profile changes, locked the selection controls during asynchronous launch, and preserved the existing no-configured-subject message. New fixtures also needed correct precision/touch-capability settings and immediate label reads during collection. Frozen browser clocks did not reliably synchronize compositor-delivered touch events with rendered telemetry. The final fixture uses normal browser frames and a five-second mocked confirmation to hold the real audio input gate open long enough for native touch assertions; it checks bounded resumed movement, pause/cancellation and one saved reward. This is an input-state test and does not verify audible output or change production audio.
+
+The phone initially showed its sleep/lock display; after the owner unlocked it, the QA hangar applied the new production build. Physical checks used the same Samsung device described below and the existing isolated **Android QA** child. `node .tools/phone-update.mjs` and `node .tools/phone-playtest-fixes.mjs` loaded the update and drove these checks:
+
+- Toggled Words off and on, excluded Spelling, and kept Math + Words selected. The displayed and saved order was **1 Math → 1 Words → 1 Math**, with three planned questions. All four checklist rows measured 310.58 × 50 CSS pixels, without horizontal overflow.
+- Collected a math answer by relative touch drag and kept contact down into combat. A subsequent six-CSS-pixel move advanced the ship by 15 logical units, with no new press or accumulated jump.
+- Collected another answer, released, and started a new contact during **feedback** (confirmed by the page's native touch-start event). That contact steered when combat opened, again moving 15 logical units for six CSS pixels.
+- Each test mission saved one completed question; the mixed session retained its three-block plan and the Math-only session retained both Math blocks. The QA child remained in the hangar afterward. Temporary wake lock and dedicated ADB forwards were released; other pilots were preserved.
+
+| Follow-up command | Result |
+| --- | --- |
+| `npm.cmd test` | 229 passed across 30 files (4.08 seconds). |
+| `npm.cmd run mobile:build` | Typecheck, production build and 409-file mobile archive passed. Existing Firebase/chunk-size warnings remain. |
+| `npm.cmd run typecheck` | Passed again after final test-fixture edits. |
+| `npm.cmd run test:e2e -- tests/browser/preflight-selection.spec.ts tests/browser/subjects.spec.ts` | All 12 existing subject cases and four initial checklist cases passed; the two new ready-mix cases exposed a fixture missing precision controls. Corrected before the next run. |
+| `npm.cmd run test:e2e -- tests/browser/touch-continuity.spec.ts tests/browser/preflight-selection.spec.ts` | All six final checklist cases passed, including a ready Words+Math subset and persisted session/evidence. Four touch cases still needed the fixture timing corrections described above. |
+| `npm.cmd run test:e2e -- tests/browser/touch-continuity.spec.ts` | Final fixture: all four desktop/touch-capable viewport cases passed (1.1 minutes). |
+| `npm.cmd run test:e2e -- tests/browser/mission.spec.ts --grep "held [AD] continues\|word scene supports steering"` | Final run: all six existing keyboard/blur/background cases passed (55.2 seconds). An earlier combined attempt was interrupted while the new touch fixtures were being refined. |
+| `npm.cmd run test:e2e:mobile` | 10 passed, two intentional duplicate-offline skips (1.3 minutes), including spelling/native composition, layout, steering, pause and offline save retention. |
+| `git diff --check` | Passed. |
+
+The remaining iOS, installation, physical audio and sustained-performance gates below still apply. This follow-up changed no audio implementation; audio units remained in `npm test`, and the separate audio browser suite was not rerun. The complete routine/full suite was not requested or run.
+
 ## Automated setup
 
 Environment inspected on October 15, 2026:
