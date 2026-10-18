@@ -4,6 +4,7 @@
 
 - The production Vite build emits a versioned service worker whose install step downloads the HTML shell, generated bundles, supplied public artwork and shipped audio recordings. Authentication helpers and callback/query URLs bypass the cache. A partial download does not become the active offline version.
 - A newer worker waits while an older app is open. The UI must pass `canUpdate={true}` only in the hangar before enabling the explicit update action. Applying the update activates the staged cache and reloads that hangar tab. The worker does not claim other open tabs, so a mission tab is not reloaded by this update flow.
+- The requesting page waits for the exact waiting worker to be fully activated and control that page before reloading once. The earlier message sent during `activate` cannot trigger a premature reload. A hidden page reloads on foreground return; leaving App settings cancels its pending reload and releases its lock/listeners. The shared play lock blocks updating during another tab's mission. Older open app code may still require a refresh on its first transition to this fix.
 - Recent cache versions are retained to support already-open tabs that may still request an older lazy-loaded file.
 - The manifest and icons support installation prompts where browsers provide them. The settings panel gives manual Add to Home Screen guidance for iOS and browser-menu guidance elsewhere.
 - The app asks the browser for persistent local storage and reports the browser's response and approximate storage estimate. This is best-effort; it cannot prevent the user from clearing site data or guarantee retention on every device.
@@ -18,6 +19,8 @@ Source review found the shipped artwork declares project-original grid-drawn pro
 - A missing selected recording or unavailable voice must continue to use the existing launch/readiness checks; caching does not synthesize or replace audio.
 
 ## Verification record
+
+October 18 phone-free update checks use the generated production worker with a deliberately delayed activation and new-shell marker. Eight routine browser cases cover one-click reload/save retention, foreground/cancellation guards, mission locks, initial caching, offline saves and auth exclusions. See [the current verification report](SYNC_TEST_REPORT.md#october-18-follow-up-phone-free-release-work) for exact runs and integration corrections. These are isolated Chromium checks, not installation or audible tests on a phone.
 
 The October 14 production checks ran with:
 

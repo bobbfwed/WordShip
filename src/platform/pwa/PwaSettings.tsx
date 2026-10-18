@@ -28,8 +28,12 @@ export type PwaStatus = {
 
 export function usePwaStatus({ canUpdate }: { canUpdate: boolean }): PwaStatus {
   const currentPermission = useRef(canUpdate), mounted = useRef(true);
+  const applyingUpdate = useRef(false), reloadPending = useRef(false), reloadStarted = useRef(false);
+  const cancelUpdateAttempt = useRef<(() => void) | null>(null);
   currentPermission.current = canUpdate;
-  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  useEffect(() => { mounted.current = true; return () => {
+    mounted.current = false; reloadPending.current = false; cancelUpdateAttempt.current?.(); cancelUpdateAttempt.current = null;
+  }; }, []);
   const [supported, setSupported] = useState(false);
   const [controlled, setControlled] = useState(false);
   const [online, setOnline] = useState(navigator.onLine);
@@ -59,12 +63,7 @@ export function usePwaStatus({ canUpdate }: { canUpdate: boolean }): PwaStatus {
       let disposed = false;
       const updateWaiting = () => setUpdateReady(Boolean(registration?.waiting));
       const workerChanged = () => setControlled(Boolean(navigator.serviceWorker.controller));
-      const onMessage = (event: MessageEvent) => {
-        if (event.data?.type !== 'WORDSHIP_UPDATE_ACTIVATED') return;
-        setUpdateMessage('Update is active. Reload this hangar to use the new copy.');
-      };
       navigator.serviceWorker.addEventListener('controllerchange', workerChanged);
-      navigator.serviceWorker.addEventListener('message', onMessage);
       void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, {
         scope: import.meta.env.BASE_URL,
         updateViaCache: 'none',
@@ -80,7 +79,6 @@ export function usePwaStatus({ canUpdate }: { canUpdate: boolean }): PwaStatus {
       return () => {
         disposed = true;
         navigator.serviceWorker.removeEventListener('controllerchange', workerChanged);
-        navigator.serviceWorker.removeEventListener('message', onMessage);
         window.removeEventListener('online', goOnline);
         window.removeEventListener('offline', goOffline);
         window.removeEventListener('appinstalled', installedHandler);
@@ -136,53 +134,67 @@ export function usePwaStatus({ canUpdate }: { canUpdate: boolean }): PwaStatus {
   }, []);
 
   const applyUpdate = useCallback(() => {
-    if (!currentPermission.current || !('serviceWorker' in navigator)) return;
+    if (!currentPermission.current || applyingUpdate.current || !('serviceWorker' in navigator)) return;
+    applyingUpdate.current = true;
     if (!navigator.locks) {
       setUpdateMessage('This browser cannot check whether another tab has an active mission. Close other WordShip tabs before updating.');
+      applyingUpdate.current = false;
       return;
     }
-    let didActivate = false;
-    const activated = new Promise<void>(resolve => {
-      const onMessage = (event: MessageEvent) => {
-        if (event.data?.type !== 'WORDSHIP_UPDATE_ACTIVATED') return;
-        didActivate = true;
-        navigator.serviceWorker.removeEventListener('message', onMessage);
-        resolve();
-      };
-      navigator.serviceWorker.addEventListener('message', onMessage);
-      void navigator.locks.request('wordship-play', { ifAvailable: true }, async lock => {
-        if (!lock) {
-          navigator.serviceWorker.removeEventListener('message', onMessage);
-          setUpdateMessage('A mission is active in another tab. Finish it before applying the update.');
-          resolve(); return;
-        }
-        const registration = await navigator.serviceWorker.getRegistration(import.meta.env.BASE_URL);
-        if (!registration?.waiting) {
-          navigator.serviceWorker.removeEventListener('message', onMessage);
-          setUpdateReady(false); setUpdateMessage('The update is no longer waiting.'); resolve(); return;
-        }
-        setUpdateMessage('Preparing the update…');
-        if (!mounted.current || !currentPermission.current) {
-          navigator.serviceWorker.removeEventListener('message', onMessage); resolve(); return;
-        }
-        registration.waiting.postMessage({ type: 'WORDSHIP_ACTIVATE_UPDATE' });
-        let deadline: ReturnType<typeof setTimeout> | undefined;
-        await Promise.race([activated, new Promise<void>(done => { deadline = setTimeout(done, 15000); })]);
-        clearTimeout(deadline);
-        if (!didActivate) {
-          navigator.serviceWorker.removeEventListener('message', onMessage);
-          if (mounted.current) setUpdateMessage('Update activation was not confirmed. Try again from the hangar.');
-          resolve();
-        }
-      }).catch(() => {
-        navigator.serviceWorker.removeEventListener('message', onMessage);
-        setUpdateMessage('Could not safely apply this update. Try again from the hangar.');
-        resolve();
+    void navigator.locks.request('wordship-play', { ifAvailable: true }, async lock => {
+      if (!lock) { setUpdateMessage('A mission is active in another tab. Finish it before applying the update.'); return; }
+      const registration = await navigator.serviceWorker.getRegistration(import.meta.env.BASE_URL);
+      const target = registration?.waiting;
+      if (!target) { setUpdateReady(false); setUpdateMessage('The update is no longer waiting.'); return; }
+      if (!mounted.current || !currentPermission.current) return;
+      setUpdateMessage('Preparing the update…');
+      await new Promise<void>(resolve => {
+        let settled = false, timeout: ReturnType<typeof setTimeout> | undefined;
+        const removeWorkerListeners = () => {
+          target.removeEventListener('statechange', checkActivated);
+          navigator.serviceWorker.removeEventListener('controllerchange', checkActivated);
+        };
+        const cleanup = () => {
+          if (timeout) clearTimeout(timeout);
+          removeWorkerListeners(); document.removeEventListener('visibilitychange', onVisibility);
+          if (cancelUpdateAttempt.current === cancel) cancelUpdateAttempt.current = null;
+        };
+        const finish = (activated: boolean) => {
+          if (settled) return;
+          settled = true; removeWorkerListeners();
+          if (!activated) {
+            cleanup();
+            if (mounted.current) setUpdateMessage('Update activation was not confirmed. Try again from the hangar.');
+            resolve(); return;
+          }
+          if (timeout) clearTimeout(timeout);
+          setUpdateReady(false); setUpdateMessage('Update applied. Loading the new copy…');
+          reloadPending.current = true;
+          onVisibility();
+        };
+        const reloadWhenVisible = () => {
+          if (!reloadPending.current || document.visibilityState !== 'visible') return;
+          if (!mounted.current || !currentPermission.current || reloadStarted.current) { cleanup(); reloadPending.current = false; resolve(); return; }
+          cleanup(); reloadPending.current = false; reloadStarted.current = true;
+          window.location.reload(); resolve();
+        };
+        const onVisibility = () => reloadWhenVisible();
+        const checkActivated = () => {
+          if (target.state === 'activated' && registration?.active === target && navigator.serviceWorker.controller === target) finish(true);
+        };
+        const cancel = () => { if (!settled || reloadPending.current) { settled = true; cleanup(); reloadPending.current = false; resolve(); } };
+        cancelUpdateAttempt.current = cancel;
+        target.addEventListener('statechange', checkActivated);
+        navigator.serviceWorker.addEventListener('controllerchange', checkActivated);
+        document.addEventListener('visibilitychange', onVisibility);
+        timeout = setTimeout(() => finish(false), 20000);
+        try {
+          target.postMessage({ type: 'WORDSHIP_ACTIVATE_UPDATE' });
+          checkActivated();
+        } catch { finish(false); }
       });
-    });
-    void activated.then(() => {
-      if (didActivate && mounted.current && currentPermission.current && document.visibilityState === 'visible' && navigator.serviceWorker.controller) window.location.reload();
-    });
+    }).catch(() => { if (mounted.current) setUpdateMessage('Could not safely apply this update. Try again from the hangar.'); })
+      .finally(() => { applyingUpdate.current = false; });
   }, [canUpdate]);
 
   return { supported, controlled, online, updateReady, updateMessage, installAvailable: Boolean(installPrompt),

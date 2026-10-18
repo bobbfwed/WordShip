@@ -2,6 +2,31 @@
 
 Date: October 14, 2026 (America/Los_Angeles).
 
+## October 18 follow-up: phone-free release work
+
+The phone was disconnected at the parent's request. Three Luna agents worked in disjoint file areas: PWA update application, emulator offline round-trip coverage and a reproducible pacing report. Sol reviewed each result and corrected the integration. No phone, production Firebase writes, deployment or push was used for this round.
+
+The update fix waits for the captured worker's `activated` state and verifies both registration/controller identity before reloading the requesting page once. It ignores the old early activation message, retains the worker's legacy message for older open copies, keeps the shared play lock through activation/foreground return, cancels on unmount and cleans up timers/listeners on errors. A worker derived from the built production script deliberately delays activation after its legacy message; the browser verifies that a single Apply action loads the new marked shell and keeps IndexedDB data. Additional cases check hidden/foreground return, leaving App settings, another tab's active mission, offline math saving and auth-cache exclusions.
+
+The first PWA run passed seven cases and exposed a navigation race in the new foreground test's `page.evaluate` poll. Sol changed the fixture to await the actual main-frame navigation and DOM readiness. All eight cases then passed. A final run after cleanup changes is recorded below. The initial nonce/confirmation implementation was rejected in review because it would break older open copies and rely on volatile worker globals; it was not shipped.
+
+The new emulator cases use real storage, engine and Firestore transport in two isolated simulated installations. They import a common earned guest record plus a 100-count parent adjustment, independently earn one Star and one Salvage, edit distinct words/settings/ship slots, reconnect in both orders, repeat exchanges, reopen each database, and recover/ZIP-round-trip the ledger in a fresh third installation. Both tracks converge to 102 and the common grant remains unique. Sol corrected no-op retries on stopped engines, realistic event/session data, fresh-install bootstrap and cleanup. An initial 16-pass/one-failure run exposed parallel test files clearing the same emulator database; serializing file execution made all 17 cases pass.
+
+Pacing and content preparation are in `PROGRESSION_PACING_REPORT.md` and `PHONICS_CONTENT_CHECKLIST.md`. The pacing generator uses runtime thresholds, weapon difficulty and combat-duration APIs without reading `.env.local`. Its corrected scenarios include all question-cycle time and show that late 30-36-Star gaps exceed the 3-4-minute target even before learning time when full combat bursts run. No tuning changed, no sounds were fabricated or approved, and no physical enjoyment/audio claim follows from these tools.
+
+Commands actually run:
+
+- `npm.cmd run typecheck`: passed in agent checks; the final mobile build repeats it after all integration changes. An intermediate check during parallel edits caught type errors in the unfinished emulator file, corrected before execution.
+- `npm.cmd test`: all 254 unit tests passed in 33 files, including inexpensive audio unit tests.
+- `npm.cmd run test:firebase`: final 17 tests passed in three serialized files. The CLI metadata-fetch warning remained nonfatal. Only `demo-wordship-local` was used.
+- `node --check scripts/analyze-progression.mjs` and `node scripts/analyze-progression.mjs`: passed. The generated totals are 1352 Stars across 45 rewards and 2093 Salvage across 98 rewards.
+- `node --check scripts/pwa-preview-server.mjs`: passed in Luna's check. A scoped Vitest invocation for `src/platform/pwa` found no unit files and exited 1; the actual hook behavior is covered in production browser tests instead.
+- `npm.cmd run test:e2e:pwa`: all eight routine production-PWA cases passed after the navigation-fixture correction (40.9 seconds), then all eight passed again after final cleanup changes (41.4 seconds). This command excludes `@audio`; no routine 150-case or combined full regression was requested or run this round.
+- `npm.cmd run mobile:build`: final strict typecheck, normal-config production build and mobile packaging passed; 409 production files, entry `index-BgPgb-NY.js`. Existing Firebase dynamic-import/bundle-size warnings remain. A local Node/fflate inspection verified that the final worker and ZIP contain no alternate test worker or test-shell marker.
+- `git diff --check`: passed. No source pack, personal backup or `.env.local` was staged.
+
+The PWA test server explicitly clears public Firebase environment values, as the routine browser suite already does. Final packaging is rebuilt with the developer's normal build configuration after isolated PWA tests so no test worker or test-only shell is deployed. No opt-in audio browser suite or combined full regression was run; audio implementation was unchanged. Physical Android/iOS sign-in and installation, offline voices, audible/interruption quality, Back behavior and sustained device performance remain open.
+
 ## October 18 follow-up: imported spelling history
 
 The parent merged the phone ZIP into the computer's connected child and reported a durable stop at 389 pending entries with `Invalid practiceEvents payload.` The copied ZIP passes full backup validation. Nine of its 366 practice events have attempt indices 101-109, exceeding the cloud-only cap of 100. The game does not cap retries, and the backup validator already accepts nonnegative safe integers. Both the TypeScript validator and Firestore rules now use that range for attempts, replays, spelling mistakes and timeouts. Other field bounds, strict shapes, account ownership and immutable-write protections are unchanged. No record is renumbered, clamped or discarded.
@@ -90,11 +115,11 @@ The routine browser command excludes `@audio`; its success is not voice/audio ve
 
 Review regressions exposed and corrected premature sync confirmation, retries after durable errors, mutable session IDs, out-of-order field projection, independent loadout slots, word-alias history, guest association, fresh-install bootstrap, sync-cursor contamination by preview reads, and auth-helper caching. Temporary work-in-progress failures are superseded by the final checks recorded in the implementation status.
 
-## Implemented but not physically verified
+## Remaining live and physical verification (updated October 18)
 
-Browser Google sign-in is implemented but **has not been demonstrated against a live configured Google/Firebase project on any platform in this session**. No live Firebase configuration was supplied. Local tests and Firestore emulator authorization do not establish OAuth consent-screen configuration, GIS/FedCM chooser appearance, redirect completion, or the same UID on a PC and phone. Follow `FIREBASE_SETUP.md` before enabling it.
+The parent supplied Firebase configuration, deployed `wordship-91`, demonstrated computer Google sign-in in screenshots, and reported zero pending computer uploads after importing the phone ZIP and deploying the compatibility fix. This supersedes the October 14 setup limitation. It is user-reported live computer evidence; the phone's hosted installation, same-account authentication and bidirectional sync have not yet been verified. The phone is disconnected for the current development round. Follow the current family-deployment section of `FIREBASE_SETUP.md` when reconnecting it.
 
-Actual Windows Chrome/Edge sign-in, Android Chrome and installed-PWA sign-in, iPhone/iPad Safari and home-screen sign-in, device installation/relaunch, storage eviction, interruption recovery, safe areas, touch/back behavior, audible pronunciation/effects, device/remote voice airplane-mode behavior, performance and parent/child pacing remain release gates. Desktop Chromium and Pixel 7 viewport/touch emulation are not physical-device evidence.
+Android Chrome/installed-PWA sign-in, iPhone/iPad Safari/Home Screen sign-in, other desktop browsers, installation/relaunch, storage eviction, audio interruptions, offline device/remote voices, sustained performance and parent/child pacing remain release checks. Previously recorded Samsung touch/layout/offline-save checks remain valid for their named builds; they do not establish iOS behavior or live phone cloud continuity. Desktop Chromium and Pixel 7 viewport/touch emulation are not physical-device evidence.
 
 Parent words, ship slots and history synchronize through the tested local merge and Firestore transport contracts. Complete live multi-device and real-hardware acceptance remains unverified. Uploaded audio bytes do not synchronize; new devices require re-import or a reviewed supported replacement. Bundled files are cached after a successful production installation.
 
@@ -102,4 +127,4 @@ Parent words, ship slots and history synchronize through the tested local merge 
 
 Native Android Credential Manager, native iOS Google Sign-In, Capacitor/App Store/Play Store packaging, cloud audio-blob storage, guaranteed closed/suspended background upload, public account deletion UI and public-release policy review are not implemented. The parent can export and remove private development data through Firebase Console as documented. No native-picker claim is made for the browser button.
 
-Free-tier-compatible Auth and Firestore remain the selected services. No billing plan change, Cloud Storage, Cloud Functions, Analytics, advertising, privileged client credential or production Firebase deployment was introduced. The production dependency audit reports zero vulnerabilities after pinning patched `@grpc/grpc-js`; the Firebase development tooling has separate transitive audit findings and is not shipped in the browser bundle.
+Free-tier-compatible Auth and Firestore remain the selected services. Development introduced no billing plan change, Cloud Storage, Cloud Functions, Analytics, advertising or privileged client credential. The parent performed the production Firebase deployment. The earlier production dependency audit reported zero vulnerabilities after pinning patched `@grpc/grpc-js`; that is dated evidence, not a fresh audit. Firebase development tooling has separate transitive findings and is not shipped in the browser bundle.

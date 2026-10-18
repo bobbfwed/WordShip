@@ -22,6 +22,86 @@ async function installAndControlWorker(page: import('@playwright/test').Page) {
   await expect(page.getByText('Local save loaded', { exact: true })).toBeVisible();
 }
 
+test('Apply update switches to the waiting production-scope worker, reloads once, and keeps the local save', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Play mission' })).toBeVisible();
+  await installAndControlWorker(page);
+  await page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>(resolve => { const request = indexedDB.open('wordship'); request.onsuccess = () => resolve(request.result); });
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction('profiles', 'readwrite'), request = tx.objectStore('profiles').get('local-player');
+      request.onsuccess = () => { tx.objectStore('profiles').put({ ...request.result, nickname: 'PWA-SAVE-RETAINED' }); };
+      tx.oncomplete = () => resolve(); tx.onerror = () => reject(tx.error);
+    }); db.close();
+  });
+  await page.getByRole('button', { name: 'App settings' }).click();
+  let mainNavigations = 0;
+  page.on('framenavigated', frame => { if (frame === page.mainFrame()) mainNavigations++; });
+  await page.evaluate(async () => { await navigator.serviceWorker.register('/sw-update-test.js', { scope: '/' }); });
+  await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistration('/'))?.waiting?.scriptURL), { timeout: 20000 }).toContain('/sw-update-test.js');
+  await expect(page.getByRole('button', { name: 'Apply update' })).toBeEnabled();
+  await Promise.all([
+    page.waitForEvent('framenavigated', { predicate: frame => frame === page.mainFrame(), timeout: 20000 }),
+    page.getByRole('button', { name: 'Apply update' }).click(),
+  ]);
+  await page.waitForLoadState('domcontentloaded');
+  expect(await page.evaluate(() => (window as Window & { __WORDSHIP_PWA_BUILD__?: string }).__WORDSHIP_PWA_BUILD__)).toBe('update-v2');
+  expect(mainNavigations).toBe(1);
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller?.scriptURL), { timeout: 10000 }).toContain('/sw-update-test.js');
+  const nickname = await page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>(resolve => { const request = indexedDB.open('wordship'); request.onsuccess = () => resolve(request.result); });
+    const profile = await new Promise<any>(resolve => { const request = db.transaction('profiles').objectStore('profiles').get('local-player'); request.onsuccess = () => resolve(request.result); });
+    db.close(); return profile.nickname;
+  });
+  expect(nickname).toBe('PWA-SAVE-RETAINED');
+});
+
+test('an update confirmed while hidden reloads once on foreground and releases the play lock', async ({ page }) => {
+  await page.goto('/'); await installAndControlWorker(page);
+  await page.getByRole('button', { name: 'App settings' }).click();
+  await page.evaluate(async () => { await navigator.serviceWorker.register('/sw-update-test.js', { scope: '/' }); });
+  await expect(page.getByRole('button', { name: 'Apply update' })).toBeEnabled({ timeout: 20000 });
+  let mainNavigations = 0;
+  page.on('framenavigated', frame => { if (frame === page.mainFrame()) mainNavigations++; });
+  // Emulate a background/foreground event without relying on the headless OS window manager.
+  await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' }); });
+  await page.getByRole('button', { name: 'Apply update' }).click();
+  await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistration('/'))?.active?.state)).toBe('activated');
+  await expect(page.getByRole('status').filter({ hasText: 'Update applied. Loading the new copy' })).toBeVisible();
+  expect(mainNavigations).toBe(0);
+  expect(await page.evaluate(async () => (await navigator.locks.query()).held?.some(lock => lock.name === 'wordship-play'))).toBe(true);
+  await Promise.all([
+    page.waitForEvent('framenavigated', { predicate: frame => frame === page.mainFrame(), timeout: 20000 }),
+    page.evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }),
+  ]);
+  await page.waitForLoadState('domcontentloaded');
+  expect(await page.evaluate(() => (window as Window & { __WORDSHIP_PWA_BUILD__?: string }).__WORDSHIP_PWA_BUILD__)).toBe('update-v2');
+  expect(mainNavigations).toBe(1);
+  await expect.poll(() => page.evaluate(async () => (await navigator.locks.query()).held?.some(lock => lock.name === 'wordship-play') ?? false)).toBe(false);
+});
+
+test('leaving App settings cancels a pending update reload and releases the play lock', async ({ page }) => {
+  await page.goto('/'); await installAndControlWorker(page);
+  await page.getByRole('button', { name: 'App settings' }).click();
+  await page.evaluate(async () => { await navigator.serviceWorker.register('/sw-update-test.js', { scope: '/' }); });
+  await expect(page.getByRole('button', { name: 'Apply update' })).toBeEnabled({ timeout: 20000 });
+  let mainNavigations = 0;
+  page.on('framenavigated', frame => { if (frame === page.mainFrame()) mainNavigations++; });
+  await page.getByRole('button', { name: 'Apply update' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Preparing the update' })).toBeVisible();
+  await page.getByRole('button', { name: 'Back to hangar' }).click();
+  await expect(page.getByRole('button', { name: 'Play mission' })).toBeVisible();
+  await expect.poll(() => page.evaluate(async () => {
+    const worker = (await navigator.serviceWorker.getRegistration('/'))?.active;
+    return worker?.scriptURL.endsWith('/sw-update-test.js') && worker.state === 'activated';
+  })).toBe(true);
+  await expect.poll(() => page.evaluate(async () => (await navigator.locks.query()).held?.some(lock => lock.name === 'wordship-play') ?? false)).toBe(false);
+  expect(mainNavigations).toBe(0);
+});
+
 test('a math mission finishes and saves after the browser goes offline', async ({ page, context }) => {
   await page.goto('/');
   await expect(page.getByRole('button', { name: 'Play mission' })).toBeVisible();
@@ -100,6 +180,36 @@ test('a waiting app update does not replace the active mission worker', async ({
   await expect.poll(() => page.evaluate(async () => Boolean((await navigator.serviceWorker.getRegistration('/'))?.waiting)), { timeout: 15000 }).toBe(true);
   expect(await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL)).toBe(firstWorker);
   expect(await page.evaluate(async () => (await navigator.serviceWorker.getRegistration('/'))?.waiting?.scriptURL)).toContain('/sw-update-test.js');
+  await expect(page.getByTestId('word-mission')).toHaveAttribute('data-phase', 'choice');
+});
+
+test('a mission in another tab holds the play lock and blocks Apply update', async ({ page, context }) => {
+  await page.goto('/'); await installAndControlWorker(page);
+  await page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>(resolve => { const request = indexedDB.open('wordship'); request.onsuccess = () => resolve(request.result); });
+    await new Promise<void>(resolve => {
+      const tx = db.transaction('profiles', 'readwrite'), request = tx.objectStore('profiles').get('local-player');
+      request.onsuccess = () => tx.objectStore('profiles').put({ ...request.result, subjectMode: 'math', precision: true, missionComposition: [{ subject: 'math', questions: 1 }], narrationVolume: 0,
+        pageSpeech: { hangar: false, parent: false, preflight: false, mission: false, results: false },
+        subjects: { enabled: { words: true, phonics: true, math: true, spelling: false }, weights: { words: 0.6, phonics: 0.2, math: 0.2, spelling: 0 }, mathMax: 10, addition: true, subtraction: true, mathVisuals: true } });
+      tx.oncomplete = () => resolve();
+    }); db.close();
+  });
+  await page.reload(); await page.getByRole('button', { name: 'Play mission' }).click();
+  const mathMode = page.getByRole('button', { name: 'Math', exact: true });
+  if (await mathMode.isVisible()) await mathMode.click();
+  await page.getByRole('button', { name: 'Start math mission', exact: true }).click();
+  await expect(page.getByTestId('word-mission')).toHaveAttribute('data-phase', 'choice');
+
+  const otherTab = await context.newPage();
+  await otherTab.goto('/'); await expect(otherTab.getByRole('button', { name: 'Play mission' })).toBeVisible();
+  await otherTab.getByRole('button', { name: 'App settings' }).click();
+  await otherTab.evaluate(async () => { await navigator.serviceWorker.register('/sw-update-test.js', { scope: '/' }); });
+  await expect.poll(() => otherTab.evaluate(async () => (await navigator.serviceWorker.getRegistration('/'))?.waiting?.scriptURL), { timeout: 20000 }).toContain('/sw-update-test.js');
+  await expect(otherTab.getByRole('button', { name: 'Apply update' })).toBeEnabled();
+  await otherTab.getByRole('button', { name: 'Apply update' }).click();
+  await expect(otherTab.getByRole('status').filter({ hasText: 'mission is active in another tab' })).toBeVisible();
+  expect(await otherTab.evaluate(async () => (await navigator.serviceWorker.getRegistration('/'))?.waiting?.scriptURL)).toContain('/sw-update-test.js');
   await expect(page.getByTestId('word-mission')).toHaveAttribute('data-phase', 'choice');
 });
 

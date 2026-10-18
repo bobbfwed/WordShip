@@ -2,6 +2,23 @@
 
 Cloud sync is optional. Without the `VITE_FIREBASE_*` values, the app initializes no Firebase client and local IndexedDB gameplay continues. Google sign-in also needs `VITE_GOOGLE_WEB_CLIENT_ID`; the Firebase web config and Google OAuth client ID are public browser configuration, not service-account secrets.
 
+## Current family deployment: October 18, 2026
+
+The parent configured and deployed project `wordship-91` at **https://wordship-91.web.app/**, enabled Google sign-in, and reported Firestore location `nam5`. The CLI project listing and supplied browser screenshots establish the configured project and successful computer sign-in. After merging the phone ZIP and deploying the spelling-counter compatibility fix, the parent reported **zero pending computer uploads** with 16 words and 61 Adventure Stars selected. That confirms the reported upload queue cleared; it does not establish phone sign-in or a bidirectional physical-device round trip. The phone is currently disconnected from development testing.
+
+To connect the phone, open the hosted address in Chrome, install that site's app, and launch its new icon. In Parent area → Cloud Sync, use the same Google account as the computer, review the connection and choose **Open this account's save** if the exported phone backup contains all desired progress. If the old phone copy has newer play since the export, review and merge that selected pilot instead, preserving unique earning IDs. Return to the hangar for downloaded projections. Verify words, both collection balances and outfit before removing the older installation. Keep the full ZIP backup. Nicknames, profile images, recordings and device-voice readiness need separate local setup or ZIP transfer.
+
+The earlier `http://localhost:4178` phone preview and the hosted site have separate local saves, installation identities and update sources. Checking for updates in the localhost app does not migrate it to the hosted address. Chrome's current installation steps are in [Google's Android web-app guide](https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DAndroid&hl=en). After initial association, sync runs automatically while the hosted app is open, authenticated and online; closed/suspended uploads are not guaranteed. Reopen and return to the hangar after offline play to finish the exchange.
+
+The following generic setup instructions remain useful for a new environment; the existing family project does not need to be recreated. The parent manages deployment and Git pushes. To deploy a prepared build from PowerShell:
+
+```powershell
+npm.cmd run mobile:build
+npx.cmd firebase deploy --only "hosting,firestore:rules,firestore:indexes" --project wordship-91
+```
+
+Publish rules with Hosting whenever a fix changes validation. For a code-only change, `--only hosting` is sufficient. Apply the app update from the idle hangar; an older installed copy may still need a manual refresh for its first transition. A Git push alone does not deploy Firebase Hosting.
+
 ## Create and configure the project
 
 1. Create a Firebase project and register a Web app. Keep the project on the Spark plan unless a parent explicitly approves a billing change. Do not enable Cloud Storage, Functions, Analytics, or advertising services for this sync slice.
@@ -19,7 +36,7 @@ The Firebase redirect fallback is allowed only when `authDomain` matches the app
 
 The PWA button is browser Google sign-in. It does not provide Android Credential Manager or native iOS Google Sign-In. Test desktop browsers, Android Chrome, iOS Safari, and installed PWAs on real devices before making platform availability claims. Sign-in may require network access; a signed-out or unconfigured app remains playable locally.
 
-`firebase.json` includes optional static Hosting preparation for `dist`, a SPA fallback, non-cached worker/HTML responses, and immutable hashed JS/CSS. Set the actual Hosting origin as `authDomain`, authorize that origin and its `/__/auth/handler` URI, then build with the real public configuration. A parent-managed deployment can use `npx firebase deploy --only hosting,firestore:rules,firestore:indexes --project YOUR_PROJECT_ID` after reviewing the project and rules. No Hosting deployment has been performed by this development task. Firebase's reserved auth-helper routes must remain network-only in the service worker.
+`firebase.json` includes static Hosting preparation for `dist`, a SPA fallback, non-cached worker/HTML responses, and immutable hashed JS/CSS. Set the actual Hosting origin as `authDomain`, authorize that origin and its `/__/auth/handler` URI, then build with the real public configuration. A parent-managed deployment can use `npx firebase deploy --only "hosting,firestore:rules,firestore:indexes" --project YOUR_PROJECT_ID` after reviewing the target project and rules. The family deployment above was performed by the parent; development checks do not deploy automatically. Firebase's reserved auth-helper routes must remain network-only in the service worker.
 
 ## Emulator validation
 

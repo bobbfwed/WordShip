@@ -4,6 +4,13 @@ Date: October 18, 2026 (America/Los_Angeles). Authority: `Wordship_Game_Design.m
 
 ## Next steps
 
+### Next session priorities
+
+- [ ] Connect the phone's hosted installation to the existing Google save, return to the hangar and verify both directions of live sync, including offline/reconnect. The computer's import reached zero pending uploads according to the parent; phone association remains open.
+- [ ] Measure child question throughput and Salvage kills by weapon tier, then tune later unlock gaps. The new [pacing report](docs/PROGRESSION_PACING_REPORT.md) shows why 30-36-Star gaps cannot fit 3-4 minutes at the latest full-burst tiers. No costs or reward rules changed in this round.
+- [ ] Supply actual phoneme recordings and complete the [parent content review](docs/PHONICS_CONTENT_CHECKLIST.md). Metadata, playback fixtures and whole-word TTS cannot complete that review.
+- [ ] Finish physical installation/relaunch, Android Back, audible/interruption/offline-voice, sustained-performance and iOS checks in the [release checklist](docs/PWA_RELEASE_CHECKLIST.md).
+
 ### Phone UI refinements: completed October 18
 
 Requested after the October 15 phone playtest; implemented and checked on the connected Samsung phone:
@@ -24,13 +31,24 @@ Status of the requested priorities, in order:
 2. **Mobile PWA build prepared and Android checked.** `npm run mobile:build` creates `dist/wordship-mobile.zip`. Touch targets, safe areas, short portrait screens and keyboard-sized viewports have implementation and emulation coverage. Samsung HoneyBoard entry, wrong-letter recovery and native Backspace also passed on hardware after composition and transient-save fixes.
 3. **Continue the mobile release matrix.** Physical Samsung SM-S928U / Android 16 / Chrome 154 checks passed for touch steering, pause, backgrounding, keyboard geometry, builder overflow, hangar updates and cached offline math saves. Follow [the device guide](docs/MOBILE_TEST_GUIDE.md) for remaining iOS Safari/Home Screen, Android installation/back navigation, punctuation/other keyboards, audible quality/interruption and sustained performance checks. The completed checks and limits are recorded in [the report](docs/MOBILE_TEST_REPORT.md).
 
-## Current round: imported spelling-history compatibility
+## Current round: work completed without the phone
+
+Three Luna agents owned separate update, emulator-sync and pacing-analysis files. Sol reviewed every result, requested corrections, fixed the integration and maintained the setup/release notes. No ADB or phone tests were attempted.
+
+- **Update application:** The requesting page now waits for the exact waiting worker to finish activation and become its controller before one reload. The existing worker message remains compatible with older open copies. Requests retain the play lock, defer reload while hidden, cancel on unmount and clean up listeners/deadlines. No global `clients.claim()` or automatic mission reload was added. Production browser coverage exercises a delayed activation using the actual generated worker, verifies new-shell loading and save retention, and covers foreground/cancel/other-tab mission guards.
+- **Offline sync acceptance:** Real repository, SyncEngine and Firebase transport integration checks cover both reconnect orders from a common guest ZIP, independent earned grants and Salvage, parent word/settings/ship-slot edits, repeated scans, local restart and fresh third-installation recovery. Shared 100-count baselines plus one new earning on each client converge to 102 on both tracks, with original evidence and common grants deduplicated. The shared emulator database is now tested serially across files so fixture resets cannot erase another test's data.
+- **Pacing analysis:** `node scripts/analyze-progression.mjs` generates all 45 Star and 98 Salvage milestones from runtime APIs, with hypothetical learning rates, combat-only throughput limits and required kill rates. Sol corrected infeasible initial rate assumptions and retained assisted-completion earning semantics. This is reproducible arithmetic, not measured learner performance or tuning.
+- **Documentation/content preparation:** Current setup now records the parent's successful deployment and cleared computer upload queue, distinguishes localhost from the hosted installation, and provides phone association instructions. The phonics checklist inventories the six starter sounds, upload/preview/approval steps and outstanding asset/audio review. Historical setup limitations are identified as historical rather than current failures.
+
+Final checks passed 254 unit tests, 17 serialized emulator tests, all eight routine production-PWA cases and the strict mobile build/typecheck. The final production ZIP contains 409 files and entry `index-BgPgb-NY.js`; test worker/shell markers are absent. Commands and intermediate corrections are recorded in `docs/SYNC_TEST_REPORT.md`. Actual physical phone/iOS/cloud continuity, audible quality and player pacing remain open. The parent manages deployment and pushes; this runtime update needs a new Hosting deployment and app update.
+
+## Previous round: imported spelling-history compatibility
 
 The phone ZIP merged into the computer's cloud child but stopped at 389 pending entries with `Invalid practiceEvents payload.` Read-only validation of the copied backup found nine legitimate spelling events with attempt indices 101-109. Gameplay and ZIP backups permit those retries; cloud validation incorrectly limited attempts and replays to 100. The app validator and Firestore rules now accept nonnegative safe integers for attempt, replay, spelling mistake and timeout counters. Record IDs, payloads, evidence classifications and rewards are retained without migration or another import. Ownership, create-only writes, strict field shapes and unrelated bounds remain enforced.
 
 A Luna agent implemented the matching validators and boundary tests; Sol reviewed the integration and added an emulator regression covering guest ZIP import, retained-queue reopening, upload, duplicate retry, fresh-device download and cloud ZIP round-trip. A local in-memory import of the copied phone backup produced 752 valid cloud records, preserving all 366 practice events, 61 Adventure Stars and 108 Salvage with no rejected records or rewritten practice evidence. This was local verification, not an upload to production. Full unit checks passed 254 tests, emulator checks passed 15 tests, all four focused desktop/touch browser cases passed, and the mobile build/typecheck passed with entry `index-BMJQbIpJ.js`. See `docs/SYNC_TEST_REPORT.md` for commands and limits.
 
-Deploy both Hosting and Firestore rules, update the running app, then select Sync now to resume the existing queue. No backup re-import is needed. Live completion and physical-device/audio behavior have not been verified for this fix.
+The parent deployed both Hosting and rules and subsequently reported zero pending computer uploads. Phone association, live cross-device completion and physical audio remain unverified. No backup re-import is needed for that compatibility fix.
 
 ## Previous round: cloud timing volume and honest sync status
 
