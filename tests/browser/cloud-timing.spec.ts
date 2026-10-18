@@ -1,6 +1,6 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
-test('Parent idle time creates no cloud records while settings still upload with honest status', async ({ page }) => {
+async function openCloudParent(page: Page) {
   // Exercise the actual repository/engine/UI without Google credentials or a live database.
   await page.addInitScript(() => {
     localStorage.setItem('wordship-cloud-namespace', 'timing-browser-owner');
@@ -23,7 +23,12 @@ test('Parent idle time creates no cloud records while settings still upload with
       window.timingCloudRecords ??= new Map();
       export class SyncReceiveDeferredError extends Error {}
       export class FirebaseRemoteStore {
-        async upload(record) { window.timingCloudRecords.set(record.kind + '/' + record.id, structuredClone(record)); }
+        async upload(record) {
+          if (window.timingCloudFail) throw Object.assign(
+            new Error('Cloud write did not finish within 30 seconds. Your changes are saved locally and will retry.'),
+            { code: 'firebase-request-timeout' });
+          window.timingCloudRecords.set(record.kind + '/' + record.id, structuredClone(record));
+        }
         async scan(ownerUid, signal, receive) { await receive([...window.timingCloudRecords.values()]); }
       }
     `,
@@ -39,6 +44,12 @@ test('Parent idle time creates no cloud records while settings still upload with
   await expect(page.getByRole('heading', { name: 'Cloud Sync', exact: true })).toBeVisible();
   await page.keyboard.up('Space');
   await page.getByRole('button', { name: 'Sync now', exact: true }).click();
+  await expect(page.locator('.cloud-settings [role="status"]')).toHaveText('Uploads saved · downloads apply when you return to hangar');
+  await expect(page.locator('.cloud-settings')).toContainText('0 pending local entries');
+}
+
+test('Parent idle time creates no cloud records while settings still upload with honest status', async ({ page }) => {
+  await openCloudParent(page);
   const status = page.locator('.cloud-settings [role="status"]');
   await expect(status).toHaveText('Uploads saved · downloads apply when you return to hangar');
   await expect(page.locator('.cloud-settings')).toContainText('0 pending local entries');
@@ -58,4 +69,21 @@ test('Parent idle time creates no cloud records while settings still upload with
   await page.getByRole('button', { name: 'Back to hangar', exact: true }).click();
   await page.clock.runFor(1_000);
   await expect(page.locator('.cloud-menu-status')).toHaveText('Synced');
+});
+
+test('a timed-out upload stays queued and manual retry completes after the connection recovers', async ({ page }) => {
+  await openCloudParent(page);
+  await page.evaluate(() => { (window as any).timingCloudFail = true; });
+  await page.getByLabel('Precision controls: tap/click a pod to command capture.').check();
+  await page.getByRole('button', { name: 'Save parent settings', exact: true }).click();
+  await expect(page.getByText('Parent settings saved.', { exact: true })).toBeVisible();
+  await page.clock.runFor(1_000);
+  await expect(page.locator('.cloud-settings [role="status"]')).toHaveText('Sync unavailable · changes saved on this device · 1 waiting');
+  await expect(page.locator('.cloud-settings [role="alert"]')).toContainText('Cloud write did not finish within 30 seconds');
+  await expect(page.locator('.cloud-settings')).toContainText('1 pending local entries');
+  await page.evaluate(() => { (window as any).timingCloudFail = false; });
+  await page.getByRole('button', { name: 'Sync now', exact: true }).click();
+  await expect(page.locator('.cloud-settings [role="status"]')).toHaveText('Uploads saved · downloads apply when you return to hangar');
+  await expect(page.locator('.cloud-settings')).toContainText('0 pending local entries');
+  await expect(page.locator('.cloud-settings [role="alert"]')).toHaveCount(0);
 });

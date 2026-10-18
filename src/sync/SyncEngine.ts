@@ -72,6 +72,7 @@ export class SyncEngine {
   private started = false;
   private stopped = false;
   private running = false;
+  private syncAgain = false;
   private attempts = 0;
   private waitingForSafeReceive = false;
   private haltedForAttention = false;
@@ -133,7 +134,8 @@ export class SyncEngine {
   }
 
   private async runPass(): Promise<void> {
-    if (this.stopped || this.running) return;
+    if (this.stopped) return;
+    if (this.running) { this.syncAgain = true; return; }
     if (this.options.online?.() === false || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
       const local = await this.readLocalStatus();
       this.publish({ status: 'offline', ...local }); return;
@@ -197,6 +199,11 @@ export class SyncEngine {
     } finally {
       this.running = false;
       this.controller = undefined;
+      // A manual/foreground request made during an existing pass must not be
+      // discarded. Coalesce it into one follow-up, preserving error backoff.
+      const repeat = this.syncAgain;
+      this.syncAgain = false;
+      if (repeat && !this.stopped && !this.retryTimer && !this.haltedForAttention && !this.retriesExhausted) void this.runPass();
     }
   }
 
@@ -208,16 +215,20 @@ export class SyncEngine {
     const key = `wordship-sync-upload:${this.options.ownerUid}`;
     const result = await withUploadLock(key, async () => {
       const records = await this.options.repository.syncPending(this.options.ownerUid, this.options.maxUploadRecords ?? 50);
-      const acknowledged: string[] = [];
+      let acknowledged = 0;
       for (const record of records) {
         if (signal.aborted) break;
         validateSyncRecord(record);
         if (record.ownerUid !== this.options.ownerUid) throw new Error('Queued record belongs to a different account.');
         await this.options.remote.upload(record, signal);
-        acknowledged.push(record.id);
+        if (signal.aborted) break;
+        // Keep confirmed progress even if a later request in this batch stalls.
+        await this.options.repository.syncAcknowledge(this.options.ownerUid, [record.id]);
+        acknowledged++;
+        const local = await this.readLocalStatus();
+        this.publish({ status: 'syncing', ...local });
       }
-      if (!signal.aborted && acknowledged.length) await this.options.repository.syncAcknowledge(this.options.ownerUid, acknowledged);
-      return acknowledged.length;
+      return acknowledged;
     });
     return result ?? 0;
   }

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { SyncEngine, type SyncRepositoryPort } from './SyncEngine';
 import type { RemoteStore } from './FirebaseRemoteStore';
 import type { SyncRecord, SyncStatus } from './types';
@@ -84,6 +84,63 @@ describe('SyncEngine transport boundaries', () => {
     await pass;
     expect(repository.pending).toHaveLength(1);
     expect(repository.received).toHaveLength(0);
+  });
+
+  it('retains acknowledged uploads and updates the pending count if the next write stalls', async () => {
+    const repository = new FakeRepository();
+    repository.pending.push({ ...record, id: 'practice-2', deviceSequence: 2 });
+    let stalled = true;
+    const uploaded: string[] = [];
+    const remote: RemoteStore = {
+      upload: async item => {
+        uploaded.push(item.id);
+        if (stalled && item.id === 'practice-2') {
+          const error = new Error('Cloud sync did not respond. Progress is saved on this device.');
+          Object.assign(error, { code: 'firebase-request-timeout' });
+          throw error;
+        }
+      },
+      scan: async () => {},
+    };
+    const engine = makeEngine(repository, remote);
+    const counts: number[] = [];
+    engine.subscribe(status => { if (status.status === 'syncing') counts.push(status.pending); });
+    await engine.syncNow();
+    expect(repository.pending.map(item => item.id)).toEqual(['practice-2']);
+    expect(engine.getStatus()).toMatchObject({ status: 'unavailable', pending: 1 });
+    expect(counts).toContain(1);
+    expect(repository.completed).toBe(0);
+    stalled = false;
+    await engine.syncNow();
+    expect(uploaded).toEqual(['practice-1', 'practice-2', 'practice-2']);
+    expect(engine.getStatus()).toMatchObject({ status: 'synced', pending: 0 });
+    engine.stop();
+  });
+
+  it('coalesces a manual sync during an upload into a follow-up for newly queued records', async () => {
+    const repository = new FakeRepository();
+    let release!: () => void, started!: () => void;
+    const entered = new Promise<void>(resolve => { started = resolve; });
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    const uploads: string[] = [];
+    const remote: RemoteStore = {
+      upload: async item => {
+        uploads.push(item.id);
+        if (item.id === record.id) { started(); await gate; }
+      },
+      scan: async () => {},
+    };
+    const engine = makeEngine(repository, remote);
+    const first = engine.syncNow();
+    await entered;
+    repository.pending.push({ ...record, id: 'practice-2', deviceSequence: 2 });
+    await engine.syncNow();
+    release();
+    await first;
+    await vi.waitFor(() => expect(engine.getStatus()).toMatchObject({ status: 'synced', pending: 0 }));
+    expect(uploads).toEqual(['practice-1', 'practice-2']);
+    expect(repository.completed).toBe(2);
+    engine.stop();
   });
 
   it('defers inbound pages during missions without marking inbound sync complete', async () => {

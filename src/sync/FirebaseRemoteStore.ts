@@ -17,6 +17,14 @@ export class SyncReceiveDeferredError extends Error {
   constructor() { super('Cloud updates will be applied when the game returns to a menu.'); this.name = 'SyncReceiveDeferredError'; }
 }
 
+export class FirebaseRemoteRequestTimeoutError extends Error {
+  readonly code = 'firebase-request-timeout';
+  constructor(readonly operation: 'read' | 'write' | 'query', readonly timeoutMs: number) {
+    super(`Cloud ${operation} did not finish within ${timeoutMs / 1000} seconds. Your changes are saved locally and will retry.`);
+    this.name = 'FirebaseRemoteRequestTimeoutError';
+  }
+}
+
 export interface RemoteStore {
   upload(record: SyncRecord, signal: AbortSignal): Promise<void>;
   scan(ownerUid: string, signal: AbortSignal, receivePage: (page: SyncRecord[]) => Promise<void>): Promise<void>;
@@ -25,9 +33,29 @@ export interface RemoteStore {
 export interface FirebaseRemoteStoreOptions {
   /** Scan from the beginning every time; useful for previews that must not move the engine cursor. */
   fullScan?: boolean;
+  /** Per Firestore SDK operation deadline. Defaults to 30 seconds. */
+  requestTimeoutMs?: number;
 }
 
 function assertActive(signal: AbortSignal): void { if (signal.aborted) throw new DOMException('Sync cancelled.', 'AbortError'); }
+
+/** Race SDK work against cancellation/deadline while observing any later SDK settlement. */
+function boundedRequest<T>(operation: 'read' | 'write' | 'query', request: Promise<T>, signal: AbortSignal, timeoutMs: number): Promise<T> {
+  assertActive(signal);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let abortHandler: (() => void) | undefined;
+  const interrupted = new Promise<never>((_, reject) => {
+    abortHandler = () => reject(new DOMException('Sync cancelled.', 'AbortError'));
+    signal.addEventListener('abort', abortHandler, { once: true });
+    timer = setTimeout(() => reject(new FirebaseRemoteRequestTimeoutError(operation, timeoutMs)), timeoutMs);
+  });
+  // Promise.race attaches both fulfillment and rejection handlers to request, so a late
+  // SDK rejection after cancellation/timeout is consumed rather than becoming unhandled.
+  return Promise.race([request, interrupted]).finally(() => {
+    if (timer !== undefined) clearTimeout(timer);
+    if (abortHandler) signal.removeEventListener('abort', abortHandler);
+  });
+}
 function firestoreRecord(data: DocumentData, kind: SyncKind, id: string): SyncRecord {
   const { serverReceivedAt: _serverReceivedAt, ...record } = data;
   const local = fromFirestoreComposition(record as SyncRecord);
@@ -95,10 +123,11 @@ function omitUndefined(value: unknown): unknown {
 /** Firestore transport reads only from the server and stores create-only immutable records. */
 export class FirebaseRemoteStore implements RemoteStore {
   private readonly cursors = new Map<string, Timestamp>();
+  private readonly requestTimeoutMs: number;
   constructor(
     private readonly firestore: Firestore = getFirebaseFirestore(),
     private readonly options: FirebaseRemoteStoreOptions = {},
-  ) {}
+  ) { this.requestTimeoutMs = options.requestTimeoutMs ?? 30_000; }
 
   private reference(ownerUid: string, kind: SyncKind, id: string) {
     return doc(this.firestore, 'families', ownerUid, kind, id);
@@ -109,7 +138,7 @@ export class FirebaseRemoteStore implements RemoteStore {
     validateSyncRecord(record);
     if (record.ownerUid.length > 128 || record.id.length > 512 || record.payload === undefined) throw new Error('Cloud record is outside supported limits.');
     const reference = this.reference(record.ownerUid, record.kind, record.id);
-    const existing = await getDocFromServer(reference);
+    const existing = await boundedRequest('read', getDocFromServer(reference), signal, this.requestTimeoutMs);
     assertActive(signal);
     if (existing.exists()) {
       const saved = firestoreRecord(existing.data(), record.kind, record.id);
@@ -119,13 +148,16 @@ export class FirebaseRemoteStore implements RemoteStore {
 
     try {
       const transport = withFirestoreComposition(record);
-      await setDoc(reference, { ...omitUndefined(transport) as SyncRecord, serverReceivedAt: serverTimestamp() });
+      await boundedRequest('write', setDoc(reference, { ...omitUndefined(transport) as SyncRecord, serverReceivedAt: serverTimestamp() }), signal, this.requestTimeoutMs);
       assertActive(signal); // setDoc resolves only after the server accepted the write.
     } catch (writeError) {
       if (signal.aborted) throw new DOMException('Sync cancelled.', 'AbortError');
+      // A timed-out write may still commit remotely. Keep it queued and let the normal
+      // retry perform a server read; this pass cannot safely acknowledge it.
+      if (writeError instanceof FirebaseRemoteRequestTimeoutError) throw writeError;
       // A competing device may have created this ID after our server read. Verify its
       // canonical bytes from the server; cached SDK snapshots never acknowledge it.
-      const confirmed = await getDocFromServer(reference);
+      const confirmed = await boundedRequest('read', getDocFromServer(reference), signal, this.requestTimeoutMs);
       assertActive(signal);
       if (!confirmed.exists()) throw writeError;
       const saved = firestoreRecord(confirmed.data(), record.kind, record.id);
@@ -151,7 +183,7 @@ export class FirebaseRemoteStore implements RemoteStore {
           : firstPage && saved
             ? query(path, ...base, startAt(saved), limit(pageSize))
             : query(path, ...base, limit(pageSize));
-        const result = await getDocsFromServer(pageQuery);
+        const result = await boundedRequest('query', getDocsFromServer(pageQuery), signal, this.requestTimeoutMs);
         assertActive(signal);
         if (result.empty) break;
         const page = result.docs.map(snapshot => firestoreRecord(snapshot.data(), kind, snapshot.id));

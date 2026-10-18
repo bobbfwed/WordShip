@@ -4,6 +4,21 @@ Date: October 14, 2026 (America/Los_Angeles).
 
 ## October 18 update: cloud timing and status
 
+### Stalled-request follow-up
+
+The parent reported “Syncing” with two pending entries after the timing update, with only one WordShip window. A read-only HTTP check verified that the public Hosting HTML referenced the preceding tested build, `index-DbR-1dWV.js`. The exact pending records and network condition in the parent's authenticated browser were not accessible. Local review identified that Firestore SDK reads, writes and queries could keep their promises pending indefinitely. A timeout/cancellation wrapper now bounds each wait to 30 seconds, keeps unconfirmed records queued, and permits the existing retry path to confirm a late server commit. Earlier successful uploads are acknowledged immediately rather than waiting for the entire batch.
+
+A Luna agent implemented transport and mocked-SDK tests; Sol reviewed the code, added late-write retry and timer-cleanup assertions, incremental acknowledgement, and a browser timeout/recovery regression. Browser auth/transport are explicit fixtures; these checks do not prove the underlying live connection issue has cleared. This follow-up requires another Hosting deployment and app update. Physical-device/audio behavior has not been re-tested.
+
+The first affected browser run exposed a second issue: manual sync requests made during a running pass were discarded, leaving newly queued records until the next poll. The engine now coalesces such requests into a follow-up without changing normal timing batching. Unit coverage recreates this race and proves both records upload.
+
+- `npm.cmd test`: 252 tests passed in 33 files after the final scheduler fix (the earlier transport-only run passed 251).
+- `npm.cmd run test:firebase`: 13 emulator transport/rules tests passed; the nonfatal CLI metadata-fetch warning remains.
+- `npm.cmd run test:e2e -- tests/browser/cloud-timing.spec.ts tests/browser/cloud-settings.spec.ts tests/browser/parent-time.spec.ts --output=test-results/cloud-stall-final`: nine passed and three exposed the manual-sync race. All eight surrounding auth/namespace and Parent-time cases passed.
+- `npm.cmd run test:e2e -- tests/browser/cloud-timing.spec.ts --output=test-results/cloud-stall-recovery`: all four desktop/touch cloud timing and retry cases passed after correction, covering all 12 affected cases across the two runs. These exclude `@audio` and use explicit fake cloud services.
+- `npm.cmd run mobile:build`: final typecheck and mobile build passed; 409 files, entry `index-CMzqJoc5.js`. Existing import/bundle-size warnings remain.
+- `git diff --check`: passed. No production writes, Hosting deployment, push or physical-device/audio check was performed by this follow-up.
+
 The parent completed a live Firebase setup and deployment for `wordship-91`. Supplied screenshots show Google authentication, advancing confirmed sync times and a connection preview finding seven cloud words. Physical Android sign-in and a full PC/phone data round trip remain unverified. The original October 14 release boundaries below describe that earlier implementation round.
 
 Three Luna agents implemented separate timing, batching and status changes; Sol reviewed the code and integration. Parent editing no longer produces play-time records, while settings edits still upload. Child timing saves locally every second, accumulates durably in IndexedDB, and publishes immutable minute batches/remainders. Regression coverage checks restarts, inbound exact totals, history reset ordering, profile isolation, close metadata, bootstrap, ZIP export/restore, legacy records and online/deferred/error status distinctions. Browser coverage uses the actual app/repository/engine with explicit fake auth/transport; it does not exercise production OAuth.
