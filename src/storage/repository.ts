@@ -153,8 +153,12 @@ export class IndexedDBProfileRepository implements ProfileRepository, ProgressRe
   }
 
   private db(): Promise<IDBPDatabase<WordShipDB>> {
-    this.database ??= openDB<WordShipDB>(this.name, 6, {
+    if (this.database) return this.database;
+    const opening = openDB<WordShipDB>(this.name, 6, {
       upgrade(db, previous, _version, transaction) {
+        // openDB reports upgrade failure to its caller. Observe the wrapped
+        // transaction's duplicate rejection too, including deliberate aborts.
+        void transaction.done.catch(() => {});
         if (previous < 1) {
           db.createObjectStore('profiles', { keyPath: 'id' });
           db.createObjectStore('words', { keyPath: 'id' });
@@ -169,7 +173,7 @@ export class IndexedDBProfileRepository implements ProfileRepository, ProgressRe
         if (previous < 3) transaction.objectStore('events').createIndex('decision', ['profileId', 'sessionId', 'promptId', 'attemptIndex']);
         if (previous < 4) {
           const sounds = db.createObjectStore('phonics', { keyPath: 'id' });
-          for (const sound of starter.proposedPhonicsItems) sounds.add({ id: sound.id, soundId: sound.soundId,
+          for (const sound of starter.proposedPhonicsItems) unwrap(sounds).add({ id: sound.id, soundId: sound.soundId,
             parentLabel: sound.parentLabel, allowedGraphemes: sound.allowedGraphemes, enabled: false, audioRef: null, approved: false });
         }
         if (previous < 5) {
@@ -206,7 +210,12 @@ export class IndexedDBProfileRepository implements ProfileRepository, ProgressRe
       },
       blocking: () => { void this.close(); this.database = undefined; },
     });
-    return this.database;
+    const retryableOpening = opening.catch(error => {
+      if (this.database === retryableOpening) this.database = undefined;
+      throw error;
+    });
+    this.database = retryableOpening;
+    return retryableOpening;
   }
 
   async load(): Promise<{ profile: Profile; words: Word[] }> {

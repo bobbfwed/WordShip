@@ -31,7 +31,17 @@ Status of the requested priorities, in order:
 2. **Mobile PWA build prepared and Android checked.** `npm run mobile:build` creates `dist/wordship-mobile.zip`. Touch targets, safe areas, short portrait screens and keyboard-sized viewports have implementation and emulation coverage. Samsung HoneyBoard entry, wrong-letter recovery and native Backspace also passed on hardware after composition and transient-save fixes.
 3. **Continue the mobile release matrix.** Physical Samsung SM-S928U / Android 16 / Chrome 154 checks passed for touch steering, pause, backgrounding, keyboard geometry, builder overflow, hangar updates and cached offline math saves. Follow [the device guide](docs/MOBILE_TEST_GUIDE.md) for remaining iOS Safari/Home Screen, Android installation/back navigation, punctuation/other keyboards, audible quality/interruption and sustained performance checks. The completed checks and limits are recorded in [the report](docs/MOBILE_TEST_REPORT.md).
 
-## Current round: work completed without the phone
+## Current round: save recovery, update downloads and asset integrity
+
+Three Luna agents handled legacy-save tests, update checking and packaged-asset verification in separate files. Sol reviewed each result, fixed the integration, added a visible startup recovery screen, and strengthened failure/retry tests. No phone tests were attempted.
+
+- **Save recovery:** An asynchronous database-open failure no longer stays cached forever. Failed schema upgrades roll back and report their error without an unhandled rejection. Startup offers Try again and read-only App settings, keeping gameplay and parent editing unavailable until the saved profile loads. Native Chromium checks preserve schema-3/schema-5 identities, evidence, rewards, sibling separation and recording bytes through upgrade, rollback/retry, reopen and ZIP export. Database schema and backup versions are unchanged.
+- **Update downloads:** Manual checks wait for actual worker installation, distinguish download failure from success, time out after 30 seconds, and ignore late completion from canceled checks. A failed initial offline-copy registration can be retried without refreshing. Browser checks verify failed precaching leaves the previous offline copy usable and a later update succeeds.
+- **Asset integrity:** `npm run verify:assets` checks declared artwork/audio metadata, copies and checksums. `mobile:build` also requires matching production bytes, precache coverage and absence of known test workers before ZIP creation. Five fixture tests exercise failures. The production gate checked 264 PNGs, 34 expansion WAVs, seven word recordings and three mission cues; it does not approve pronunciation or rights.
+
+Final checks passed 256 unit tests, 17 emulator tests, 16 affected routine browser cases and 12 PWA cases across completed runs, five asset-verifier tests, and the strict production mobile build. The ZIP contains 409 files with entry `index-DeZMkv8Q.js`. See [the review and exact verification record](docs/LOCAL_RESILIENCE_TEST_REPORT.md). Physical installation, live phone sync, audio quality and measured pacing remain open. No push or deployment was performed.
+
+## Previous round: work completed without the phone
 
 Three Luna agents owned separate update, emulator-sync and pacing-analysis files. Sol reviewed every result, requested corrections, fixed the integration and maintained the setup/release notes. No ADB or phone tests were attempted.
 

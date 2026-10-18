@@ -66,6 +66,8 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
   const [wordCount, setWordCount] = useState(0);
   const [saveState, setSaveState] = useState('Loading local save…');
   const [loaded, setLoaded] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [saving, setSaving] = useState(false);
   const [flying, setFlying] = useState(false);
   const [salvageRun, setSalvageRun] = useState(false);
@@ -98,7 +100,8 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
   const [launchError, setLaunchError] = useState('');
   const [launching, setLaunching] = useState(false);
   const [playSession, setPlaySession] = useState<PlaySession>(readPlaySession);
-  const safeForCloud = !run && !salvageRun && !flying && !launching && !startingSalvage && !saving;
+  const idleForUpdate = !run && !salvageRun && !flying && !launching && !startingSalvage && !saving;
+  const safeForCloud = loaded && progressReady && idleForUpdate;
   latestTimeState.current = { profileId: profile.id, playSessionId: playSession.id, activity: screen === 'parent' ? 'parent' : run ? 'mission' : salvageRun ? 'salvage' : 'menu', missionCount: playSession.played };
 
   function queueTime(deltas: PlayLog[]) {
@@ -296,8 +299,9 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
 
   useEffect(() => {
     let active = true;
+    setLoaded(false); setLoadError(false); setSaveState('Loading local save…');
     void refresh().then(() => { if (active) { setSaveState('Local save loaded'); setLoaded(true); } }).catch(() => {
-      if (active) { setSaveState('Storage unavailable. Your edits are kept here; retry Save settings.'); setLoaded(true); }
+      if (active) { setSaveState('Your saved game could not be opened. Try loading it again.'); setLoadError(true); }
     });
     const refreshVoices = () => { if (active) setVoices(audio.voices()); };
     refreshVoices();
@@ -321,7 +325,7 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
       document.removeEventListener('visibilitychange', interrupt);
       // Keep the shared StrictMode repository connection reusable; no active writes are abandoned.
     };
-  }, [repository, audio]);
+  }, [repository, audio, loadAttempt]);
 
   useEffect(() => {
     if (loaded && !trackingSuspended.current) queueTime(timeTracker.transition(latestTimeState.current));
@@ -441,6 +445,17 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
     } catch (error) { setSaveState('Salvage could not be saved. Retry saving before leaving this run.'); throw error; }
   }
 
+  if (!loaded && loadError && screen === 'appsettings') return <main className="child-screen app-settings-screen">
+    <header className="child-toolbar"><button className="icon-button" aria-label="Back to save recovery" onClick={() => setScreen('hangar')}><UiIcon name="back" /></button><strong>App</strong></header>
+    <section className="app-settings-content"><PwaSettings canUpdate={idleForUpdate} compact /></section>
+  </main>;
+  if (!loaded) return <main className="child-screen storage-loading-screen" aria-busy={!loadError}>
+    <section className="storage-loading-content" role={loadError ? 'alert' : 'status'}>
+      <UiIcon name={loadError ? 'help' : 'flight'} size={64} />
+      <h1>{loadError ? 'Save unavailable' : 'Loading your ship…'}</h1>
+      {loadError && <><p>Your saved game could not be opened.</p><button className="button primary" aria-label="Retry loading save" onClick={() => setLoadAttempt(value => value + 1)}><UiIcon name="replay" />Try again</button><button className="icon-button" aria-label="App settings" onClick={() => setScreen('appsettings')}><UiIcon name="settings" /></button></>}
+    </section>
+  </main>;
   if (run) return <MissionView run={run} profile={profile} voices={voices} onToggleSpeech={toggleSpeech} onFinished={finish} />;
   if (screen === 'parent') return <div className="app-shell"><WordEditor key={profile.id} repository={repository} profile={profile} words={words} assets={assets} sounds={sounds}
     events={events} sessions={sessions} playLogs={playLogs} profiles={profiles} stars={stars} salvage={salvage} voices={voices} onRefresh={refresh}

@@ -30,9 +30,13 @@ export function usePwaStatus({ canUpdate }: { canUpdate: boolean }): PwaStatus {
   const currentPermission = useRef(canUpdate), mounted = useRef(true);
   const applyingUpdate = useRef(false), reloadPending = useRef(false), reloadStarted = useRef(false);
   const cancelUpdateAttempt = useRef<(() => void) | null>(null);
+  const cancelUpdateCheck = useRef<(() => void) | null>(null);
+  const registrationPromise = useRef<Promise<ServiceWorkerRegistration | null> | null>(null);
+  const updateCheckId = useRef(0);
   currentPermission.current = canUpdate;
   useEffect(() => { mounted.current = true; return () => {
     mounted.current = false; reloadPending.current = false; cancelUpdateAttempt.current?.(); cancelUpdateAttempt.current = null;
+    cancelUpdateCheck.current?.(); cancelUpdateCheck.current = null;
   }; }, []);
   const [supported, setSupported] = useState(false);
   const [controlled, setControlled] = useState(false);
@@ -61,24 +65,35 @@ export function usePwaStatus({ canUpdate }: { canUpdate: boolean }): PwaStatus {
       setSupported(true);
       let registration: ServiceWorkerRegistration | undefined;
       let disposed = false;
+      let observedInstalling: ServiceWorker | null = null;
       const updateWaiting = () => setUpdateReady(Boolean(registration?.waiting));
       const workerChanged = () => setControlled(Boolean(navigator.serviceWorker.controller));
+      const updateFound = () => {
+        observedInstalling?.removeEventListener('statechange', updateWaiting);
+        observedInstalling = registration?.installing ?? null;
+        observedInstalling?.addEventListener('statechange', updateWaiting);
+      };
       navigator.serviceWorker.addEventListener('controllerchange', workerChanged);
-      void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, {
+      const pendingRegistration = navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, {
         scope: import.meta.env.BASE_URL,
         updateViaCache: 'none',
       }).then(value => {
-        if (disposed) return;
+        if (disposed) return value;
         registration = value;
         workerChanged(); updateWaiting();
-        value.addEventListener('updatefound', () => {
-          const installing = value.installing;
-          installing?.addEventListener('statechange', updateWaiting);
-        });
-      }).catch(() => setUpdateMessage('Offline support could not start in this browser.'));
+        value.addEventListener('updatefound', updateFound);
+        updateFound();
+        return value;
+      }).catch(() => {
+        if (!disposed) setUpdateMessage('Offline support could not start in this browser.');
+        return null;
+      });
+      registrationPromise.current = pendingRegistration;
       return () => {
         disposed = true;
         navigator.serviceWorker.removeEventListener('controllerchange', workerChanged);
+        registration?.removeEventListener('updatefound', updateFound);
+        observedInstalling?.removeEventListener('statechange', updateWaiting);
         window.removeEventListener('online', goOnline);
         window.removeEventListener('offline', goOffline);
         window.removeEventListener('appinstalled', installedHandler);
@@ -92,7 +107,7 @@ export function usePwaStatus({ canUpdate }: { canUpdate: boolean }): PwaStatus {
       window.removeEventListener('appinstalled', installedHandler);
       window.removeEventListener('beforeinstallprompt', promptHandler);
     };
-  }, [canUpdate]);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -119,22 +134,131 @@ export function usePwaStatus({ canUpdate }: { canUpdate: boolean }): PwaStatus {
     setInstallPrompt(null);
   }, [installPrompt]);
 
+  const checkingUpdate = useRef(false);
   const checkForUpdates = useCallback(async () => {
-    if (!('serviceWorker' in navigator)) return;
-    setUpdateMessage('Checking for an update…');
-    try {
-      const registration = await navigator.serviceWorker.getRegistration(import.meta.env.BASE_URL);
-      await registration?.update();
+    if (!('serviceWorker' in navigator) || checkingUpdate.current || applyingUpdate.current) return;
+    checkingUpdate.current = true;
+    const checkId = ++updateCheckId.current;
+    const isCurrent = () => mounted.current && updateCheckId.current === checkId;
+    let registration: ServiceWorkerRegistration | undefined;
+    const installingRef: { current: ServiceWorker | null } = { current: null };
+    let deadline: ReturnType<typeof setTimeout> | undefined;
+    let resolveDeadline: (() => void) | undefined;
+    let finishInstall: (() => void) | undefined;
+    let settled = false;
+    const finished = new Promise<void>(resolve => { finishInstall = resolve; });
+    const timedOut = new Promise<void>(resolve => { resolveDeadline = resolve; });
+    const finish = () => { if (!settled) { settled = true; finishInstall?.(); } };
+    const cleanup = () => {
+      if (deadline) clearTimeout(deadline);
+      registration?.removeEventListener('updatefound', onUpdateFound);
+      installingRef.current?.removeEventListener('statechange', inspect);
+      installingRef.current = null;
+      if (cancelUpdateCheck.current === cancel) cancelUpdateCheck.current = null;
+    };
+    const cancel = () => {
+      if (updateCheckId.current !== checkId) return;
+      updateCheckId.current++;
+      cleanup(); finish(); checkingUpdate.current = false; resolveDeadline?.();
+    };
+    const inspect = () => {
+      if (!isCurrent() || !registration) return;
+      if (registration.waiting) {
+        setUpdateReady(true);
+        setUpdateMessage('An update is ready. It will wait until you are in the hangar.');
+        finish();
+      } else if (installingRef.current?.state === 'activated') {
+        setUpdateReady(false);
+        setUpdateMessage('WordShip is up to date.');
+        finish();
+      } else if (installingRef.current?.state === 'redundant') {
+        setUpdateReady(false);
+        setUpdateMessage('The update could not be downloaded. Your current app copy remains available.');
+        finish();
+      } else if (installingRef.current?.state === 'installed') {
+        setUpdateMessage('Finishing the update check...');
+      } else if (installingRef.current) {
+        setUpdateMessage('Downloading an update...');
+      }
+    };
+    const onUpdateFound = () => {
+      installingRef.current?.removeEventListener('statechange', inspect);
+      installingRef.current = registration?.installing ?? null;
+      installingRef.current?.addEventListener('statechange', inspect);
+      inspect();
+    };
+    const onTimeout = () => {
+      if (!isCurrent()) return;
       setUpdateReady(Boolean(registration?.waiting));
-      if (!registration?.waiting) setUpdateMessage('WordShip is up to date.');
-      else setUpdateMessage('An update is ready. It will wait until you are in the hangar.');
+      setUpdateMessage('The update check timed out. Your current app copy remains available. Try again when online.');
+      cleanup(); finish(); checkingUpdate.current = false; updateCheckId.current++; resolveDeadline?.();
+    };
+
+    setUpdateMessage('Checking for an update...');
+    cancelUpdateCheck.current = cancel;
+    deadline = setTimeout(onTimeout, 30000);
+    try {
+      const lookup = (async () => {
+        const bootstrap = await registrationPromise.current;
+        if (bootstrap) return bootstrap;
+        const existing = await navigator.serviceWorker.getRegistration(import.meta.env.BASE_URL);
+        if (existing || !import.meta.env.PROD) return existing;
+        // Initial registration may have failed offline. A later check can retry
+        // preparation of the offline copy without requiring a page refresh.
+        return navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, {
+          scope: import.meta.env.BASE_URL, updateViaCache: 'none',
+        });
+      })();
+      const lookupResult = await Promise.race([
+        lookup.then(value => ({ value })),
+        timedOut.then(() => ({ timedOut: true as const })),
+      ]);
+      if ('timedOut' in lookupResult) return;
+      const value = 'value' in lookupResult ? lookupResult.value : null;
+      if (!isCurrent()) return;
+      registration = value ?? undefined;
+      if (!registration) {
+        setUpdateReady(false);
+        setUpdateMessage('No app update registration was found.');
+        return;
+      }
+      registration.addEventListener('updatefound', onUpdateFound);
+      onUpdateFound();
+      const updateResult = await Promise.race([
+        registration.update().then(() => false),
+        timedOut.then(() => true),
+      ]);
+      if (updateResult) return;
+      if (!isCurrent()) return;
+      inspect();
+      if (registration.waiting) return;
+      if (installingRef.current) {
+        if (installingRef.current.state === 'activated' || installingRef.current.state === 'redundant') inspect();
+        else {
+          setUpdateMessage('Downloading an update...');
+          const installResult = await Promise.race([finished.then(() => false), timedOut.then(() => true)]);
+          if (installResult) return;
+        }
+      } else {
+        setUpdateReady(false);
+        setUpdateMessage('WordShip is up to date.');
+      }
     } catch {
-      setUpdateMessage('Could not check while offline. Your current app copy remains available.');
+      if (isCurrent()) {
+        setUpdateMessage(navigator.onLine
+          ? 'Could not check for updates. Your current app copy remains available.'
+          : 'Offline. Your current app copy remains available.');
+      }
+    } finally {
+      if (updateCheckId.current === checkId) {
+        cleanup();
+        checkingUpdate.current = false;
+      }
     }
   }, []);
-
   const applyUpdate = useCallback(() => {
     if (!currentPermission.current || applyingUpdate.current || !('serviceWorker' in navigator)) return;
+    cancelUpdateCheck.current?.();
     applyingUpdate.current = true;
     if (!navigator.locks) {
       setUpdateMessage('This browser cannot check whether another tab has an active mission. Close other WordShip tabs before updating.');

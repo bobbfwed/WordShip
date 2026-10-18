@@ -56,6 +56,87 @@ test('Apply update switches to the waiting production-scope worker, reloads once
   expect(nickname).toBe('PWA-SAVE-RETAINED');
 });
 
+test('update check stays downloading until the generated production worker finishes installing', async ({ page }) => {
+  await page.goto('/'); await installAndControlWorker(page);
+  await page.getByRole('button', { name: 'App settings' }).click();
+  await page.evaluate(async () => { await navigator.serviceWorker.register('/sw-update-delayed.js', { scope: '/' }); });
+  await page.getByRole('button', { name: 'Check for updates' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Downloading an update' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Apply update' })).toBeEnabled({ timeout: 20000 });
+  await expect(page.getByRole('status').filter({ hasText: 'An update is ready' })).toBeVisible();
+});
+
+test('a stalled update check times out, retries, and ignores its late completion', async ({ page }) => {
+  await page.goto('/'); await installAndControlWorker(page);
+  await page.getByRole('button', { name: 'App settings' }).click();
+  await page.clock.install();
+  await page.evaluate(() => {
+    const original = ServiceWorkerRegistration.prototype.update;
+    const controls = window as Window & { restoreUpdate?: () => void; finishOldUpdate?: () => void };
+    controls.restoreUpdate = () => { ServiceWorkerRegistration.prototype.update = original; };
+    ServiceWorkerRegistration.prototype.update = function () {
+      return new Promise<ServiceWorkerRegistration>(resolve => { controls.finishOldUpdate = () => resolve(this); });
+    };
+  });
+  await page.getByRole('button', { name: 'Check for updates' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Checking for an update' })).toBeVisible();
+  await page.clock.fastForward(30100);
+  await expect(page.getByRole('status').filter({ hasText: 'update check timed out' })).toBeVisible();
+  await page.evaluate(() => (window as Window & { restoreUpdate?: () => void }).restoreUpdate?.());
+  await page.getByRole('button', { name: 'Check for updates' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'WordShip is up to date.' })).toBeVisible();
+  await page.evaluate(async () => {
+    (window as Window & { finishOldUpdate?: () => void }).finishOldUpdate?.();
+    await Promise.resolve(); await Promise.resolve();
+  });
+  await expect(page.getByRole('status').filter({ hasText: 'WordShip is up to date.' })).toBeVisible();
+});
+
+test('checking again recovers after initial offline-copy registration fails', async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = ServiceWorkerContainer.prototype.register;
+    const controls = window as Window & { restoreRegistration?: () => void };
+    controls.restoreRegistration = () => { ServiceWorkerContainer.prototype.register = original; };
+    ServiceWorkerContainer.prototype.register = () => Promise.reject(new Error('Simulated registration connection failure'));
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'App settings' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Offline support could not start' })).toBeVisible();
+  await page.evaluate(() => (window as Window & { restoreRegistration?: () => void }).restoreRegistration?.());
+  await page.getByRole('button', { name: 'Check for updates' }).click();
+  await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistration('/'))?.active?.state), { timeout: 20000 }).toBe('activated');
+  await expect(page.getByRole('status').filter({ hasText: 'WordShip is up to date.' })).toBeVisible();
+});
+
+test('failed generated precache keeps the active offline copy and a later update can recover', async ({ page, context }) => {
+  await page.goto('/'); await installAndControlWorker(page);
+  await page.getByRole('button', { name: 'App settings' }).click();
+  const activeBefore = await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL);
+  await page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.getRegistration('/');
+    (window as Window & { __failedWorkerState?: string }).__failedWorkerState = '';
+    registration?.addEventListener('updatefound', () => {
+      const worker = registration.installing;
+      worker?.addEventListener('statechange', () => {
+        (window as Window & { __failedWorkerState?: string }).__failedWorkerState = worker.state;
+      });
+    });
+    await navigator.serviceWorker.register('/sw-update-failed.js', { scope: '/' });
+  });
+  await page.getByRole('button', { name: 'Check for updates' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'could not be downloaded' })).toBeVisible({ timeout: 20000 });
+  await expect.poll(() => page.evaluate(() => (window as Window & { __failedWorkerState?: string }).__failedWorkerState)).toBe('redundant');
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller?.scriptURL)).toBe(activeBefore);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Play mission' })).toBeVisible();
+  await context.setOffline(false);
+  await page.getByRole('button', { name: 'App settings' }).click();
+  await page.evaluate(async () => { await navigator.serviceWorker.register('/sw-update-delayed.js', { scope: '/' }); });
+  await page.getByRole('button', { name: 'Check for updates' }).click();
+  await expect(page.getByRole('button', { name: 'Apply update' })).toBeEnabled({ timeout: 20000 });
+});
+
 test('an update confirmed while hidden reloads once on foreground and releases the play lock', async ({ page }) => {
   await page.goto('/'); await installAndControlWorker(page);
   await page.getByRole('button', { name: 'App settings' }).click();

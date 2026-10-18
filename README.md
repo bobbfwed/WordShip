@@ -66,7 +66,7 @@ Under **Child profiles and progress → Profile image**, choose from six pixel-s
 
 Choose a **Pulse** in Build your ship: Nova Burst, Shock Ring, Frost Time, Chain Thunder, Comet Rain, Gravity Well, Prism Blossom, Twin Guardian, Solar Wall or Chrono Echo. Powers cost three charges and requests during questions queue until combat. Legacy Shield, Slow and Magnet remain usable for pilots who already earned them. Combat effects stop before a new question; paused/Help time does not consume their animation budget. No ability can alter answers or earn learning credit. Maps use three real parallax textures and their own combat formations; hazards are confined to resolved-answer battles. All hulls keep the same hitbox and steering.
 
-Open **Build** from the hangar. The builder shows one of 11 icon-led component categories at a time, including locked previews and required currency. Part choices are paged, with two previews per page on small screens and four on larger screens; use **Next** and **Prev** to reach every part. Choices save immediately with retry on failure. Assemble hull, wings, canopy and nozzle on a shared pixel grid; mix primary and accent colors independently from owned palettes. Weapon and Pulse previews use decorative targets and the combat controller, with explicit audio previews. Supplied PNGs and generated combat WAVs are bundled for offline caching. Reduced effects preserves recognizable shapes with calmer motion. The selected ship appears in the hangar, flight check and missions. Missions keep the launch outfit; earned parts become available on returning home. Hulls share movement and hitboxes; terrain keeps ordinary steering and answer lanes.
+Open **Build** from the hangar. The builder shows one of 11 icon-led component categories at a time, including locked previews and required currency. Swipe the horizontal carousel or use keyboard navigation to browse parts; categories show unlocked/total counts. Choices save immediately with retry on failure. Assemble hull, wings, canopy and nozzle on a shared pixel grid; mix primary and accent colors independently from owned palettes. Weapon and Pulse previews use decorative targets and the combat controller, with explicit audio previews. Supplied PNGs and generated combat WAVs are bundled for offline caching. Reduced effects preserves recognizable shapes with calmer motion. The selected ship appears in the hangar, flight check and missions. Missions keep the launch outfit; earned parts become available on returning home. Hulls share movement and hitboxes; terrain keeps ordinary steering and answer lanes.
 
 Unlock availability derives from committed totals in each reward track; the optional outfit is stored with inventory in one transaction, preserving concurrent reward grants. Old saves retain earned parts and compatible outfit aliases. Inventory progression version 5 adds the catalog without changing database schema 6 or guest/cloud ZIP versions.
 
@@ -113,7 +113,11 @@ npm run typecheck
 npm test
 npm run build
 npm run test:e2e
+npm run test:assets
+npm run verify:assets
 ```
+
+`mobile:build` also verifies production artwork/audio bytes and service-worker precache coverage before creating the ZIP. Use `npm run verify:assets -- --dist` to check an existing production build. See [asset verification](docs/ASSET_VERIFICATION.md) and the [save/update resilience report](docs/LOCAL_RESILIENCE_TEST_REPORT.md). A failed startup save load shows **Try again** and keeps gameplay and parent editing unavailable until the save opens; App settings remain accessible for updating.
 
 `test:e2e` is the routine browser suite: it excludes voice/audio-focused tests tagged `@audio`. Its desktop/touch cases cover subject setup and math, keyboard spelling/timers/retries, profiles/images/resets, parent content/persistence, backups, review/Help evidence, answer integrity, concurrent missions, layout, controls, timing, separate reward tracks, Salvage retries, customization, queued powers and cloud account isolation. Some workflows still play short audio; routine verification is not completely silent and is not a full audio check.
 

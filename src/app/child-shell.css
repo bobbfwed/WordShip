@@ -13,6 +13,12 @@
   color: #edf5ff;
 }
 .child-screen *, .builder-shell * { min-width: 0; }
+.storage-loading-screen { grid-template-rows: minmax(0, 1fr); place-items: center; }
+.storage-loading-content { display: grid; justify-items: center; gap: 12px; max-width: 420px; text-align: center; }
+.storage-loading-content > svg { width: clamp(36px, 12vh, 64px); height: clamp(36px, 12vh, 64px); color: #80ecd9; }
+.storage-loading-content h1 { margin: 0; font-size: clamp(20px, 4vw, 30px); }
+.storage-loading-content p { margin: 0; font-size: 14px; }
+.storage-loading-content .button { display: flex; align-items: center; gap: 8px; min-height: 48px; }
 .child-toolbar { position: relative; z-index: 5; display: flex; align-items: center; justify-content: space-between; min-height: 48px; gap: 8px; }
 .child-toolbar > strong { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(15px, 2.5vw, 20px); text-align: center; }
 .toolbar-actions { display: flex; flex-shrink: 0; align-items: center; gap: 4px; }

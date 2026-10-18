@@ -3,8 +3,10 @@
 ## Implemented behavior
 
 - The production Vite build emits a versioned service worker whose install step downloads the HTML shell, generated bundles, supplied public artwork and shipped audio recordings. Authentication helpers and callback/query URLs bypass the cache. A partial download does not become the active offline version.
-- A newer worker waits while an older app is open. The UI must pass `canUpdate={true}` only in the hangar before enabling the explicit update action. Applying the update activates the staged cache and reloads that hangar tab. The worker does not claim other open tabs, so a mission tab is not reloaded by this update flow.
+- A newer worker waits while an older app is open. The UI enables explicit updating only while idle in App settings, including save recovery. Applying the update activates the staged cache and reloads that idle tab. The worker does not claim other open tabs, so a mission tab is not reloaded by this update flow.
 - The requesting page waits for the exact waiting worker to be fully activated and control that page before reloading once. The earlier message sent during `activate` cannot trigger a premature reload. A hidden page reloads on foreground return; leaving App settings cancels its pending reload and releases its lock/listeners. The shared play lock blocks updating during another tab's mission. Older open app code may still require a refresh on its first transition to this fix.
+- Manual checks follow installation through download/ready/failure, with a 30-second deadline covering registration lookup and download. A failed first registration can be retried without refreshing. Late responses from timed-out checks cannot overwrite the current status. Failed precaching retains the active offline copy.
+- A failed save load shows a retry screen instead of exposing an unsaved default profile. Read-only App settings remain available so a newer app can be installed when a database requires it. A failed migration rolls back; retry does not erase the save.
 - Recent cache versions are retained to support already-open tabs that may still request an older lazy-loaded file.
 - The manifest and icons support installation prompts where browsers provide them. The settings panel gives manual Add to Home Screen guidance for iOS and browser-menu guidance elsewhere.
 - The app asks the browser for persistent local storage and reports the browser's response and approximate storage estimate. This is best-effort; it cannot prevent the user from clearing site data or guarantee retention on every device.
@@ -17,8 +19,11 @@ Source review found the shipped artwork declares project-original grid-drawn pro
 - **Imported recordings:** these remain in this browser's local IndexedDB profile data. They are not part of the service-worker cache or shared automatically with another device.
 - **Device and remote voices:** browser/device speech voices are not bundled recordings. A local voice depends on the voice remaining installed and available in the browser; a remote voice needs a network connection. Offline-ready applies only to the bundled shell and files, not every selectable speech option.
 - A missing selected recording or unavailable voice must continue to use the existing launch/readiness checks; caching does not synthesize or replace audio.
+- `npm run mobile:build` now gates packaging on declared asset metadata/checksums, identical production bytes, service-worker precache coverage and absence of known test workers. See [asset verification](ASSET_VERIFICATION.md). This does not establish pronunciation, playback quality or rights.
 
 ## Verification record
+
+The latest October 18 phone-free round passed 12 production-PWA cases across completed runs, adding slow-download, failed-precache/offline-copy retention, timeout/retry and first-registration recovery checks. Native desktop/touch Chromium checks also preserve schema-3/schema-5 saves, roll back aborted upgrades, retry without refresh, and export recording bytes. See [the save/update resilience report](LOCAL_RESILIENCE_TEST_REPORT.md). The physical-device checklist below remains open for these scenarios.
 
 October 18 phone-free update checks use the generated production worker with a deliberately delayed activation and new-shell marker. Eight routine browser cases cover one-click reload/save retention, foreground/cancellation guards, mission locks, initial caching, offline saves and auth exclusions. See [the current verification report](SYNC_TEST_REPORT.md#october-18-follow-up-phone-free-release-work) for exact runs and integration corrections. These are isolated Chromium checks, not installation or audible tests on a phone.
 
