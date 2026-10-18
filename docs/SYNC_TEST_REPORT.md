@@ -2,6 +2,24 @@
 
 Date: October 14, 2026 (America/Los_Angeles).
 
+## October 18 follow-up: imported spelling history
+
+The parent merged the phone ZIP into the computer's connected child and reported a durable stop at 389 pending entries with `Invalid practiceEvents payload.` The copied ZIP passes full backup validation. Nine of its 366 practice events have attempt indices 101-109, exceeding the cloud-only cap of 100. The game does not cap retries, and the backup validator already accepts nonnegative safe integers. Both the TypeScript validator and Firestore rules now use that range for attempts, replays, spelling mistakes and timeouts. Other field bounds, strict shapes, account ownership and immutable-write protections are unchanged. No record is renumbered, clamped or discarded.
+
+Luna implemented the validator/rules changes and synthetic boundary tests. Sol reviewed the diff and added a repository/real-transport emulator regression: import a guest ZIP with nine long-retry spelling records, close/reopen the retained queue, upload and acknowledge each record, retry the same bytes, download into a fresh repository twice and ZIP-round-trip the resulting ledger. Original evidence and IDs survive, with exactly one completion grant and one Salvage award. Negative, fractional and unsafe counters remain rejected by app validation and database rules.
+
+Validation for this fix:
+
+- `npm.cmd test -- src/sync/types.test.ts`: four focused validator tests passed (Luna).
+- `npm.cmd test`: all 254 unit tests passed in 33 files (Sol).
+- `npm.cmd run test:firebase`: all 15 local demo-project emulator tests passed in two files, including retained-queue recovery. The CLI metadata-fetch warning was nonfatal.
+- A read-only Node/Vite SSR check decoded the copied phone ZIP, imported it into temporary in-memory IndexedDB, exported/decoded its cloud ZIP and validated every generated record. All 752 records passed, all 366 original practice-event payloads were preserved, and balances remained 61 Adventure Stars and 108 Salvage. The original file was untouched; no personal fixture was committed or sent to a live cloud service.
+- `npm.cmd run mobile:build`: typecheck and production mobile build passed; 409 files, entry `index-BMJQbIpJ.js`. Existing Firebase import and bundle-size warnings remain.
+- `npm.cmd run test:e2e -- tests/browser/backups.spec.ts tests/browser/cloud-timing.spec.ts --grep "full ZIP restores|timed-out upload" --output=test-results/cloud-practice-compat`: all four desktop/touch ZIP restore and manual cloud-retry cases passed. This focused routine run excludes `@audio` and uses explicit fake cloud services.
+- `git diff --check`: passed. No production deployment or push was performed.
+
+This fix requires a Hosting **and Firestore rules** deployment, followed by an app update and Sync now. The already retained queue can resume without another merge. Production completion, physical-device behavior and audible/audio behavior have not been tested for this fix.
+
 ## October 18 update: cloud timing and status
 
 ### Stalled-request follow-up

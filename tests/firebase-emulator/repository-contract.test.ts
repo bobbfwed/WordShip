@@ -9,6 +9,7 @@ import type { Loadout } from '../../src/learning/progression';
 import type { PracticeEvent, PlayLog, Session } from '../../src/learning/records';
 import { cosmeticUnlockIds, gameplayUnlockIds, catalogSlotForItem } from '../../src/expansion/catalog';
 import { encodeBackup, decodeBackup } from '../../src/storage/backups';
+import { canonicalSyncRecord, type SyncRecord } from '../../src/sync/types';
 
 const ownerUid = 'repo-contract-owner';
 const projectId = 'demo-wordship-local';
@@ -26,6 +27,75 @@ beforeEach(async () => environment.clearFirestore());
 afterEach(async () => { await repository?.close(); repository = undefined; });
 
 describe('Firestore rules match records emitted by IndexedDB storage', () => {
+  it('resumes a retained guest-backup queue with long spelling histories without rewriting evidence or duplicating rewards', async () => {
+    const guest = new IndexedDBProfileRepository(`rules-long-spelling-guest-${crypto.randomUUID()}`, () => new Date(time));
+    let snapshot;
+    try {
+      const { profile, words } = await guest.load(), word = words[0];
+      await guest.saveSession({ id: 'long-spelling-session', profileId: profile.id, seed: 1, plannedSubjects: ['spelling'],
+        activeDurationMs: 1000, startedAt: time.toISOString(), endedAt: time.toISOString(), endReason: 'completed', completedPromptCount: 1 });
+      for (let attemptIndex = 101; attemptIndex <= 109; attemptIndex++) {
+        const completed = attemptIndex === 109;
+        await guest.savePractice({ eventId: `long-spelling-${attemptIndex}`, profileId: profile.id, deviceId: 'phone-source',
+          sessionId: 'long-spelling-session', promptId: 'long-spelling-prompt', contentId: word.id, subject: 'spelling',
+          phase: 'assist', attemptIndex, choice: completed ? word.normalizedText : '?', firstChoice: false, priorHelp: true,
+          replayCount: 101, inputMode: 'keyboard', outcome: completed ? 'modeled_completion' : 'assisted_incorrect',
+          timestamp: time.toISOString(), activeMs: 400,
+          spelling: { correctPrefix: completed ? word.normalizedText : word.normalizedText.slice(0, 1), mistakes: attemptIndex, timeouts: 2, timeLimitMs: 15000 },
+        }, completed);
+      }
+      await guest.awardSalvage('long-spelling-salvage', profile.id);
+      snapshot = await decodeBackup(await encodeBackup(await guest.snapshot()));
+    } finally { await guest.close(); }
+
+    const databaseName = `rules-long-spelling-cloud-${crypto.randomUUID()}`;
+    repository = new IndexedDBProfileRepository(databaseName, () => new Date(time), { ownerUid });
+    await repository.load();
+    await repository.syncImportGuestSnapshot(snapshot);
+    await repository.syncBootstrap();
+    const retained = await repository.syncPending(ownerUid, 500);
+    const evidence = retained.filter(record => record.kind === 'practiceEvents');
+    expect(evidence).toHaveLength(9);
+    for (const record of evidence) {
+      const { profileId: _profileId, ...original } = snapshot.events.find(event => event.eventId === record.id)!;
+      expect(record.payload.event).toEqual(original);
+    }
+    await repository.close();
+    repository = new IndexedDBProfileRepository(databaseName, () => new Date(time), { ownerUid });
+    await repository.load();
+    const queued = await repository.syncPending(ownerUid, 500);
+    expect(queued.map(canonicalSyncRecord)).toEqual(retained.map(canonicalSyncRecord));
+
+    const compat = environment.authenticatedContext(ownerUid).firestore();
+    const remote = new FirebaseRemoteStore((compat as unknown as { _delegate: Firestore })._delegate);
+    const signal = new AbortController().signal;
+    for (const record of queued) {
+      await remote.upload(record, signal);
+      await repository.syncAcknowledge(ownerUid, [record.id]);
+    }
+    // A retry confirms the original server bytes rather than creating another event/grant.
+    for (const record of queued) await remote.upload(record, signal);
+    expect((await repository.syncStatus(ownerUid)).pending).toBe(0);
+
+    const downloaded: SyncRecord[] = [];
+    await remote.scan(ownerUid, signal, async page => { downloaded.push(...page); });
+    for (const record of evidence)
+      expect(canonicalSyncRecord(downloaded.find(item => item.kind === record.kind && item.id === record.id)!)).toBe(canonicalSyncRecord(record));
+    const fresh = new IndexedDBProfileRepository(`rules-long-spelling-fresh-${crypto.randomUUID()}`, () => new Date(time), { ownerUid });
+    try {
+      await fresh.load();
+      await fresh.syncReceive(ownerUid, downloaded);
+      await fresh.syncReceive(ownerUid, downloaded);
+      const restored = await decodeBackup(await encodeBackup(await fresh.snapshot()));
+      expect(restored.events.map(event => event.attemptIndex).sort((a, b) => a - b)).toEqual([101, 102, 103, 104, 105, 106, 107, 108, 109]);
+      expect(restored.grants).toHaveLength(1);
+      expect(restored.inventory).toMatchObject({ lifetimeStars: 1, salvage: 1 });
+      expect(restored.events.find(event => event.attemptIndex === 109)).toMatchObject({
+        outcome: 'modeled_completion', firstChoice: false, priorHelp: true, spelling: { mistakes: 109, timeouts: 2 },
+      });
+    } finally { await fresh.close(); }
+  });
+
   it('accepts every current serialized record kind and rejects unsupported payload shapes', async () => {
     repository = new IndexedDBProfileRepository(`rules-contract-${crypto.randomUUID()}`, () => new Date(time), { ownerUid });
     const { profile, words } = await repository.load();

@@ -37,6 +37,39 @@ beforeEach(async () => environment.clearFirestore());
 afterAll(async () => { await environment.cleanup(); });
 
 describe('Firestore immutable family record rules', () => {
+  it('accepts safe-integer practice counters and rejects negative, fractional, or unsafe values', async () => {
+    const db = environment.authenticatedContext(owner).firestore();
+    const baseEvent = {
+      eventId: 'event-1', deviceId: 'device-a', sessionId: 'session-1', promptId: 'prompt-1', contentId: 'content-1',
+      subject: 'spelling', phase: 'answer', attemptIndex: 101, choice: null, firstChoice: false, priorHelp: false,
+      replayCount: 101, inputMode: 'keyboard', outcome: 'timed_out', timestamp: '2026-10-18T12:00:00.000Z', activeMs: 0,
+      spelling: { correctPrefix: '', mistakes: 1001, timeouts: 101, timeLimitMs: 15000 },
+    };
+    await assertSucceeds(setDoc(doc(db, 'families', owner, 'practiceEvents', 'practice-large'), familyRecord(owner, 'practice-large', 'practiceEvents', { event: baseEvent })));
+    const maximum = {
+      ...baseEvent, attemptIndex: Number.MAX_SAFE_INTEGER, replayCount: Number.MAX_SAFE_INTEGER,
+      spelling: { ...baseEvent.spelling, mistakes: Number.MAX_SAFE_INTEGER, timeouts: Number.MAX_SAFE_INTEGER },
+    };
+    await assertSucceeds(setDoc(doc(db, 'families', owner, 'practiceEvents', 'practice-max-safe'), familyRecord(owner, 'practice-max-safe', 'practiceEvents', { event: maximum })));
+
+    for (const field of ['attemptIndex', 'replayCount']) {
+      for (const [label, value] of [['negative', -1], ['fractional', 1.5], ['unsafe', Number.MAX_SAFE_INTEGER + 1]] as const) {
+        const id = `${field}-${label}`;
+        await assertFails(setDoc(doc(db, 'families', owner, 'practiceEvents', id), familyRecord(owner, id, 'practiceEvents', {
+          event: { ...baseEvent, [field]: value },
+        })));
+      }
+    }
+    for (const field of ['mistakes', 'timeouts']) {
+      for (const [label, value] of [['negative', -1], ['fractional', 1.5], ['unsafe', Number.MAX_SAFE_INTEGER + 1]] as const) {
+        const id = `spelling-${field}-${label}`;
+        await assertFails(setDoc(doc(db, 'families', owner, 'practiceEvents', id), familyRecord(owner, id, 'practiceEvents', {
+          event: { ...baseEvent, spelling: { ...baseEvent.spelling, [field]: value } },
+        })));
+      }
+    }
+  });
+
   it('accepts the optional screen-shake setting only as a boolean', async () => {
     const db = environment.authenticatedContext(owner).firestore();
     await assertSucceeds(setDoc(doc(db, 'families', owner, 'settingsOps', 'screen-shake'), familyRecord(owner, 'screen-shake', 'settingsOps', {

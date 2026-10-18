@@ -88,15 +88,17 @@ export function validateSyncPayload(kind: SyncKind, payload: Record<string, unkn
       ['eventId','deviceId','sessionId','promptId','contentId','subject','phase','attemptIndex','choice','firstChoice','priorHelp','replayCount','inputMode','outcome','timestamp','activeMs'],
       ['eventId','deviceId','sessionId','promptId','contentId','subject','phase','attemptIndex','choice','firstChoice','priorHelp','replayCount','inputMode','outcome','timestamp','activeMs','spelling'])) fail();
     const event=e!;
+    // Gameplay and backups permit repeated attempts without a per-prompt cap.
+    // Keep those counters as safe integers so existing immutable evidence stays portable.
     if (!str(event.eventId,128) || !str(event.deviceId,128) || !str(event.sessionId,128) || !str(event.promptId,128) || !str(event.contentId,256)
-      || !oneOf(event.subject,['words','phonics','math','spelling']) || !str(event.phase,40) || !int(event.attemptIndex,100)
+      || !oneOf(event.subject,['words','phonics','math','spelling']) || !str(event.phase,40) || !int(event.attemptIndex)
       || !(event.choice === null || str(event.choice,100)) || typeof event.firstChoice !== 'boolean' || typeof event.priorHelp !== 'boolean'
-      || !int(event.replayCount,100) || !oneOf(event.inputMode,['keyboard','touch','precision','system'])
+      || !int(event.replayCount) || !oneOf(event.inputMode,['keyboard','touch','precision','system'])
       || !oneOf(event.outcome,['independent_correct','independent_incorrect','assisted_correct','assisted_incorrect','modeled_completion','user_skipped','mission_end_unanswered','interrupted','timed_out'])
       || !str(event.timestamp,40) || !num(event.activeMs,86400000)) fail();
     if (event.spelling !== undefined && (!hasShape(event.spelling,['correctPrefix','mistakes','timeouts','timeLimitMs'])
-      || typeof event.spelling.correctPrefix !== 'string' || event.spelling.correctPrefix.length > 100 || !int(event.spelling.mistakes,1000)
-      || !int(event.spelling.timeouts,100) || !int(event.spelling.timeLimitMs,60000))) fail();
+      || typeof event.spelling.correctPrefix !== 'string' || event.spelling.correctPrefix.length > 100 || !int(event.spelling.mistakes)
+      || !int(event.spelling.timeouts) || !int(event.spelling.timeLimitMs,60000))) fail();
   } else if (kind === 'rewardGrants') {
     const g=payload.grant; if (!hasShape(payload,['grant']) || !hasShape(g,['sessionId','promptId','stars','createdAt'])
       || !str(g.sessionId,128) || !str(g.promptId,128) || g.stars !== 1 || !str(g.createdAt,40)) fail();

@@ -101,6 +101,7 @@ service cloud.firestore {
         : kind == 'playLogs' ? validPlayLog(payload) : false;
     }
 
+    // Retry/replay/error counters match the app and backup safe-integer range.
     function validPractice(payload) {
       let event = payload.event;
       return keyShape(payload, ['event'], ['event'])
@@ -110,10 +111,10 @@ service cloud.firestore {
         && shortString(event.eventId, 128) && shortString(event.deviceId, 128)
         && shortString(event.sessionId, 128) && shortString(event.promptId, 128) && shortString(event.contentId, 256)
         && event.subject in ['words', 'phonics', 'math', 'spelling'] && shortString(event.phase, 40)
-        && event.attemptIndex is int && event.attemptIndex >= 0 && event.attemptIndex <= 100
+        && event.attemptIndex is int && event.attemptIndex >= 0 && event.attemptIndex <= 9007199254740991
         && (event.choice == null || shortString(event.choice, 100))
         && event.firstChoice is bool && event.priorHelp is bool
-        && event.replayCount is int && event.replayCount >= 0 && event.replayCount <= 100
+        && event.replayCount is int && event.replayCount >= 0 && event.replayCount <= 9007199254740991
         && event.inputMode in ['keyboard', 'touch', 'precision', 'system']
         && event.outcome in ['independent_correct', 'independent_incorrect', 'assisted_correct', 'assisted_incorrect', 'modeled_completion', 'user_skipped', 'mission_end_unanswered', 'interrupted', 'timed_out']
         && shortString(event.timestamp, 40) && nonnegativeNumber(event.activeMs, 86400000)
@@ -127,8 +128,8 @@ service cloud.firestore {
     function validSpelling(value) {
       return keyShape(value, ['correctPrefix', 'mistakes', 'timeouts', 'timeLimitMs'], ['correctPrefix', 'mistakes', 'timeouts', 'timeLimitMs'])
         && value.correctPrefix is string && value.correctPrefix.size() <= 100
-        && value.mistakes is int && value.mistakes >= 0 && value.mistakes <= 1000
-        && value.timeouts is int && value.timeouts >= 0 && value.timeouts <= 100
+        && value.mistakes is int && value.mistakes >= 0 && value.mistakes <= 9007199254740991
+        && value.timeouts is int && value.timeouts >= 0 && value.timeouts <= 9007199254740991
         && value.timeLimitMs is int && value.timeLimitMs >= 0 && value.timeLimitMs <= 60000;
     }
 
