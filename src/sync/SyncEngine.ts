@@ -169,7 +169,7 @@ export class SyncEngine {
       if (inboundConfirmed) await this.options.repository.syncMarkComplete(this.options.ownerUid);
       const finalStatus = await this.options.repository.syncStatus(this.options.ownerUid);
       this.attempts = 0;
-      this.publish({ status: !inboundConfirmed ? 'syncing' : finalStatus.pending === 0 ? 'synced' : 'offline', ...finalStatus });
+      this.publish({ status: finalStatus.pending > 0 ? 'pending' : !inboundConfirmed ? 'waiting' : 'synced', ...finalStatus });
       // More than one upload chunk is drained in separately bounded passes.
       if (bounded >= (this.options.maxUploadRecords ?? 50)) this.requestSync(1_200);
     } catch (error) {
@@ -177,7 +177,7 @@ export class SyncEngine {
       const local = await this.readLocalStatus().catch(() => ({ pending: this.state.pending, lastSyncedAt: this.state.lastSyncedAt }));
       if (error instanceof SyncReceiveDeferredError) {
         this.waitingForSafeReceive = true;
-        this.publish({ status: 'syncing', ...local });
+        this.publish({ status: local.pending > 0 ? 'pending' : 'waiting', ...local });
         return;
       }
       if (isDurableError(error)) {
@@ -186,7 +186,8 @@ export class SyncEngine {
         this.publish({ status: 'attention', ...local, error: message(error) });
       } else {
         this.attempts++;
-        this.publish({ status: this.options.online?.() === false ? 'offline' : 'offline', ...local, error: message(error) });
+        const actuallyOffline = this.options.online?.() === false || (typeof navigator !== 'undefined' && navigator.onLine === false);
+        this.publish({ status: actuallyOffline ? 'offline' : 'unavailable', ...local, error: message(error) });
         if (this.attempts <= MAX_ATTEMPTS) {
           const exponential = Math.min(RETRY_MAX_MS, RETRY_BASE_MS * 2 ** (this.attempts - 1));
           const jitter = 0.75 + (this.options.random ?? Math.random)() * 0.5;

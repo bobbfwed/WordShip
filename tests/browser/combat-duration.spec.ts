@@ -30,9 +30,16 @@ for (const [completedMissions, previousDuration] of [[0, 3000], [5, 8000]] as co
     await expect(mission).toHaveAttribute('data-phase', 'choice');
     const equation = await page.locator('.mission-banner strong').innerText();
     const [a, b] = equation.match(/\d+/g)!.map(Number), answer = equation.includes('+') ? a + b : a - b;
+    // Freeze before answer capture. A 50ms future deadline after entering combat
+    // races the browser/runner round trip on a busy machine.
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 2000));
     await page.getByTestId('answer-pod').filter({ hasText: new RegExp(`^${answer}$`) }).click({ force: true });
+    // Precision capture still moves the ship and waits for its dwell. Advance
+    // in small steps, stopping at the actual burst boundary.
+    for (let tick = 0; tick < 150 && await mission.getAttribute('data-phase') !== 'burst'; tick++) {
+      await page.clock.runFor(100);
+    }
     await expect(mission).toHaveAttribute('data-phase', 'burst');
-    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 50));
     await page.clock.fastForward(previousDuration + 200);
     await expect(mission).toHaveAttribute('data-phase', 'burst');
     await page.getByRole('button', { name: 'Pause', exact: true }).click();

@@ -99,7 +99,7 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
   const [launching, setLaunching] = useState(false);
   const [playSession, setPlaySession] = useState<PlaySession>(readPlaySession);
   const safeForCloud = !run && !salvageRun && !flying && !launching && !startingSalvage && !saving;
-  latestTimeState.current = { profileId: profile.id, playSessionId: playSession.id, activity: run ? 'mission' : salvageRun ? 'salvage' : 'menu', missionCount: playSession.played };
+  latestTimeState.current = { profileId: profile.id, playSessionId: playSession.id, activity: screen === 'parent' ? 'parent' : run ? 'mission' : salvageRun ? 'salvage' : 'menu', missionCount: playSession.played };
 
   function queueTime(deltas: PlayLog[]) {
     if (!deltas.length && !failedTimeWrites.current.length) return;
@@ -325,7 +325,7 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
 
   useEffect(() => {
     if (loaded && !trackingSuspended.current) queueTime(timeTracker.transition(latestTimeState.current));
-  }, [loaded, profile.id, playSession.id, playSession.played, Boolean(run), salvageRun]);
+  }, [loaded, profile.id, playSession.id, playSession.played, Boolean(run), salvageRun, screen]);
   useEffect(() => {
     if (!loaded) return;
     const flush = () => { if (!trackingSuspended.current) queueTime(timeTracker.tick()); };

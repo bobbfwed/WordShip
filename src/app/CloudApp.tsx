@@ -142,7 +142,10 @@ export function CloudApp() {
   });
   const childStatus = syncState.status === 'synced' ? 'Synced'
     : syncState.status === 'syncing' ? 'Syncing'
-      : syncState.status === 'attention' ? 'Parent help needed' : 'Saved on this device';
+    : syncState.status === 'pending' ? 'Saved on this device · upload waiting'
+    : syncState.status === 'waiting' ? 'Uploads saved · cloud updates waiting'
+    : syncState.status === 'unavailable' ? 'Saved on this device · sync unavailable'
+    : syncState.status === 'attention' ? 'Parent help needed' : 'Saved on this device';
   const cloud: CloudUi = { ownerUid, linkedProfileId, auth, authState, syncState, childStatus, busy, error, preview,
     review, connect, localOnly, signOut, syncNow: () => action(async () => {
       if (!engine.current) throw new Error('Connect this save to the signed-in account before syncing.');

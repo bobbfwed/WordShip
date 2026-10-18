@@ -127,8 +127,17 @@ function stableSerialize(value: unknown): string {
 }
 function sessionRecordId(session: Session): string { return `session:${session.id}:${stableHash(session)}`; }
 function awaitLocalWordId(words: Word[], id: string): boolean { return words.some(word => word.id === id); }
+function playLogLogicalId(log: PlayLog): string {
+  if (log.playSessionId) return log.playSessionId;
+  try {
+    const parsed = JSON.parse(log.id);
+    if (Array.isArray(parsed) && typeof parsed[1] === 'string') return parsed[1];
+  } catch { /* Legacy log IDs are not encoded. */ }
+  return log.id;
+}
 
 export class IndexedDBProfileRepository implements ProfileRepository, ProgressRepository {
+  private static readonly playTimeBatchMs = 60_000;
   private database?: Promise<IDBPDatabase<WordShipDB>>;
   private activeProfileId = 'local-player';
   private readonly syncListeners = new Set<(kind?: SyncKind) => void>();
@@ -373,7 +382,10 @@ export class IndexedDBProfileRepository implements ProfileRepository, ProgressRe
   async syncPending(ownerUid: string, limit = 50): Promise<SyncRecord[]> {
     this.assertSyncOwner(ownerUid);
     if (!Number.isInteger(limit) || limit < 1 || limit > 500) throw new Error('Sync batch size must be from 1 to 500.');
-    const db = await this.db(), rows = await db.getAll('syncOutbox');
+    const db = await this.db(), tx = db.transaction(['syncOutbox', 'profiles', 'syncMeta', 'syncRecords'], 'readwrite');
+    await this.flushPlayTimeInTransaction(tx);
+    const rows = await tx.objectStore('syncOutbox').getAll();
+    await tx.done;
     return rows.filter(row => row.ownerUid === ownerUid && row.playerId === this.playerId).map(row => row.record)
       .sort(compareSyncOrder).slice(0, limit);
   }
@@ -400,6 +412,7 @@ export class IndexedDBProfileRepository implements ProfileRepository, ProgressRe
     }
     const db = await this.db(), tx = db.transaction(['profiles', 'words', 'events', 'grants', 'sessions', 'playLogs', 'inventory', 'salvageAwards', 'phonics', 'audio', 'syncRecords', 'syncOutbox', 'syncMeta'], 'readwrite');
     try {
+      await this.flushPlayTimeInTransaction(tx);
       const profileId = await this.profileForSync(tx);
       let inserted = 0;
       for (const record of records.slice().sort(compareSyncOrder)) {
@@ -423,8 +436,21 @@ export class IndexedDBProfileRepository implements ProfileRepository, ProgressRe
 
   async syncStatus(ownerUid: string): Promise<SyncStatus> {
     this.assertSyncOwner(ownerUid);
-    const db = await this.db(), [rows, last] = await Promise.all([db.getAll('syncOutbox'), db.get('syncMeta', `lastSynced:${ownerUid}:${this.playerId}`)]);
-    return { pending: rows.filter(row => row.ownerUid === ownerUid && row.playerId === this.playerId).length,
+    const db = await this.db(), tx = db.transaction(['syncOutbox', 'syncMeta'], 'readonly');
+    const [rows, meta, last, binding] = await Promise.all([
+      tx.objectStore('syncOutbox').getAll(), tx.objectStore('syncMeta').getAll(),
+      tx.objectStore('syncMeta').get(`lastSynced:${ownerUid}:${this.playerId}`),
+      tx.objectStore('syncMeta').get(`boundProfile:${ownerUid}:${this.playerId}`),
+    ]);
+    await tx.done;
+    const accumulatorPrefix = `playTimeAccumulator:${ownerUid}:${this.playerId}:`;
+    const boundProfile = binding?.value;
+    const pendingAccumulators = meta.filter(row => row.key.startsWith(accumulatorPrefix) &&
+      (typeof boundProfile === 'string' ? (row.value as PlayLog).profileId === boundProfile : (row.value as PlayLog).profileId === this.activeProfileId) &&
+      (((row.value as PlayLog).menuDurationMs + (row.value as PlayLog).missionDurationMs + ((row.value as PlayLog).salvageDurationMs ?? 0)) > 0 ||
+        (row.value as PlayLog).endedAt !== null || (row.value as PlayLog).missionCount > 0)).length;
+    const pending = rows.filter(row => row.ownerUid === ownerUid && row.playerId === this.playerId).length + pendingAccumulators;
+    return { pending,
       ...(typeof last?.value === 'string' ? { lastSyncedAt: last.value } : {}) };
   }
 
@@ -442,6 +468,13 @@ export class IndexedDBProfileRepository implements ProfileRepository, ProgressRe
       const profileId = await this.profileForSync(tx), profile = (await tx.objectStore('profiles').get(profileId))!;
       const bootstrapKey = `bootstrapped:${this.ownerUid}:${this.playerId}`;
       if (await tx.objectStore('syncMeta').get(bootstrapKey)) { await tx.done; return; }
+      // The bootstrap snapshots the full local play-log projection. Do not also
+      // publish pre-bootstrap accumulated deltas for those same seconds.
+      const syncMeta = tx.objectStore('syncMeta');
+      for (const row of await syncMeta.getAll()) {
+        if (row.key.startsWith(`playTimeAccumulator:${this.ownerUid}:${this.playerId}:`) && (row.value as PlayLog).profileId === profileId)
+          await syncMeta.delete(row.key);
+      }
       for (const word of (await tx.objectStore('words').getAll()).filter(item => item.profileId === profileId)) {
         const wordKey = canonicalWordKey(profile.timezone ? 'en-US' : 'en-US', word.normalizedText);
         const { id: _localId, ...wordFields } = word;
@@ -783,7 +816,7 @@ export class IndexedDBProfileRepository implements ProfileRepository, ProgressRe
       if (reset && compareSyncOrder(record, reset) < 0) continue;
       const incoming = (record.payload.log ?? record.payload.delta) as PlayLog | undefined;
       if (!incoming) continue;
-      const logicalId = incoming.playSessionId ?? incoming.id, prior = logs.get(logicalId);
+      const logicalId = playLogLogicalId(incoming), prior = logs.get(logicalId);
       if (record.payload.log) {
         if (!prior || compareSyncOrder(prior.record, record) < 0) logs.set(logicalId, { record, value: incoming });
       } else {
@@ -798,8 +831,15 @@ export class IndexedDBProfileRepository implements ProfileRepository, ProgressRe
       }
     }
     const logsStore = tx.objectStore('playLogs');
-    for (const prior of await logsStore.getAll()) if (prior.profileId === profileId && !logs.has(prior.playSessionId ?? prior.id)) await logsStore.delete(prior.id);
-    for (const { value } of logs.values()) await logsStore.put({ ...value, id: JSON.stringify([profileId, value.playSessionId ?? value.id]), profileId });
+    const priorLogs = (await logsStore.getAll()).filter(prior => prior.profileId === profileId);
+    const priorIds = new Map<string, string>();
+    for (const prior of priorLogs) {
+      const logicalId = playLogLogicalId(prior);
+      if (!logs.has(logicalId) || priorIds.has(logicalId)) await logsStore.delete(prior.id);
+      else priorIds.set(logicalId, prior.id);
+    }
+    for (const [logicalId, { value }] of logs) await logsStore.put({ ...value,
+      id: priorIds.get(logicalId) ?? JSON.stringify([profileId, value.playSessionId ?? value.id]), profileId });
 
     const bySlot = new Map<string, SyncRecord>(), soundOps = new Map<string, SyncRecord>();
     for (const record of records) {
@@ -938,8 +978,70 @@ export class IndexedDBProfileRepository implements ProfileRepository, ProgressRe
       missionDurationMs: (current?.missionDurationMs ?? 0) + delta.missionDurationMs,
       salvageDurationMs: (current?.salvageDurationMs ?? 0) + (delta.salvageDurationMs ?? 0) };
     await store.put(saved);
-    await this.queueSync(tx, delta.profileId, 'playLogs', `delta:${crypto.randomUUID()}`, { delta: { ...delta, profileId: undefined } }, delta.updatedAt);
+    if (this.ownerUid) {
+      try {
+        const meta = tx.objectStore('syncMeta'), bound = await meta.get(`boundProfile:${this.ownerUid}:${this.playerId}`);
+        if ((!bound && delta.profileId === this.activeProfileId) || bound?.value === delta.profileId) {
+          const key = this.playTimeAccumulatorKey(delta.profileId, delta.id), existing = await meta.get(key);
+          const prior = existing?.value as Partial<PlayLog> | undefined;
+          const hasDuration = delta.menuDurationMs + delta.missionDurationMs + (delta.salvageDurationMs ?? 0) > 0;
+          const hasMetadata = delta.endedAt !== null || delta.missionCount > (current?.missionCount ?? 0);
+          if (hasDuration || hasMetadata) {
+            const accumulated: PlayLog = {
+              ...delta,
+              startedAt: prior?.startedAt ?? delta.startedAt,
+              updatedAt: delta.updatedAt,
+              endedAt: delta.endedAt ?? prior?.endedAt ?? null,
+              menuDurationMs: (prior?.menuDurationMs ?? 0) + delta.menuDurationMs,
+              missionDurationMs: (prior?.missionDurationMs ?? 0) + delta.missionDurationMs,
+              salvageDurationMs: (prior?.salvageDurationMs ?? 0) + (delta.salvageDurationMs ?? 0),
+              missionCount: Math.max(prior?.missionCount ?? 0, delta.missionCount),
+            };
+            const duration = accumulated.menuDurationMs + accumulated.missionDurationMs + (accumulated.salvageDurationMs ?? 0);
+            if (duration >= IndexedDBProfileRepository.playTimeBatchMs) await this.publishPlayTimeAccumulator(tx, delta.profileId, delta.id, key, accumulated);
+            else await meta.put({ key, value: accumulated });
+          }
+        }
+      } catch (error) { try { tx.abort(); } catch { /* transaction already aborted */ } await tx.done.catch(() => {}); throw error; }
+    }
     await tx.done; return saved;
+  }
+
+  private playTimeAccumulatorKey(profileId: string, logId: string): string {
+    return `playTimeAccumulator:${this.ownerUid}:${this.playerId}:${encodeURIComponent(profileId)}:${encodeURIComponent(logId)}`;
+  }
+
+  private async publishPlayTimeAccumulator(tx: IDBPTransaction<WordShipDB, any, 'readwrite'>, profileId: string,
+    logId: string, key: string, accumulated: PlayLog): Promise<void> {
+    const duration = accumulated.menuDurationMs + accumulated.missionDurationMs + (accumulated.salvageDurationMs ?? 0);
+    if (duration <= 0 && accumulated.endedAt === null && accumulated.missionCount <= 0) { await tx.objectStore('syncMeta').delete(key); return; }
+    await this.queueSync(tx, profileId, 'playLogs', `delta:${crypto.randomUUID()}`, {
+      delta: { ...accumulated, id: logId, profileId: undefined },
+    }, accumulated.updatedAt);
+    await tx.objectStore('syncMeta').delete(key);
+  }
+
+  /** Materialize locally durable cloud timing before sync, export, or account transitions. */
+  async flushPendingPlayTime(profileId?: string): Promise<void> {
+    if (!this.ownerUid) return;
+    const db = await this.db(), tx = db.transaction(['profiles', 'syncMeta', 'syncOutbox', 'syncRecords'], 'readwrite');
+    await this.flushPlayTimeInTransaction(tx, profileId);
+    await tx.done;
+  }
+
+  private async flushPlayTimeInTransaction(tx: IDBPTransaction<WordShipDB, any, 'readwrite'>, profileId?: string): Promise<void> {
+    if (!this.ownerUid) return;
+    try {
+      const store = tx.objectStore('syncMeta'), bound = await store.get(`boundProfile:${this.ownerUid}:${this.playerId}`);
+      const selectedProfile = typeof bound?.value === 'string' ? bound.value : this.activeProfileId;
+      for (const row of await store.getAll()) {
+        if (!row.key.startsWith(`playTimeAccumulator:${this.ownerUid}:${this.playerId}:`)) continue;
+        const accumulated = row.value as PlayLog;
+        if (profileId && accumulated.profileId !== profileId) continue;
+        if (selectedProfile !== accumulated.profileId) continue;
+        await this.publishPlayTimeAccumulator(tx, accumulated.profileId, accumulated.id, row.key, accumulated);
+      }
+    } catch (error) { try { tx.abort(); } catch { /* transaction already aborted */ } throw error; }
   }
 
   async getPlayLog(id: string): Promise<PlayLog | undefined> { return (await this.db()).get('playLogs', id); }
@@ -986,6 +1088,7 @@ export class IndexedDBProfileRepository implements ProfileRepository, ProgressRe
 
   async resetProfile(categories: ResetCategories, profileId = this.activeProfileId): Promise<void> {
     const db = await this.db(), tx = db.transaction(['profiles', 'words', 'events', 'grants', 'sessions', 'playLogs', 'inventory', 'audio', 'salvageAwards', 'syncMeta', 'syncOutbox', 'syncRecords'], 'readwrite');
+    if (categories.learningHistory || categories.wordCollection) await this.flushPlayTimeInTransaction(tx, profileId);
     const profile = await tx.objectStore('profiles').get(profileId);
     if (!profile) { tx.abort(); await tx.done.catch(() => {}); throw new Error('Choose a saved profile first.'); }
     if (categories.learningHistory || categories.wordCollection)
@@ -1151,7 +1254,8 @@ export class IndexedDBProfileRepository implements ProfileRepository, ProgressRe
 
   async snapshot(profileId = this.activeProfileId): Promise<SaveSnapshot> {
     const db = await this.db();
-    const tx = db.transaction(['profiles', 'words', 'events', 'grants', 'sessions', 'playLogs', 'salvageAwards', 'inventory', 'audio', 'phonics', 'syncRecords', 'syncMeta'], 'readonly');
+    const tx = db.transaction(['profiles', 'words', 'events', 'grants', 'sessions', 'playLogs', 'salvageAwards', 'inventory', 'audio', 'phonics', 'syncRecords', 'syncMeta', 'syncOutbox'], 'readwrite');
+    await this.flushPlayTimeInTransaction(tx, profileId);
     const [profile, allWords, allEvents, allGrants, allSessions, allPlayLogs, inventory, allAudio, phonics, salvageAwards, ledger, binding] = await Promise.all([
       tx.objectStore('profiles').get(profileId), tx.objectStore('words').getAll(),
       tx.objectStore('events').getAll(), tx.objectStore('grants').getAll(), tx.objectStore('sessions').getAll(),

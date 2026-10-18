@@ -2,6 +2,25 @@
 
 Date: October 14, 2026 (America/Los_Angeles).
 
+## October 18 update: cloud timing and status
+
+The parent completed a live Firebase setup and deployment for `wordship-91`. Supplied screenshots show Google authentication, advancing confirmed sync times and a connection preview finding seven cloud words. Physical Android sign-in and a full PC/phone data round trip remain unverified. The original October 14 release boundaries below describe that earlier implementation round.
+
+Three Luna agents implemented separate timing, batching and status changes; Sol reviewed the code and integration. Parent editing no longer produces play-time records, while settings edits still upload. Child timing saves locally every second, accumulates durably in IndexedDB, and publishes immutable minute batches/remainders. Regression coverage checks restarts, inbound exact totals, history reset ordering, profile isolation, close metadata, bootstrap, ZIP export/restore, legacy records and online/deferred/error status distinctions. Browser coverage uses the actual app/repository/engine with explicit fake auth/transport; it does not exercise production OAuth.
+
+Validation for this changed build:
+
+- `npm.cmd test`: 244 tests passed in 32 files. A review regression initially found duplicated legacy timing rows during inbound projection and was corrected. A later concurrent build/emulator/unit run exceeded the five-second limit in two existing tests; rerunning the unchanged unit suite passed.
+- `npm.cmd run test:firebase`: 13 tests passed in two files against the local demo-project emulator. Its CLI metadata fetch warning did not prevent startup or tests. No live cloud writes were performed by these checks.
+- `npm.cmd run mobile:build`: strict typecheck and production mobile build passed; existing Firebase dynamic-import and large-bundle warnings remain. The ZIP contains 409 production files.
+- `npm.cmd run test:e2e -- --output=test-results/cloud-timing-final`: 147 passed, three desktop failures. The builder click was interrupted by a source-reload detachment during concurrent edits; two combat checks exposed an existing 50ms clock-freezing race. All 75 touch cases passed. Combat coverage now freezes before capture and advances to the actual burst boundary.
+- `npm.cmd run test:e2e -- tests/browser/builder-carousel.spec.ts tests/browser/combat-duration.spec.ts --project=desktop-chromium --grep "category counts|post-answer combat" --output=test-results/cloud-timing-rerun`: all three earlier desktop failures passed. All 150 unique routine browser cases therefore passed across the final run and focused rerun. The routine suite excludes `@audio`.
+- `git diff --check`: passed.
+
+Earlier sandboxed focused runs (`cloud-settings.spec.ts`/`parent-time.spec.ts` and `cloud-timing.spec.ts`/`parent-time.spec.ts`) reported passes but were interrupted during process cleanup. They are superseded by the completed routine run and focused rerun above, executed with normal Windows browser-process access.
+
+The routine browser server clears public Firebase environment values so the developer's `.env.local` cannot silently turn isolated test runs into live Firebase checks. Authentication and transport integration fixtures remain explicit. No audio suite or physical-device test was run for these changes. This build requires a new Hosting deployment and app refresh/update before the parent can verify it live.
+
 Three Luna agents worked concurrently in separate file areas: production PWA caching, local persistence/merging, and Firebase authentication/transport/rules. Root integrated the parent UI and account namespaces, reviewed the combined code, and added integration regressions. No production deployment or push was performed.
 
 ## Implemented and tested

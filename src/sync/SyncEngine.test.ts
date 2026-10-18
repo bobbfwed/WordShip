@@ -19,9 +19,9 @@ class FakeRepository implements SyncRepositoryPort {
   received: SyncRecord[] = [];
   completed = 0;
   async syncBootstrap(): Promise<void> {}
-  async syncPending(ownerUid: string): Promise<SyncRecord[]> {
+  async syncPending(ownerUid: string, limit?: number): Promise<SyncRecord[]> {
     if (ownerUid !== uid) throw new Error('wrong owner namespace');
-    return [...this.pending];
+    return limit === undefined ? [...this.pending] : this.pending.slice(0, limit);
   }
   async syncAcknowledge(ownerUid: string, ids: string[]): Promise<void> {
     if (ownerUid !== uid) throw new Error('wrong owner namespace');
@@ -57,6 +57,7 @@ describe('SyncEngine transport boundaries', () => {
     await engine.syncNow();
     expect(repository.pending).toHaveLength(1);
     expect(engine.getStatus().pending).toBe(1);
+    expect(engine.getStatus().status).toBe('unavailable');
 
     fail = false;
     await engine.syncNow();
@@ -101,11 +102,38 @@ describe('SyncEngine transport boundaries', () => {
     expect(repository.received).toHaveLength(0);
     expect(repository.completed).toBe(0);
     expect(completedScan).toBe(false);
+    expect(engine.getStatus().status).toBe('waiting');
 
     safe = true;
     await engine.syncNow();
     expect(repository.received).toEqual([record]);
     expect(repository.completed).toBe(1);
+    engine.stop();
+  });
+
+  it('keeps online upload backlog distinct from offline saves', async () => {
+    const backlogRecord = { ...record, id: 'practice-2', deviceSequence: 2 };
+    const repository = new FakeRepository();
+    repository.pending.push(backlogRecord);
+    const remote: RemoteStore = { upload: async () => {}, scan: async () => {} };
+    const engine = new SyncEngine({ ownerUid: uid, repository, remote, isSafeToReceive: () => true, maxUploadRecords: 1 });
+    // One record remains after this bounded pass.
+    await engine.syncNow();
+    expect(engine.getStatus().status).toBe('pending');
+    expect(engine.getStatus().pending).toBe(1);
+    engine.stop();
+  });
+
+  it('reports offline only when connectivity says offline and leaves queued writes intact', async () => {
+    const repository = new FakeRepository();
+    let requests = 0;
+    const remote: RemoteStore = { upload: async () => { requests++; }, scan: async () => { requests++; } };
+    const engine = new SyncEngine({ ownerUid: uid, repository, remote, isSafeToReceive: () => true, online: () => false });
+    await engine.syncNow();
+    expect(engine.getStatus().status).toBe('offline');
+    expect(engine.getStatus().pending).toBe(1);
+    expect(requests).toBe(0);
+    expect(repository.completed).toBe(0);
     engine.stop();
   });
 

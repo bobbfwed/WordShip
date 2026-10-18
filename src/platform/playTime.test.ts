@@ -26,3 +26,16 @@ it('counts the first interval and closes the old session before starting a fresh
   now = 1100; const logs = tracker.transition({ profileId: 'pilot', playSessionId: 'fresh', activity: 'menu', missionCount: 0 });
   expect(logs[0].menuDurationMs).toBe(100); expect(logs[0].endedAt).not.toBeNull(); expect(logs[1].menuDurationMs).toBe(0);
 });
+
+it('charges child activity on entry to Parent and excludes all time until leaving', () => {
+  let now = 0; const tracker = new PlayTimeTracker(() => now, () => new Date(now).toISOString());
+  const child: PlayTimeState = { profileId: 'pilot', playSessionId: 'tab', activity: 'menu', missionCount: 0 };
+  tracker.transition(child);
+  now = 400; expect(tracker.transition({ ...child, activity: 'parent' }).map(log => log.menuDurationMs)).toEqual([400]);
+  now = 1500; expect(tracker.tick()).toEqual([]);
+  expect(tracker.setVisible(false)).toEqual([]); now = 2500;
+  expect(tracker.setVisible(true)).toEqual([]);
+  const resumed = tracker.transition({ ...child, activity: 'menu' });
+  expect(resumed).toEqual([]);
+  now = 2700; expect(tracker.tick()[0].menuDurationMs).toBe(200);
+});

@@ -5,6 +5,7 @@ import { encodeBackup } from '../storage/backups';
 import { downloadBlob } from './BackupPanel';
 import type { SyncRecord } from '../sync/types';
 import { withMissionEditLock } from '../storage/editLock';
+import { syncStatusLabel } from '../sync/SyncStatus';
 
 export function CloudSyncSettings({ cloud, repository, profileId, words, stars }: {
   cloud: CloudUi; repository: IndexedDBProfileRepository; profileId: string; words: number; stars: number;
@@ -30,10 +31,7 @@ export function CloudSyncSettings({ cloud, repository, profileId, words, stars }
   const sameAccount = Boolean(user && cloud.ownerUid === user.uid);
   const localSibling = Boolean(cloud.ownerUid && cloud.linkedProfileId && cloud.linkedProfileId !== profileId);
   const connected = sameAccount && !localSibling;
-  const status = localSibling ? 'Saved on this device · this child is not linked' : cloud.syncState.status === 'attention' ? 'Sync needs attention'
-    : cloud.syncState.status === 'syncing' ? 'Syncing…'
-      : cloud.syncState.status === 'synced' ? 'Synced'
-        : cloud.ownerUid ? `Saved offline · ${cloud.syncState.pending} changes waiting` : 'Sign in to sync';
+  const status = localSibling ? 'Saved on this device · this child is not linked' : cloud.ownerUid ? syncStatusLabel(cloud.syncState) : 'Sign in to sync';
   return <section className="parent-panel cloud-settings" aria-labelledby="cloud-heading" data-speech-ignore>
     <h2 id="cloud-heading">Cloud Sync</h2>
     <p>Connect your Google account to keep words, ships, and progress in sync across devices. Playing on this device does not require sign-in.</p>
