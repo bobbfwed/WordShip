@@ -49,7 +49,7 @@ describe('word mission integrity', () => {
       if (i % 3 === 0) { mission.help(); await settle(); }
       await mission.capture(state.target!.id, 'precision'); await settle();
       if (events.at(-1)!.outcome === 'independent_correct') successes.set(state.target!.id, count + 1);
-      await advance(600); await advance(3000);
+      await advance(600); await advance(4000);
     }
     expect([...sizes].sort()).toEqual([2, 3, 4]); expect(mission.snapshot().phase).toBe('ended');
   });
@@ -60,7 +60,7 @@ describe('word mission integrity', () => {
       const state = mission.snapshot();
       if (!taught.has(state.target!.id)) expect(state.options).toHaveLength(1);
       expect(state.options.filter(option => option.id !== state.target!.id).every(option => taught.has(option.id))).toBe(true);
-      await mission.capture(state.target!.id, 'precision'); taught.add(state.target!.id); await settle(); await advance(600); await advance(3000);
+      await mission.capture(state.target!.id, 'precision'); taught.add(state.target!.id); await settle(); await advance(600); await advance(4000);
     }
   });
   it('sound introductions are modeled and revisit as independent sound evidence after intervening sounds', async () => {
@@ -68,7 +68,7 @@ describe('word mission integrity', () => {
       allowedGraphemes: sound.allowedGraphemes, enabled: true, approved: true, audioRef: `clip-${sound.id}` }));
     const { mission, advance, events } = setup(false, undefined, 'local-player', { subjects: ['phonics'], settings: subjectSettings(), phonics, composition: [{ subject: 'phonics', questions: 6 }] });
     await mission.start(); await settle();
-    for (let i = 0; i < 3; i++) { expect(mission.snapshot()).toMatchObject({ subject: 'phonics', modeled: true, revealed: true, assisted: true }); await mission.capture(mission.snapshot().target!.id, 'precision'); await settle(); await advance(600); await advance(3000); }
+    for (let i = 0; i < 3; i++) { expect(mission.snapshot()).toMatchObject({ subject: 'phonics', modeled: true, revealed: true, assisted: true }); await mission.capture(mission.snapshot().target!.id, 'precision'); await settle(); await advance(600); await advance(4000); }
     expect(mission.snapshot()).toMatchObject({ subject: 'phonics', modeled: false, revealed: false, assisted: false }); expect(mission.snapshot().options).toHaveLength(2);
     await mission.capture(mission.snapshot().target!.id, 'precision'); expect(events.map(event => event.outcome)).toEqual(['modeled_completion', 'modeled_completion', 'modeled_completion', 'independent_correct']);
     expect(events.every(event => event.subject === 'phonics')).toBe(true);
@@ -77,7 +77,7 @@ describe('word mission integrity', () => {
     const { mission, advance, events } = setup(false, undefined, 'local-player', { subjects: ['words', 'math'], settings: subjectSettings(), phonics: [], composition: [{ subject: 'words', questions: 1 }, { subject: 'math', questions: 2 }] });
     await mission.start(); await settle(); const initial = mission.snapshot();
     await advance(150000); expect(mission.snapshot().target!.id).toBe(initial.target!.id); expect(mission.snapshot().subject).toBe('words');
-    await mission.capture(initial.target!.id, 'precision'); await settle(); await advance(600); await advance(3000);
+    await mission.capture(initial.target!.id, 'precision'); await settle(); await advance(600); await advance(4000);
     expect(mission.snapshot()).toMatchObject({ subject: 'math', phase: 'choice', revealed: false, modeled: false });
     expect(mission.snapshot().instruction).toMatch(/^\d+ [−+] \d+ = \?$/);
     await mission.capture(mission.snapshot().target!.id, 'precision'); expect(events.map(event => event.subject)).toEqual(['words', 'math']);
@@ -94,7 +94,7 @@ describe('word mission integrity', () => {
   it.each(['nova', 'shield', 'slow', 'magnet'] as const)('queues %s until choices are resolved, preserves answer pods and uses temporary active time', async ability => {
     const { mission, advance, events } = setup(false, undefined, 'local-player', { subjects: ['math'], settings: { ...subjectSettings(), mathVisuals: false }, phonics: [], ability, composition: [{ subject: 'math', questions: 6 }] });
     await mission.start(); await settle();
-    for (let i = 0; i < 3; i++) { await mission.capture(mission.snapshot().target!.id, 'precision'); await settle(); await advance(600); await advance(3000); }
+    for (let i = 0; i < 3; i++) { await mission.capture(mission.snapshot().target!.id, 'precision'); await settle(); await advance(600); await advance(4000); }
     expect(mission.snapshot().power).toBe(3); const options = mission.snapshot().options;
     mission.power(); expect(mission.snapshot()).toMatchObject({ queuedPower: true, effect: null, nova: 0, options });
     const wrong = options.find(option => option.id !== mission.snapshot().target!.id)!;
@@ -103,7 +103,7 @@ describe('word mission integrity', () => {
     expect(mission.snapshot()).toMatchObject({ phase: 'burst', power: 0, queuedPower: false, effect: ability === 'nova' ? 'pulse.nova-burst' : ability, nova: ability === 'nova' ? 1 : 0 });
     const shields = mission.snapshot().shields; mission.combatHit(); expect(mission.snapshot().shields).toBe(ability === 'shield' ? shields : shields - 1);
     expect(mission.snapshot().combatDamageCount).toBe(ability === 'shield' ? 0 : 1);
-    await advance(3000); expect(mission.snapshot().phase).toBe('choice');
+    await advance(4000); expect(mission.snapshot().phase).toBe('choice');
     const beforeWrong = mission.snapshot().shields, newWrong = mission.snapshot().options.find(option => option.id !== mission.snapshot().target!.id)!;
     await mission.capture(newWrong.id, 'precision'); await settle(); expect(mission.snapshot().shields).toBe(beforeWrong - 1);
     expect(events.at(-1)).toMatchObject({ outcome: 'independent_incorrect', firstChoice: true, priorHelp: false });
@@ -232,7 +232,7 @@ describe('word mission integrity', () => {
     await mission.start(); await settle();
     await advance(minutes * 60000); expect(mission.snapshot().phase).toBe('choice');
     for (let i = 0; i < 6; i++) {
-      await mission.capture(mission.snapshot().target!.id, 'precision'); await settle(); await advance(600); await advance(3000);
+      await mission.capture(mission.snapshot().target!.id, 'precision'); await settle(); await advance(600); await advance(4000);
     }
     expect(mission.snapshot()).toMatchObject({ phase: 'ended', endReason: 'questions_complete', completedQuestions: 6, totalQuestions: 6, stars: 6 });
     expect(sessions.at(-1)!.completedPromptCount).toBe(6);
@@ -278,7 +278,7 @@ describe('word mission integrity', () => {
     const { mission, advance, events } = setup(); await mission.start(); await settle();
     await mission.capture(mission.snapshot().target!.id, 'touch'); await settle(); await advance(600);
     mission.combatHit(); mission.combatHit(); expect(mission.snapshot().shields).toBe(2);
-    await advance(1500); mission.combatHit(); await advance(1500);
+    await advance(1500); mission.combatHit(); await advance(2500);
     await mission.capture(mission.snapshot().target!.id, 'touch'); await settle(); await advance(600);
     const prompt = mission.snapshot().promptId;
     mission.combatHit(); await advance(1500); mission.combatHit();
@@ -295,7 +295,7 @@ describe('word mission integrity', () => {
     const { mission, advance } = setup(); await mission.start(); await settle();
     for (let i = 0; i < 3; i++) {
       await mission.capture(mission.snapshot().target!.id, 'touch'); await settle();
-      await advance(600); await advance(3000);
+      await advance(600); await advance(4000);
     }
     const options = mission.snapshot().options;
     mission.power();
@@ -304,6 +304,18 @@ describe('word mission integrity', () => {
     expect(mission.snapshot().options).toEqual(options);
     await mission.capture(mission.snapshot().target!.id, 'touch'); await settle(); await advance(600);
     expect(mission.snapshot().nova).toBe(1); expect(mission.snapshot().power).toBe(0);
+  });
+
+  it('uses the four-second default burst and excludes paused time from its expiry', async () => {
+    const { mission, advance } = setup(false, undefined, 'local-player', { subjects: ['words'], settings: subjectSettings(), phonics: [] });
+    await mission.start(); await settle();
+    await mission.capture(mission.snapshot().target!.id, 'touch'); await settle(); await advance(600);
+    expect(mission.snapshot().phase).toBe('burst');
+    mission.pause('background', true); await advance(5000);
+    expect(mission.snapshot().phase).toBe('burst');
+    mission.pause('background', false); await advance(3999);
+    expect(mission.snapshot().phase).toBe('burst');
+    await advance(1); expect(mission.snapshot().phase).toBe('choice');
   });
 });
 

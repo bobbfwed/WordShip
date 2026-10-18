@@ -13,7 +13,7 @@ import { canonicalItemId, earnedRewards, mapName, resolveLoadout, shipName, type
 import { ProgressRail, ShipBuilder } from './ShipBuilder';
 import { MapPreview, ModularShip } from '../expansion/ModularShip';
 import { TrailPreview } from './PartPreview';
-import { missionComposition, missionEstimate, questionSequence, selectedSubjects, subjectNames, subjectSettings, subjects, type Subject, type SubjectMode } from '../learning/subjects';
+import { combatBurstDuration, missionComposition, missionEstimate, questionSequence, selectedSubjects, subjectNames, subjectSettings, subjects, type Subject, type SubjectMode } from '../learning/subjects';
 import type { PhonicsItem } from '../learning/challenges';
 import { ProfileImage } from '../profiles/ProfileImage';
 import './preflight.css';
@@ -270,7 +270,7 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
       const mission = new WordMission(enabled, savedProfile, repository, wordAudio, progress.events,
         progress.inventory.lifetimeStars, localDate(new Date(), profile.timezone), crypto.getRandomValues(new Uint32Array(1))[0],
         undefined, undefined, { subjects: selected, settings, phonics: enabledSounds, ability: outfit.power, composition,
-          combatBurstMs: Math.min(8000, 3000 + Math.min(5, playSession.missions) * 1000), playSessionId: playSession.id });
+          combatBurstMs: combatBurstDuration(playSession.missions), playSessionId: playSession.id });
       preparingMissionAudio.current = undefined; preparingMissionRelease.current = undefined;
       setRun({ mission, audio: wordAudio, release, profile: savedProfile,
         loadout: outfit });

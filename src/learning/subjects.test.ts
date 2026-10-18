@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import starter from '../../starter-content.json';
 import { mathFacts, mathChallenge, soundChallenge, validatePhonics, type PhonicsItem } from './challenges';
-import { missionComposition, missionEstimate, questionSequence, selectedSubjects, subjectSettings, validComposition } from './subjects';
+import { combatBurstDuration, missionComposition, missionEstimate, questionSequence, selectedSubjects, subjectSettings, validComposition } from './subjects';
 import { seededRandom } from './words';
 
 export const soundFixtures: PhonicsItem[] = starter.proposedPhonicsItems.map(item => ({ id: item.id, soundId: item.soundId,
@@ -44,6 +44,11 @@ describe('subject challenges', () => {
   });
 });
 describe('question compositions', () => {
+  it('scales combat through six tiers and includes the new second in estimates', () => {
+    expect(Array.from({ length: 7 }, (_, completed) => combatBurstDuration(completed))).toEqual([4000, 5000, 6000, 7000, 8000, 9000, 9000]);
+    expect(missionEstimate(10)).toMatch(/2.*5 minutes/);
+    expect(missionEstimate(2, 1, 5)).toMatch(/1.*3 minutes/);
+  });
   it('preserves ordered repeated blocks and skips disabled subjects, including legacy zero weights', () => {
     const settings = subjectSettings(); const composition = [{ subject: 'words' as const, questions: 2 }, { subject: 'math' as const, questions: 1 }, { subject: 'words' as const, questions: 1 }];
     expect(questionSequence(composition, selectedSubjects('mixed', settings))).toEqual(['words', 'words', 'math', 'words']);
@@ -55,6 +60,6 @@ describe('question compositions', () => {
   });
   it('bounds plans and supplies compatible defaults for older saves', () => {
     for (const value of [[], [{ subject: 'words', questions: 0 }], [{ subject: 'math', questions: 1.5 }], [{ subject: 'unknown', questions: 4 }], Array(3).fill({ subject: 'words', questions: 50 })]) expect(validComposition(value)).toBe(false);
-    expect(validComposition(missionComposition())).toBe(true); expect(missionEstimate(10)).toBe('About 2–4 minutes, at your pace');
+    expect(validComposition(missionComposition())).toBe(true);
   });
 });

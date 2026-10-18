@@ -98,7 +98,7 @@ describe('keyboard spelling', () => {
     expect(f.mission.snapshot().spelling).toMatchObject({ correctPrefix: '', remainingMs: 25000, timeouts: 1 });
   });
 
-  it.each([3000, 8000])('adds exactly two seconds to a %i ms spelling combat burst, excluding pauses', async combatBurstMs => {
+  it.each([4000, 9000])('adds exactly two seconds to a %i ms spelling combat burst, excluding pauses', async combatBurstMs => {
     const f = fixture({ combatBurstMs }); await start(f); await type(f, 'rug'); await f.advance(600);
     await f.advance(combatBurstMs + 1999); expect(f.mission.snapshot().phase).toBe('burst');
     f.mission.pause('user', true); await f.advance(60000); expect(f.mission.snapshot().phase).toBe('burst');
@@ -161,13 +161,13 @@ describe('keyboard spelling', () => {
 
   it('runs spelling in ordered mixed missions and clears its state at each new question', async () => {
     const f = fixture({ composition: [{ subject: 'words', questions: 1 }, { subject: 'spelling', questions: 1 }, { subject: 'math', questions: 1 }, { subject: 'spelling', questions: 1 }] });
-    await start(f); await f.mission.capture(f.mission.snapshot().target!.id, 'precision'); await f.advance(600); await f.advance(3000);
+    await start(f); await f.mission.capture(f.mission.snapshot().target!.id, 'precision'); await f.advance(600); await f.advance(4000);
     expect(f.mission.snapshot()).toMatchObject({ subject: 'spelling', revealed: false, modeled: false, spelling: { correctPrefix: '', remainingMs: 25000 } });
-    await f.mission.capture(f.target.id, 'precision'); expect(f.grants.size).toBe(1); await type(f, 'rug'); await f.advance(600); await f.advance(5000);
+    await f.mission.capture(f.target.id, 'precision'); expect(f.grants.size).toBe(1); await type(f, 'rug'); await f.advance(600); await f.advance(6000);
     expect(f.mission.snapshot().subject).toBe('math'); expect(f.mission.snapshot().spelling).toBeUndefined();
-    await f.mission.capture(f.mission.snapshot().target!.id, 'precision'); await f.advance(600); await f.advance(3000);
+    await f.mission.capture(f.mission.snapshot().target!.id, 'precision'); await f.advance(600); await f.advance(4000);
     expect(f.mission.snapshot().spelling).toMatchObject({ correctPrefix: '', remainingMs: 25000, mistakes: 0, timeouts: 0 });
-    await type(f, 'rug'); await f.advance(600); await f.advance(5000); expect(f.mission.snapshot()).toMatchObject({ phase: 'ended', stars: 4, completedQuestions: 4 });
+    await type(f, 'rug'); await f.advance(600); await f.advance(6000); expect(f.mission.snapshot()).toMatchObject({ phase: 'ended', stars: 4, completedQuestions: 4 });
     expect(f.events.map(event => event.subject)).toEqual(['words', 'spelling', 'math', 'spelling']);
     const spelling = f.events.filter(event => event.subject === 'spelling'); expect(summarizePractice(f.events.filter(event => event.subject === 'words'), 'UTC').independentCorrect).toBe(0);
     expect(summarizeSessionEvents(spelling, f.events)).toMatchObject({ spelledWords: 2, newWords: 0, reinforced: 0, spellingMistakes: 0, spellingTimeouts: 0 });

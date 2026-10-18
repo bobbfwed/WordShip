@@ -10,6 +10,9 @@ export type SubjectSettings = { enabled: Record<OriginalSubject, boolean> & { sp
 export type ResolvedSubjectSettings = Omit<SubjectSettings, 'enabled' | 'weights'> & { enabled: Record<Subject, boolean>; weights: Record<Subject, number> };
 export type MissionBlock = { subject: Subject; questions: number };
 export const defaultComposition: MissionBlock[] = [{ subject: 'words', questions: 6 }, { subject: 'phonics', questions: 2 }, { subject: 'math', questions: 4 }];
+export function combatBurstDuration(completedMissions: number): number {
+  return defaults.gameplay.combatBurstMs + Math.min(5, Math.max(0, completedMissions)) * 1000;
+}
 export function validComposition(value: unknown): value is MissionBlock[] {
   return Array.isArray(value) && value.length > 0 && value.length <= 20
     && value.every(block => block && Object.keys(block).every(key => ['subject', 'questions'].includes(key))
@@ -24,8 +27,8 @@ export function questionSequence(composition: MissionBlock[], enabled: Subject[]
 }
 export function missionEstimate(questions: number, spellingQuestions = 0, longestSpellingWord = 5): string {
   if (!questions) return 'No questions selected';
-  const seconds = (questions - spellingQuestions) * 24 + spellingQuestions * (longestSpellingWord * defaults.spelling.millisecondsPerLetter / 1000
-    + defaults.spelling.firstLetterExtraMs / 1000 + defaults.spelling.combatTransitionExtraMs / 1000 + 8);
+  const seconds = (questions - spellingQuestions) * 25 + spellingQuestions * (longestSpellingWord * defaults.spelling.millisecondsPerLetter / 1000
+    + defaults.spelling.firstLetterExtraMs / 1000 + defaults.spelling.combatTransitionExtraMs / 1000 + 9);
   const low = Math.max(1, Math.ceil(questions * 12 / 60)), high = Math.max(low + 1, Math.ceil(seconds / 60));
   return `About ${low}–${high} minutes, at your pace`;
 }

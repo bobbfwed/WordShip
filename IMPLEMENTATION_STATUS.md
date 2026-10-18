@@ -24,7 +24,27 @@ Status of the requested priorities, in order:
 2. **Mobile PWA build prepared and Android checked.** `npm run mobile:build` creates `dist/wordship-mobile.zip`. Touch targets, safe areas, short portrait screens and keyboard-sized viewports have implementation and emulation coverage. Samsung HoneyBoard entry, wrong-letter recovery and native Backspace also passed on hardware after composition and transient-save fixes.
 3. **Continue the mobile release matrix.** Physical Samsung SM-S928U / Android 16 / Chrome 154 checks passed for touch steering, pause, backgrounding, keyboard geometry, builder overflow, hangar updates and cached offline math saves. Follow [the device guide](docs/MOBILE_TEST_GUIDE.md) for remaining iOS Safari/Home Screen, Android installation/back navigation, punctuation/other keyboards, audible quality/interruption and sustained performance checks. The completed checks and limits are recorded in [the report](docs/MOBILE_TEST_REPORT.md).
 
-## Current round: ship carousel and Parent navigation
+## Current round: one extra combat second at every tier
+
+A Luna agent updated the runtime/configuration and learning tests; Sol reviewed the changes and added browser coverage for the actual session launch path. Ordinary post-answer battles now run **4, 5, 6, 7, 8 and 9 seconds** across the existing session tiers. Spelling retains its two-second transition bonus, giving **6–11 seconds**. The default burst is four seconds, and preflight duration estimates include one more second per question. App launch now shares the configured baseline through `combatBurstDuration` instead of duplicating it in a hard-coded curve.
+
+Session advancement/reset, answer rewards, learning clocks, ability-effect durations and the untimed Salvage Run retain their rules. Tests check all curve tiers, fallback expiry, spelling's extra time and paused combat time. The unit suite passed 231 tests in 30 files; the production mobile build and strict typecheck passed. Physical-device combat pacing and audible audio behavior have not been checked for this timing change. The mobile package is available at `dist/wordship-mobile.zip`; use gear → App to check/apply the new build while idle.
+
+Commands run for this round:
+
+- `npm.cmd test -- --run src/learning/mission.test.ts src/learning/subjects.test.ts src/learning/spelling.test.ts`: 66 focused tests passed (Luna).
+- `npm.cmd test`: all 231 unit tests passed (Sol).
+- `npm.cmd run typecheck`: passed in Luna and Sol runs; also passed within Sol's mobile build.
+- `npm.cmd run mobile:build`: production build/package passed, retaining the existing nonfatal Firebase import and bundle-size warnings.
+- `npm.cmd run test:e2e -- tests/browser/combat-duration.spec.ts tests/browser/damage.spec.ts tests/browser/subjects.spec.ts tests/browser/spelling.spec.ts --output=.tools/combat-plus-second-checks --max-failures=3`: 19 existing desktop regressions and the early touch timing case passed; three new timing cases hit the original 30-second test budget, leaving 19 touch regressions unrun. The virtual-clock fixture was corrected to skip render-by-render waiting and was rerun separately.
+- `npm.cmd run test:e2e -- tests/browser/combat-duration.spec.ts --output=.tools/combat-duration-final --max-failures=1`: all four final desktop/touch timing cases passed in 30.2 seconds. Both the first and capped tiers remain in combat beyond their old duration, exclude paused time, then end with exactly one star for the answer.
+- `npm.cmd run test:e2e -- tests/browser/damage.spec.ts tests/browser/subjects.spec.ts tests/browser/spelling.spec.ts --project=touch-chromium --output=.tools/combat-second-touch-regressions --max-failures=2`: 18 passed; one existing two-question results check still allowed only five seconds after combat began. Its bounded results wait was extended to cover the new scale and saving, then rerun below.
+- `npm.cmd run test:e2e -- tests/browser/subjects.spec.ts --grep "parent rearranges" --output=.tools/combat-second-composition-final --max-failures=1`: both final desktop/touch composition cases passed in 46.9 seconds. All 42 affected browser cases passed across the completed runs after the timing-fixture updates.
+- `git -c core.autocrlf=false diff --check`: passed; staged changes were also checked before committing.
+
+Routine browser verification excludes `@audio`; it does not verify audible device output. The prior physical-phone UI results remain a separate round from this combat-pacing change.
+
+## Previous round: ship carousel and Parent navigation
 
 The builder carousel contains all previews in the selected category and uses native touch scrolling with snap positions. Owned parts still equip/save immediately; browsing does not equip. Category changes reveal the equipped card, locked parts retain their requirements, and preserved legacy equipment remains available without adding unreachable rewards to fresh profiles. Sol corrected the equipped-card scroll calculation, retained the legacy catalog filter, fixed keyboard focus clipping while keeping pointer targets stationary during selection, and reviewed existing preview visibility/performance handling. Settings and Build now use coherent SVG outlines. Parent navigation moved above Cloud Sync inside the silent editor, retaining its existing transfer guard.
 

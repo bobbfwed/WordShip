@@ -45,6 +45,7 @@ for (const operation of ['addition', 'subtraction'] as const) test(`${operation}
   expect((await save(page)).events[0]).toMatchObject({ outcome: 'assisted_correct', firstChoice: false, priorHelp: true });
 });
 test('parent rearranges a question composition, reloads it, and the available-subject mission ends after exactly two questions', async ({ page }) => {
+  test.setTimeout(60000);
   await seed(page, 'mixed'); await openParent(page);
   await page.getByLabel('Block 2 subject').selectOption('math'); await page.getByLabel('Block 2 questions').fill('1');
   await page.getByRole('button', { name: 'Remove block 3', exact: true }).click(); await page.getByRole('button', { name: 'Add question block' }).click();
@@ -60,7 +61,7 @@ test('parent rearranges a question composition, reloads it, and the available-su
     await page.getByTestId('answer-pod').filter({ hasText: new RegExp(`^${correct}$`) }).click({ force: true });
     await expect(page.getByTestId('word-mission')).toHaveAttribute('data-phase', 'burst', { timeout: 15000 });
   }
-  await expect(page.getByRole('heading', { name: 'Nice collecting!' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Nice collecting!' })).toBeVisible({ timeout: 12000 });
   const saved = await save(page); expect(saved.grants).toHaveLength(2); expect(saved.events).toHaveLength(2);
   expect(saved.sessions[0]).toMatchObject({ plannedQuestionCount: 2, completedPromptCount: 2, endReason: 'questions_complete', plannedComposition: [{ subject: 'math', questions: 1 }, { subject: 'math', questions: 1 }] });
 });

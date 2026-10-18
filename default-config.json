@@ -61,7 +61,7 @@
     "maxQuestionDamage": 1,
     "combatDamageCooldownMs": 1500,
     "offerSupportAfterMs": 8000,
-    "combatBurstMs": 3000,
+    "combatBurstMs": 4000,
     "autoFire": true,
     "missionRestartOnZeroHealth": false,
     "unresolvedAnswerPodsWeaponImmune": true,
