@@ -1,20 +1,20 @@
 # Implementation status
 
-Date: October 15, 2026 (America/Los_Angeles). Authority: `Wordship_Game_Design.md` and `Wordship_Cloud_Sync_Google_SignIn_Addendum.md`.
+Date: October 18, 2026 (America/Los_Angeles). Authority: `Wordship_Game_Design.md` and `Wordship_Cloud_Sync_Google_SignIn_Addendum.md`.
 
 ## Next steps
 
-### Next session: phone UI refinements
+### Phone UI refinements: completed October 18
 
-Requested after the October 15 phone playtest; recorded for the next session, not implemented yet:
+Requested after the October 15 phone playtest; implemented and checked on the connected Samsung phone:
 
-- [ ] **Swipe through ship parts.** Replace the Build ship Next/Prev buttons with a swipeable parts carousel on the same screen. Preserve locked/unlocked previews, equipping, accessible navigation and the single-screen layout.
-- [ ] **Show unlocked component counts.** Each component category should show how many parts are unlocked as well as the total available, rather than only totals such as 20, 20 or 10.
-- [ ] **Align the Settings cog.** Center the outline/teeth and inner circle together; the current symbol looks vertically misaligned on the phone.
-- [ ] **Repair the Build symbol.** Make the icon look intentional and clearly recognizable at phone size.
-- [ ] **Make Parent navigation obvious.** Add an obvious, easy-to-reach Back/Home control from the Parent area, including when its content is scrolled.
+- [x] **Swipe through ship parts.** Build ship uses a native horizontal carousel with snapping and keyboard access, retaining locked previews, equipping and the single-screen layout.
+- [x] **Show unlocked component counts.** Each category shows unlocked/total counts and the active category has an accessible count label. Retained legacy equipment counts only when owned.
+- [x] **Align the Settings cog.** The continuous gear outline and inner circle share the same center.
+- [x] **Repair the Build symbol.** A coherent wrench silhouette replaces the disconnected symbol.
+- [x] **Make Parent navigation obvious.** A fixed, safe-area-aware Back to hangar toolbar appears above Cloud Sync and remains visible while scrolling. It retains the transfer-busy navigation guard.
 
-Use Luna agents for implementation where independent work can be separated, then have Sol review the integrated changes and verify the phone interface before marking these complete.
+Three Luna agents handled separate builder, icon and Parent files; Sol reviewed the integration and actual phone screenshots. See the [October 18 verification record](docs/MOBILE_TEST_REPORT.md#october-18-ship-carousel-and-parent-navigation) for commands, results and limits.
 
 ### Existing mobile release work
 
@@ -24,7 +24,15 @@ Status of the requested priorities, in order:
 2. **Mobile PWA build prepared and Android checked.** `npm run mobile:build` creates `dist/wordship-mobile.zip`. Touch targets, safe areas, short portrait screens and keyboard-sized viewports have implementation and emulation coverage. Samsung HoneyBoard entry, wrong-letter recovery and native Backspace also passed on hardware after composition and transient-save fixes.
 3. **Continue the mobile release matrix.** Physical Samsung SM-S928U / Android 16 / Chrome 154 checks passed for touch steering, pause, backgrounding, keyboard geometry, builder overflow, hangar updates and cached offline math saves. Follow [the device guide](docs/MOBILE_TEST_GUIDE.md) for remaining iOS Safari/Home Screen, Android installation/back navigation, punctuation/other keyboards, audible quality/interruption and sustained performance checks. The completed checks and limits are recorded in [the report](docs/MOBILE_TEST_REPORT.md).
 
-## Current round: beginning-reader child interface
+## Current round: ship carousel and Parent navigation
+
+The builder carousel contains all previews in the selected category and uses native touch scrolling with snap positions. Owned parts still equip/save immediately; browsing does not equip. Category changes reveal the equipped card, locked parts retain their requirements, and preserved legacy equipment remains available without adding unreachable rewards to fresh profiles. Sol corrected the equipped-card scroll calculation, retained the legacy catalog filter, fixed keyboard focus clipping while keeping pointer targets stationary during selection, and reviewed existing preview visibility/performance handling. Settings and Build now use coherent SVG outlines. Parent navigation moved above Cloud Sync inside the silent editor, retaining its existing transfer guard.
+
+Physical Samsung SM-S928U / Android 16 / Chrome 155 checks passed both swipe directions in every overflowing category, all 11 category counts/bounds, last-part reachability, equip/reload/reveal and Parent entry/scrolled Back. The QA child's temporary weapon choice was restored after testing, then the original family child was selected again. No save, backup, progression or cloud schema changed. Remaining work is the mobile release matrix under Next steps; physical iOS and audible audio behavior were not checked this round.
+
+Final verification passed 229 unit tests, strict typecheck/production mobile packaging, 31 affected touch-browser regressions and 12 final desktop/touch UI checks. The earlier desktop run passed all 30 affected cases before its runner stalled between projects. Sol corrected keyboard/pointer focus interactions and the instantaneous-touch test fixture before the final checks. See the mobile report for commands, intermediate results and remaining release gates.
+
+## Previous round: beginning-reader child interface
 
 Three Luna agents implemented the hangar/menus, paged builder, and protected Parent hold/shared icons in separate file groups. Sol reviewed and integrated the result. Home now opens on an animated ship scene with large Play and Build actions. Activities and Collection have separate menus; reading controls, the App gear and Parent entry sit at the top right. Preflight and results use short labels, symbols and compact reward previews. The builder has 11 icon categories and two previews per phone page (four on larger screens), with equipped/locked states and immediate saving preserved. Setup prose, voice selection, nickname and sample review moved to Parent; installation and safe updates are under gear → App. The Parent interface may scroll; supported child portrait/desktop layouts fit one viewport.
 

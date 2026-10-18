@@ -13,7 +13,6 @@ const slots = equipmentSlotOrder.filter(slot => equipment[slot]?.length) as Load
 const slotTitle = (slot: LoadoutSlot) => { if (slot === 'decal') return 'Cockpit decal'; if (slot === 'paint') return 'Primary palette'; if (slot === 'paintAccent') return 'Accent palette'; const category: CatalogCategory = slot === 'wings' ? 'wing' : slot === 'power' ? 'pulse' : slot; return catalogSlotNames[category]; };
 const requirements = (track: CatalogTrack) => (track === 'gameplay' ? gameplayUnlockIds : cosmeticUnlockIds)
   .map(id => catalogById.get(id)).filter((item): item is NonNullable<typeof item> => Boolean(item));
-const itemsPerPage = () => typeof window !== 'undefined' && (window.matchMedia('(max-width: 620px)').matches || window.matchMedia('(max-height: 700px)').matches) ? 2 : 4;
 
 export function ProgressRail({ stars, ownedParts = [], salvage = 0, ownedCosmetics = [], loadout = defaultLoadout, reduced = false, compact = false }: { stars: number; ownedParts?: string[]; salvage?: number; ownedCosmetics?: string[]; loadout?: Loadout; reduced?: boolean; compact?: boolean }) {
   return <section className={`progress-rails${compact ? ' progress-rails-compact' : ''}`} aria-label="Hangar unlock progress">
@@ -50,14 +49,14 @@ export function ShipBuilder({ loadout, stars, ownedParts, salvage = 0, ownedCosm
   loadout: Loadout; stars: number; ownedParts: string[]; salvage?: number; ownedCosmetics?: string[]; ready: boolean; reduced: boolean; effectsVolume?: number;
   onEquip: (loadout: Loadout) => Promise<void>; onBack: () => void;
 }) {
-  const [draft, setDraft] = useState(loadout), [saving, setSaving] = useState(false), [error, setError] = useState(''), [activeSlot, setActiveSlot] = useState<LoadoutSlot>('hull'), [page, setPage] = useState(0);
-  const [pageSize, setPageSize] = useState(itemsPerPage);
+  const [draft, setDraft] = useState(loadout), [saving, setSaving] = useState(false), [error, setError] = useState(''), [activeSlot, setActiveSlot] = useState<LoadoutSlot>('hull');
+  const carouselRef = useRef<HTMLDivElement>(null);
+  const pointerFocus = useRef(false);
   const [audioError, setAudioError] = useState('');
   const queue = useRef<Promise<void>>(Promise.resolve());
   const previewAudio = useMemo(() => new AudioPreview(), []);
   useEffect(() => () => previewAudio.cancel(), [previewAudio]);
   useEffect(() => { setDraft(loadout); }, [loadout]);
-  useEffect(() => { const update = () => setPageSize(itemsPerPage()); window.addEventListener('resize', update); return () => window.removeEventListener('resize', update); }, []);
 
   function select(slot: LoadoutSlot, id: string) {
     if (!ready || saving) return;
@@ -86,9 +85,19 @@ export function ShipBuilder({ loadout, stars, ownedParts, salvage = 0, ownedCosm
   }
   const visibleItems = (slot: LoadoutSlot) => equipment[slot].filter(item => catalogById.has(item.id) || item.id === 'decal.none' || isPartUnlocked(slot, item.id, stars, ownedParts, salvage, ownedCosmetics));
   const slotItems = visibleItems(activeSlot);
-  const pageCount = Math.max(1, Math.ceil(slotItems.length / pageSize)), safePage = Math.min(page, pageCount - 1);
-  useEffect(() => { setPage(value => Math.min(value, pageCount - 1)); }, [pageCount]);
-  const pageItems = slotItems.slice(safePage * pageSize, (safePage + 1) * pageSize);
+  const unlockedCount = (slot: LoadoutSlot) => visibleItems(slot).filter(item => isPartUnlocked(slot, item.id, stars, ownedParts, salvage, ownedCosmetics)).length;
+  useEffect(() => {
+    const carousel = carouselRef.current;
+    if (!carousel) return;
+    carousel.scrollLeft = 0;
+    const frame = requestAnimationFrame(() => {
+      const selected = carousel.querySelector<HTMLElement>('.part-card.selected');
+      if (!selected) return;
+      const left = carousel.scrollLeft + selected.getBoundingClientRect().left - carousel.getBoundingClientRect().left - (carousel.clientWidth - selected.offsetWidth) / 2;
+      carousel.scrollTo({ left: Math.max(0, left), behavior: 'instant' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [activeSlot]);
   const selectedItem = equipment[activeSlot]?.find(item => item.id === draft[activeSlot]);
   const previewLabel = `${shipName(draft)} ship. ${mapName(draft)} map.`;
 
@@ -107,15 +116,26 @@ export function ShipBuilder({ loadout, stars, ownedParts, salvage = 0, ownedCosm
         <div className="builder-caption"><strong>{shipName(draft)}</strong><span>{mapName(draft)} · {selectedItem?.name ?? 'Ship ready'}</span></div>
       </section>
       <section className="builder-picker" aria-label="Ship parts">
-        <nav className="builder-tabs" aria-label="Ship part categories">{slots.map(slot => <button key={slot} type="button" data-slot={slot} aria-label={`${slotTitle(slot)}, ${visibleItems(slot).length} parts`} aria-pressed={activeSlot === slot} onClick={() => { const items = visibleItems(slot), selectedIndex = items.findIndex(item => item.id === draft[slot]); setActiveSlot(slot); setPage(selectedIndex < 0 ? 0 : Math.floor(selectedIndex / pageSize)); }}><UiIcon name={iconFor[slot]} size={22} /><span className="builder-tab-count">{visibleItems(slot).length}</span></button>)}</nav>
-        <div className="builder-picker-heading"><h2>{slotTitle(activeSlot)}</h2><span>{slotItems.length} parts</span></div>
-        <div className="part-grid">{pageItems.map(item => {
+        <nav className="builder-tabs" aria-label="Ship part categories">{slots.map(slot => <button key={slot} type="button" data-slot={slot} aria-label={`${slotTitle(slot)}, ${unlockedCount(slot)} of ${visibleItems(slot).length} unlocked`} aria-pressed={activeSlot === slot} onClick={() => setActiveSlot(slot)}><UiIcon name={iconFor[slot]} size={22} /><span className="builder-tab-count" aria-hidden="true">{unlockedCount(slot)}/{visibleItems(slot).length}</span></button>)}</nav>
+        <div className="builder-picker-heading"><h2>{slotTitle(activeSlot)}</h2><span aria-live="polite">{unlockedCount(activeSlot)} of {slotItems.length} unlocked</span></div>
+        <div className="part-grid" ref={carouselRef} role="region" aria-label={`${slotTitle(activeSlot)} parts carousel`} tabIndex={0}
+          onPointerDownCapture={() => { pointerFocus.current = true; }} onClickCapture={() => { pointerFocus.current = false; }}
+          onPointerCancelCapture={() => { pointerFocus.current = false; }} onKeyDownCapture={() => { pointerFocus.current = false; }} onFocusCapture={event => {
+          // Touch compatibility focus follows pointerup, so keep the target
+          // stationary through click. Keyboard
+          // focus still reveals the whole card instead of snapping to its neighbor.
+          if (pointerFocus.current) return;
+          const card = event.target.closest<HTMLElement>('.part-card');
+          if (!card) return;
+          const carousel = event.currentTarget, bounds = carousel.getBoundingClientRect(), item = card.getBoundingClientRect();
+          if (item.left < bounds.left || item.right > bounds.right) carousel.scrollTo({ left: carousel.scrollLeft + item.left - bounds.left - 4, behavior: 'instant' });
+        }}>{slotItems.map(item => {
           const locked = !isPartUnlocked(activeSlot, item.id, stars, ownedParts, salvage, ownedCosmetics), selected = draft[activeSlot] === item.id;
           const previewLoadout = { ...draft, [activeSlot]: item.id } as Loadout;
           const cost = isCosmeticSlot(activeSlot) ? item.salvage : item.stars, currency = isCosmeticSlot(activeSlot) ? 'Salvage' : 'Adventure Stars';
           const configured = Number.isFinite(cost);
           return <article key={item.id} className={`part-card ${selected ? 'selected' : ''} ${locked ? 'locked' : ''}`}>
-            <button type="button" data-item-id={item.id} aria-pressed={selected} aria-label={`${item.name}, ${locked ? configured ? `locked, ${Math.max(0, cost - (isCosmeticSlot(activeSlot) ? salvage : stars))} ${currency} remaining` : 'locked, unlock amount not configured' : selected ? 'equipped' : 'available'}`} disabled={locked || !ready || saving} onClick={() => select(activeSlot, item.id)}>
+            <button type="button" data-item-id={item.id} data-equipped={selected ? 'true' : 'false'} aria-pressed={selected} aria-label={`${item.name}, ${locked ? configured ? `locked, ${Math.max(0, cost - (isCosmeticSlot(activeSlot) ? salvage : stars))} ${currency} remaining` : 'locked, unlock amount not configured' : selected ? 'equipped' : 'available'}`} disabled={locked || !ready || saving} onClick={() => select(activeSlot, item.id)}>
               <PartPreview slot={activeSlot} id={item.id} loadout={previewLoadout} reduced={reduced} />
               <strong>{item.name}</strong>
               <small>{locked ? configured ? `${Math.max(0, cost - (isCosmeticSlot(activeSlot) ? salvage : stars))} ${isCosmeticSlot(activeSlot) ? 'Salvage' : 'Stars'} left` : 'Amount unset' : selected ? '✓' : 'Equip'}</small>
@@ -124,7 +144,6 @@ export function ShipBuilder({ loadout, stars, ownedParts, salvage = 0, ownedCosm
             {(activeSlot === 'weapon' || (activeSlot === 'power' && item.id.startsWith('pulse.'))) && <button type="button" className="button secondary try-effect" onClick={() => tryEffect(activeSlot, item.id)} aria-label={`Try ${item.name} audio effect`}>♫</button>}
           </article>;
         })}</div>
-        <div className="builder-pages"><button type="button" aria-label="Previous parts" disabled={safePage === 0} onClick={() => setPage(value => Math.max(0, value - 1))}><UiIcon name="previous" size={20} /><span>Prev</span></button><span aria-live="polite">{safePage + 1} / {pageCount}</span><button type="button" aria-label="Next parts" disabled={safePage >= pageCount - 1} onClick={() => setPage(value => Math.min(pageCount - 1, value + 1))}><span>Next</span><UiIcon name="next" size={20} /></button></div>
       </section>
     </div>
   </main>;

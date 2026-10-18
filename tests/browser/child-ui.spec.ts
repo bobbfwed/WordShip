@@ -3,10 +3,16 @@ import { expect, test, type Page } from '@playwright/test';
 async function fits(page: Page) {
   const geometry = await page.evaluate(() => {
     const controls = [...document.querySelectorAll('button, .mixed-chip')].filter(element => element.getClientRects().length && getComputedStyle(element).visibility !== 'hidden');
+    // Carousel cards intentionally extend beyond their contained horizontal viewport.
+    const outside = controls.filter(element => {
+      const r = element.getBoundingClientRect(), carousel = element.closest('.part-grid');
+      if (carousel) { const c = carousel.getBoundingClientRect(); return r.top < c.top - 1 || r.bottom > c.bottom + 1 || c.left < -1 || c.right > innerWidth + 1 || c.bottom > innerHeight + 1; }
+      return r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1;
+    });
     return {
       scrollX: document.documentElement.scrollWidth - innerWidth,
       scrollY: document.documentElement.scrollHeight - innerHeight,
-      outside: controls.filter(element => { const r = element.getBoundingClientRect(); return r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1; }).map(element => element.getAttribute('aria-label') || element.textContent),
+      outside: outside.map(element => element.getAttribute('aria-label') || element.textContent),
       small: controls.filter(element => { const r = element.getBoundingClientRect(); return r.width < 43 || r.height < 43; }).map(element => element.getAttribute('aria-label') || element.textContent),
     };
   });
@@ -24,9 +30,8 @@ test('child menus and every builder category fit small phones, tablets and deskt
     for (const slot of ['hull', 'wings', 'weapon', 'power', 'map', 'paint', 'decal', 'canopy', 'nozzle', 'trail', 'paintAccent']) {
       await page.locator(`.builder-tabs button[data-slot="${slot}"]`).click();
       await fits(page);
-      if (await page.getByRole('button', { name: 'Next parts' }).isEnabled()) {
-        await page.getByRole('button', { name: 'Next parts' }).click(); await fits(page);
-      }
+      const last = page.locator('.part-grid button[data-item-id]').last();
+      await last.scrollIntoViewIfNeeded(); await expect(last).toBeInViewport(); await fits(page);
     }
     if (viewport.width === 384) await page.screenshot({ path: testInfo.outputPath('phone-builder.png') });
     await page.getByRole('button', { name: 'Back to hangar' }).click();

@@ -36,13 +36,7 @@ async function category(page: Page, slot: string) {
 }
 async function showPart(page: Page, id: string) {
   const part = page.locator(`button[data-item-id="${id}"]`);
-  const previous = page.getByRole('button', { name: 'Previous parts' });
-  while (!(await previous.isDisabled())) await previous.click();
-  while (!(await part.count())) {
-    const next = page.getByRole('button', { name: 'Next parts' });
-    if (await next.isDisabled()) throw new Error(`Part ${id} was not found in this category`);
-    await next.click();
-  }
+  await part.scrollIntoViewIfNeeded();
   return part;
 }
 async function equip(page: Page, slot: string, id: string) {
@@ -62,28 +56,19 @@ test('expanded queues show the right next rewards and one locked builder categor
   await expect(page.getByRole('progressbar', { name: 'Progress toward Twin Needles', exact: true })).toHaveAttribute('max', '5');
   await expect(page.getByRole('progressbar', { name: 'Progress toward Firecracker', exact: true })).toHaveAttribute('max', '4');
   await page.setViewportSize({ width: 390, height: 664 });
-  await expect(page.locator('.part-grid > .part-card')).toHaveCount(2);
+  await expect(page.locator('.part-grid > .part-card')).toHaveCount(20);
   for (const [slot, count] of [['weapon', 24], ['map', 14], ['canopy', 10], ['nozzle', 10], ['paint', 24], ['paintAccent', 24], ['wings', 20]] as const) {
     await category(page, slot);
-    const previous = page.getByRole('button', { name: 'Previous parts' });
-    while (!(await previous.isDisabled())) await previous.click();
-    const seen = new Set<string>();
-    while (true) {
-      const cards = page.locator('.part-grid > .part-card');
-      await expect(cards).toHaveCount(Math.min(2, count - seen.size));
-      expect(await page.locator('.part-grid button[aria-pressed]:disabled').count()).toBeGreaterThan(0);
-      const pageIds = await page.locator('.part-grid button[data-item-id]').evaluateAll(buttons => buttons.map(button => button.getAttribute('data-item-id')!));
-      pageIds.forEach(id => seen.add(id));
-      expect(await cards.evaluateAll(items => items.every(card => {
-        const bounds = card.getBoundingClientRect(), button = card.querySelector('button')!.getBoundingClientRect();
-        return button.top >= bounds.top && button.bottom <= bounds.bottom;
-      }))).toBe(true);
-      const next = page.getByRole('button', { name: 'Next parts' });
-      if (await next.isDisabled()) break;
-      await next.click();
-    }
-    expect(seen.size).toBe(count);
-    await expect(page.locator('.builder-pages > span')).toHaveText(`${Math.ceil(count / 2)} / ${Math.ceil(count / 2)}`);
+    const cards = page.locator('.part-grid > .part-card');
+    await expect(cards).toHaveCount(count);
+    expect(await page.locator('.part-grid button[aria-pressed]:disabled').count()).toBeGreaterThan(0);
+    expect(await cards.evaluateAll(items => items.every(card => {
+      const bounds = card.getBoundingClientRect(), button = card.querySelector('button')!.getBoundingClientRect();
+      return button.top >= bounds.top && button.bottom <= bounds.bottom;
+    }))).toBe(true);
+    await page.locator('.part-grid button[data-item-id]').last().scrollIntoViewIfNeeded();
+    await expect(page.locator('.part-grid button[data-item-id]').last()).toBeInViewport();
+    await expect(page.getByRole('button', { name: /^(Next|Previous) parts$/ })).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
 });

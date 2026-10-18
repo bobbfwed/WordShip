@@ -11,9 +11,11 @@ import { recentConfusions, totalReplays } from '../learning/confusions';
 import { SubjectSettingsPanel, SubjectEvidence, PhonicsPanel } from './SubjectPanel';
 import type { PhonicsItem } from '../learning/challenges';
 import { ProfilePanel } from './ProfilePanel';
+import './parent-navigation.css';
 
 type Props = { repository: IndexedDBProfileRepository; profile: Profile; words: Word[]; assets: AudioAsset[];
   cloudOwnerUid?: string;
+  cloudSettings?: ReactNode;
   deviceSettings?: ReactNode;
   sounds: PhonicsItem[]; events: PracticeEvent[]; sessions: Session[]; playLogs: PlayLog[]; profiles: Profile[];
   stars: number; salvage: number; voices: SpeechSynthesisVoice[]; onRefresh: () => Promise<void>; onBack: () => void;
@@ -85,7 +87,14 @@ export function WordEditor(props: Props) {
   }
 
   return <main className="parent-page" data-speech-ignore>
-    <div className="parent-heading"><div><p className="eyebrow">PARENT AREA</p><h1>Words for the next adventure.</h1></div><button className="button secondary" disabled={transferBusy} onClick={props.onBack}>Back to hangar</button></div>
+    <nav className="parent-navigation" aria-label="Parent area navigation">
+      <button className="parent-navigation-back" type="button" disabled={transferBusy} onClick={props.onBack} aria-label="Back to hangar">
+        <span aria-hidden="true">←</span><span>Back to hangar</span>
+      </button>
+      <span className="parent-navigation-title">Parent area</span>
+    </nav>
+    {props.cloudSettings}
+    <div className="parent-heading"><div><p className="eyebrow">PARENT AREA</p><h1>Words for the next adventure.</h1></div></div>
     <fieldset className="parent-form" disabled={transferBusy}>
     <ProfilePanel profiles={props.profiles} profile={props.profile} sessions={props.sessions} playLogs={props.playLogs} events={profileEvents}
       words={props.words} stars={props.stars} salvage={props.salvage} repository={props.repository} onSelect={props.onSelectProfile}

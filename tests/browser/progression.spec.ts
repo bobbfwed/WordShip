@@ -39,13 +39,7 @@ async function choose(page: Page, slot: string, id: string) {
 }
 async function showPart(page: Page, id: string) {
   const part = page.locator(`.part-grid button[data-item-id="${id}"]`);
-  const previous = page.getByRole('button', { name: 'Previous parts' });
-  while (!(await previous.isDisabled())) await previous.click();
-  while (!(await part.count())) {
-    const next = page.getByRole('button', { name: 'Next parts' });
-    if (await next.isDisabled()) throw new Error(`Part ${id} was not found in this category`);
-    await next.click();
-  }
+  await part.scrollIntoViewIfNeeded();
   return part;
 }
 async function inventory(page: Page) {
@@ -95,10 +89,10 @@ test('standalone builder shows accurate locked previews and live effects on desk
   await expect(page.locator('.builder-tabs button[data-slot="hull"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(await showPart(page, 'hull.comet')).toBeDisabled();
   await expect(page.locator('.part-grid button[data-item-id="weapon.twin-needles"]')).toHaveCount(0);
-  const visibleLimit = await page.evaluate(() => innerWidth <= 620 || innerHeight <= 700 ? 2 : 4);
-  await expect(page.locator('.part-card')).toHaveCount(visibleLimit); // Only this page is rendered; legacy Titan stays hidden on a fresh v5 save.
+  await expect(page.locator('.part-card')).toHaveCount(20); // All carousel parts are reachable; unearned legacy Titan stays hidden on a fresh v5 save.
+  await expect(page.locator('[data-item-id="hull.titan"]')).toHaveCount(0);
   expect(await page.locator('.part-card').evaluateAll(cards => cards.every(card => !!card.querySelector('.part-preview')))).toBe(true);
-  await expect(page.locator('.part-card canvas.modular-ship')).toHaveCount(visibleLimit);
+  await expect(page.locator('.part-card canvas.modular-ship')).toHaveCount(20);
   expect(await page.locator('.part-card canvas.modular-ship').evaluateAll(canvases => canvases.every(canvas => (canvas as HTMLCanvasElement).width === 96 && (canvas as HTMLCanvasElement).height === 96))).toBe(true);
   await expect.poll(() => page.locator('.part-card canvas.modular-ship').first().evaluate(canvas => {
     const context = (canvas as HTMLCanvasElement).getContext('2d');

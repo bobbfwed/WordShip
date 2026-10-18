@@ -442,12 +442,13 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
   }
 
   if (run) return <MissionView run={run} profile={profile} voices={voices} onToggleSpeech={toggleSpeech} onFinished={finish} />;
-  if (screen === 'parent') return <div className="app-shell"><div className="parent-page" data-speech-ignore><CloudSyncSettings cloud={cloud} repository={repository} profileId={profile.id} words={words.length} stars={stars} /></div><WordEditor key={profile.id} repository={repository} profile={profile} words={words} assets={assets} sounds={sounds}
+  if (screen === 'parent') return <div className="app-shell"><WordEditor key={profile.id} repository={repository} profile={profile} words={words} assets={assets} sounds={sounds}
     events={events} sessions={sessions} playLogs={playLogs} profiles={profiles} stars={stars} salvage={salvage} voices={voices} onRefresh={refresh}
     onBack={() => setScreen('hangar')} onSelectProfile={selectProfile} onCreateProfile={createProfile}
     onSetCounts={async values => { await repository.setCollectionCounts(values, profile.id); }} onResetProgress={resetProgress}
     cloudOwnerUid={cloud.linkedProfileId === profile.id ? cloud.ownerUid ?? undefined : undefined}
-    onBeforeRestore={beforeProfileRestore} onAfterRestore={afterProfileRestore} deviceSettings={deviceSettings} /></div>;
+    onBeforeRestore={beforeProfileRestore} onAfterRestore={afterProfileRestore} deviceSettings={deviceSettings}
+    cloudSettings={<CloudSyncSettings cloud={cloud} repository={repository} profileId={profile.id} words={words.length} stars={stars} />} /></div>;
   if (screen === 'preflight') return <main className="child-screen preflight-screen">
     <header className="child-toolbar"><button className="icon-button" aria-label="Back to hangar" onClick={() => { stopFlight(); setScreen('hangar'); }}><UiIcon name="home" /></button><strong>Ready?</strong><div className="toolbar-actions">{reader('preflight', 'Ready to collect?', true)}<HoldButton compact onOpen={openParent} /></div></header>
     <section className="preflight-content" aria-label="Choose mission subjects">

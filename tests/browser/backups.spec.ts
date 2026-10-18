@@ -22,20 +22,9 @@ async function exportFile(page: Page, name: string) {
 }
 async function expectEquippedPart(page: Page, slot: string, partId: string) {
   await page.locator(`.builder-tabs button[data-slot="${slot}"]`).click();
-  const pageStatus = page.locator('.builder-pages > span');
-  const [, totalText] = (await pageStatus.textContent() ?? '1 / 1').split(' / ');
-  const total = Number(totalText) || 1;
   const item = page.locator(`.part-grid button[data-item-id="${partId}"]`);
-  for (let index = 0; index < total; index++) {
-    if (await item.count()) {
-      await expect(item).toHaveAttribute('aria-pressed', 'true');
-      return;
-    }
-    const next = page.getByRole('button', { name: 'Next parts', exact: true });
-    await expect(next).toBeEnabled();
-    await next.click();
-  }
-  throw new Error(`Equipped part ${partId} was not found in ${slot} pages.`);
+  await item.scrollIntoViewIfNeeded();
+  await expect(item).toHaveAttribute('aria-pressed', 'true');
 }
 async function seedProgress(page: Page) {
   await page.evaluate(async () => {
