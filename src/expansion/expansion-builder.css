@@ -52,4 +52,4 @@
 .builder-nexthint { display: grid; gap: 5px; min-width: 0; padding: 8px; border-radius: 10px; background: #0b1628; color: #dcecff; font-size: 11px; }
 .builder-nexthint .part-preview { height: 56px; }
 .progress-rail .pending-requirement { color: #ffd991; }
-@media (max-width: 620px) { .builder-nexthints { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@container wordship (max-width: 620px) { .builder-nexthints { grid-template-columns: repeat(2,minmax(0,1fr)); } }

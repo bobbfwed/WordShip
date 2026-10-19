@@ -2,21 +2,22 @@ import { expect, test, type Page } from '@playwright/test';
 
 async function fits(page: Page) {
   const geometry = await page.evaluate(() => {
+    const frame = document.querySelector<HTMLElement>('[data-testid="app-frame"]')!.getBoundingClientRect();
     const controls = [...document.querySelectorAll('button, .mixed-chip')].filter(element => element.getClientRects().length && getComputedStyle(element).visibility !== 'hidden');
     // Carousel cards intentionally extend beyond their contained horizontal viewport.
     const outside = controls.filter(element => {
       const r = element.getBoundingClientRect(), carousel = element.closest('.part-grid');
-      if (carousel) { const c = carousel.getBoundingClientRect(); return r.top < c.top - 1 || r.bottom > c.bottom + 1 || c.left < -1 || c.right > innerWidth + 1 || c.bottom > innerHeight + 1; }
-      return r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1;
+      if (carousel) { const c = carousel.getBoundingClientRect(); return r.top < c.top - 1 || r.bottom > c.bottom + 1 || c.left < frame.left - 1 || c.right > frame.right + 1 || c.top < frame.top - 1 || c.bottom > frame.bottom + 1; }
+      return r.left < frame.left - 1 || r.top < frame.top - 1 || r.right > frame.right + 1 || r.bottom > frame.bottom + 1;
     });
     return {
-      scrollX: document.documentElement.scrollWidth - innerWidth,
-      scrollY: document.documentElement.scrollHeight - innerHeight,
+      documentScrollX: document.documentElement.scrollWidth - innerWidth,
+      documentScrollY: document.documentElement.scrollHeight - innerHeight,
       outside: outside.map(element => element.getAttribute('aria-label') || element.textContent),
       small: controls.filter(element => { const r = element.getBoundingClientRect(); return r.width < 43 || r.height < 43; }).map(element => element.getAttribute('aria-label') || element.textContent),
     };
   });
-  expect(geometry).toEqual({ scrollX: 0, scrollY: 0, outside: [], small: [] });
+  expect(geometry).toEqual({ documentScrollX: 0, documentScrollY: 0, outside: [], small: [] });
 }
 
 test('child menus and every builder category fit small phones, tablets and desktop', async ({ page }, testInfo) => {
@@ -26,7 +27,11 @@ test('child menus and every builder category fit small phones, tablets and deskt
     await page.setViewportSize(viewport);
     await fits(page);
     await page.getByRole('button', { name: 'Build your ship', exact: true }).click();
-    expect((await page.getByTestId('builder-preview').boundingBox())!.width).toBeGreaterThan(viewport.width < 621 ? viewport.width * .85 : 200);
+    const frame = (await page.getByTestId('app-frame').boundingBox())!;
+    const preview = (await page.getByTestId('builder-preview').boundingBox())!;
+    expect(preview.width).toBeGreaterThan(frame.width * .7);
+    expect(preview.x).toBeGreaterThanOrEqual(frame.x);
+    expect(preview.x + preview.width).toBeLessThanOrEqual(frame.x + frame.width);
     for (const slot of ['hull', 'wings', 'weapon', 'power', 'map', 'paint', 'decal', 'canopy', 'nozzle', 'trail', 'paintAccent']) {
       await page.locator(`.builder-tabs button[data-slot="${slot}"]`).click();
       await fits(page);
@@ -66,7 +71,11 @@ test('touch Parent hold suppresses selection, cancels drift, and opens only afte
   await expect(page.getByRole('heading', { name: 'Words for the next adventure.' })).toBeVisible({ timeout: 4500 });
   await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   expect(await page.evaluate(() => getSelection()?.toString())).toBe('');
-  expect(await page.evaluate(() => document.documentElement.scrollHeight > innerHeight)).toBe(true);
+  const parentScroll = page.locator('.app-shell').filter({ has: page.locator('.parent-page') });
+  expect(await parentScroll.evaluate(element => element.scrollHeight > element.clientHeight)).toBe(true);
+  await parentScroll.evaluate(element => { element.scrollTop = element.scrollHeight; });
+  await expect.poll(() => parentScroll.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true);
 });
 
 test('long parent compositions and missing audio fit, and reduced effects calm the home scene', async ({ page }) => {

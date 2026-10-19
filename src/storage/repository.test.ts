@@ -132,6 +132,28 @@ describe('practice and content transactions', () => {
     await expect(repository.saveAudio(saved, new Blob(['<html>'], { type: 'text/html' }))).rejects.toThrow('Choose a WAV');
     await repository.close(); await deleteDB(name);
   });
+  it('rejects approval when a replacement recording was uploaded after the preview', async () => {
+    const name = `wordship-test-${crypto.randomUUID()}`, repository = new IndexedDBProfileRepository(name);
+    const { words } = await repository.load(), word = words[0];
+    await repository.saveAudio(word, new Blob([new Uint8Array(32)], { type: 'audio/wav' }));
+    const previewed = (await repository.load()).words.find(entry => entry.id === word.id)!;
+
+    // Replacing the upload changes its ID even though the word and transcript are unchanged.
+    await repository.saveAudio(previewed, new Blob([new Uint8Array(48)], { type: 'audio/wav' }));
+    const replacement = (await repository.load()).words.find(entry => entry.id === word.id)!;
+    expect(replacement.audioRef).not.toBe(previewed.audioRef);
+    await expect(repository.approveAudio(previewed)).rejects.toThrow('Upload and preview the current recording first.');
+    expect((await repository.audioAssets()).filter(asset => asset.approved)).toHaveLength(0);
+
+    // A corrupt empty blob must not be approved even if its reference still matches.
+    const db = await openDB(name), tx = db.transaction('audio', 'readwrite');
+    const asset = await tx.store.get(replacement.audioRef!);
+    await tx.store.put({ ...asset!, blob: new Blob([], { type: 'audio/wav' }) });
+    await tx.done; db.close();
+    await expect(repository.approveAudio(replacement)).rejects.toThrow('Upload and preview the current recording first.');
+    expect((await repository.audioAssets()).filter(asset => asset.approved)).toHaveLength(0);
+    await repository.close(); await deleteDB(name);
+  });
   it('migrates a version-1 save without replacing profile or word history', async () => {
     const name = `wordship-test-${crypto.randomUUID()}`;
     const previous = await openDB(name, 1, { upgrade(db) {

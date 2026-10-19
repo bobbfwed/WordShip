@@ -17,14 +17,18 @@ export function soundEligible(item: PhonicsItem, assets: AudioAsset[]): boolean 
 export function recordingFor(word: Word, assets: AudioAsset[], approved = true): Blob | string | undefined {
   if (word.audioRef?.startsWith('bundled-word-') && (!approved || word.audioStatus === 'approved_recording'))
     return recordings.find(asset => asset.id === word.audioRef && asset.transcript === word.normalizedText)?.path;
-  return assets.find(asset => asset.id === word.audioRef && asset.wordId === word.id && (!approved || asset.approved))?.blob;
+  const blob = assets.find(asset => asset.id === word.audioRef && asset.wordId === word.id && (!approved || asset.approved))?.blob;
+  return blob && blob.size > 0 ? blob : undefined;
+}
+
+export function pronunciationReviewed(word: Word): boolean {
+  return word.audioStatus === 'approved_recording' || word.audioStatus.startsWith('approved_tts:');
 }
 
 export function audioEligible(word: Word, assets: AudioAsset[], profile: Profile, voices: SpeechSynthesisVoice[]): boolean {
   if (!profile.voiceURI) return Boolean(recordingFor(word, assets));
   const voice = voices.find(entry => entry.voiceURI === profile.voiceURI);
-  const reviewed = word.audioStatus === 'approved_recording' || word.audioStatus.startsWith('approved_tts:');
-  return Boolean(voice && (voice.localService || profile.remoteVoiceConsent) && reviewed);
+  return Boolean(voice && (voice.localService || profile.remoteVoiceConsent) && pronunciationReviewed(word));
 }
 
 export class WordAudio implements MissionAudio {

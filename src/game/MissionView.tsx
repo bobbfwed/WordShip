@@ -9,7 +9,6 @@ import { subjectNames } from '../learning/subjects';
 import { MathCounters } from './MathCounters';
 import { SpellingPanel } from './SpellingPanel';
 import { spellingCharacter } from '../learning/spelling';
-import { attachMobileViewport } from '../platform/mobileViewport';
 import './damage-feedback.css';
 import { UiIcon } from '../app/UiIcon';
 import './child-game.css';
@@ -51,17 +50,18 @@ export function MissionView({ run, profile, voices, onToggleSpeech, onFinished }
     const rootElement = root.current!, element = surface.current!;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    const detachViewport = attachMobileViewport();
     const unsubscribe = run.mission.subscribe(snapshot => {
       if (disposed) return;
       if (snapshot.stars > earnedStars) {
         earnedStars = snapshot.stars;
         const box = element.querySelector('canvas')?.getBoundingClientRect() ?? element.getBoundingClientRect();
         const counter = starCounter.current?.getBoundingClientRect();
-        const endX = counter ? counter.left + counter.width / 2 : box.right, endY = counter ? counter.top + counter.height / 2 : box.top;
+        const origin = rootElement.getBoundingClientRect();
+        const endX = (counter ? counter.left + counter.width / 2 : box.right) - origin.left;
+        const endY = (counter ? counter.top + counter.height / 2 : box.top) - origin.top;
         const reduced = Boolean(run.profile.reducedEffects) || matchMedia('(prefers-reduced-motion: reduce)').matches;
-        setStarFlight({ count: snapshot.stars, startX: reduced ? endX : box.left + Number(element.dataset.shipX ?? 360) / 720 * box.width,
-          startY: reduced ? endY : box.top + Number(element.dataset.shipY ?? 1080) / 1280 * box.height, endX, endY, reduced });
+        setStarFlight({ count: snapshot.stars, startX: reduced ? endX : box.left - origin.left + Number(element.dataset.shipX ?? 360) / 720 * box.width,
+          startY: reduced ? endY : box.top - origin.top + Number(element.dataset.shipY ?? 1080) / 1280 * box.height, endX, endY, reduced });
       }
       setState(snapshot);
       run.audio.setPaused(snapshot.paused);
@@ -132,7 +132,6 @@ export function MissionView({ run, profile, voices, onToggleSpeech, onFinished }
     }).catch(() => { if (!disposed) { setSceneError('The mission could not load. Finish now and try again.'); run.mission.pause('assets', true); } });
     return () => {
       disposed = true; unsubscribe(); teardown?.();
-      detachViewport();
       document.body.style.overflow = previousOverflow;
       document.removeEventListener('visibilitychange', visibility);
       window.removeEventListener('blur', blur); window.removeEventListener('focus', focus);

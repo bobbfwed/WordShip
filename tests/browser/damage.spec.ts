@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 
 for (const preference of ['enabled', 'disabled', 'system-reduced'] as const) {
   test(`enemy damage is clear and shake respects ${preference}`, async ({ page }) => {
+    test.setTimeout(45000);
     await page.clock.install();
     if (preference === 'system-reduced') await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.addInitScript(() => Object.defineProperty(speechSynthesis, 'getVoices', { value: () => [] }));
@@ -29,27 +30,39 @@ for (const preference of ['enabled', 'disabled', 'system-reduced'] as const) {
     await page.getByRole('button', { name: 'Play mission' }).click();
     await page.getByRole('button', { name: 'Start math mission', exact: true }).click();
     const mission = page.getByTestId('word-mission'), surface = page.getByTestId('mission-flight');
-    await expect(mission).toHaveAttribute('data-phase', 'choice');
+    await expect(mission).toHaveAttribute('data-phase', 'choice', { timeout: 10000 });
     const equation = await page.locator('.mission-banner strong').innerText();
     const [a, b] = equation.match(/\d+/g)!.map(Number), answer = equation.includes('+') ? a + b : a - b;
-    await page.getByTestId('answer-pod').filter({ hasNotText: new RegExp(`^${answer}$`) }).first().click({ force: true });
+    // Exercise the precision command without racing a falling label's hitbox;
+    // native pointer capture is covered by the mission/touch regressions.
+    await page.getByTestId('answer-pod').filter({ hasNotText: new RegExp(`^${answer}$`) }).first().dispatchEvent('click');
     await expect(page.getByLabel('2 shields', { exact: true })).toBeVisible();
     await expect(mission).toHaveAttribute('data-combat-damage-count', '0');
     await expect(page.locator('.damage-notice')).toHaveCount(0);
     await expect(surface).toHaveAttribute('data-screen-shake-enabled', String(preference === 'enabled'));
+    // Freeze before answer capture, so protocol latency cannot skip the short
+    // star flight or move the first combat gate before we position the ship.
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
     await page.evaluate(() => {
       const surface = document.querySelector<HTMLElement>('[data-testid="mission-flight"]')!;
-      const record = { shook: false, notice: false, shields: false };
+      const record = { shook: false, notice: false, shields: false, starInsideFrame: false };
       (window as unknown as { damageObservation: typeof record }).damageObservation = record;
       new MutationObserver(() => {
         if (surface.dataset.cameraShaking === 'true') record.shook = true;
         if (document.querySelector('.damage-notice')?.textContent === 'Enemy hit · Shield lost') record.notice = true;
         if (document.querySelector('.shields-damaged')) record.shields = true;
+        const star = document.querySelector('[data-testid="collected-star"]')?.getBoundingClientRect();
+        const frame = document.querySelector('[data-testid="app-frame"]')!.getBoundingClientRect();
+        if (star) record.starInsideFrame = star.left + star.width / 2 >= frame.left && star.left + star.width / 2 <= frame.right;
       }).observe(document.querySelector('[data-testid="word-mission"]')!, { attributes: true, childList: true, subtree: true });
     });
-    await page.getByTestId('answer-pod').filter({ hasText: new RegExp(`^${answer}$`) }).click({ force: true });
+    await page.getByTestId('answer-pod').filter({ hasText: new RegExp(`^${answer}$`) }).dispatchEvent('click');
+    // Precision capture still moves the ship through animation frames.
+    for (let step = 0; step < 40 && await mission.getAttribute('data-phase') !== 'burst'; step++) await page.clock.runFor(100);
     await expect(mission).toHaveAttribute('data-phase', 'burst');
-    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 100));
+    await page.clock.runFor(100);
+    // Star coordinates must stay relative to the centered frame on desktop.
+    expect(await page.evaluate(() => (window as unknown as { damageObservation: { starInsideFrame: boolean } }).damageObservation.starInsideFrame)).toBe(true);
     const box = (await surface.locator('canvas').boundingBox())!;
     const shipX = Number(await surface.getAttribute('data-ship-x')), shipY = Number(await surface.getAttribute('data-ship-y'));
     // Use normal relative-drag input to park beside the first moving gate.

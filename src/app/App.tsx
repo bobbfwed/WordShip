@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlightDeck } from '../game/FlightDeck';
 import { AudioPreview } from '../audio/preview';
 import { IndexedDBProfileRepository, newProfile, localDate, type Profile, type Word, type ResetCategories } from '../storage/repository';
-import { WordAudio, audioEligible, recordingFor, soundEligible } from '../audio/words';
+import { WordAudio } from '../audio/words';
 import { WordMission, type MissionSnapshot } from '../learning/mission';
 import type { AudioAsset, PlayLog, PracticeEvent, Session } from '../learning/records';
 import { MissionView, type MissionRun } from '../game/MissionView';
@@ -15,6 +15,7 @@ import { MapPreview, ModularShip } from '../expansion/ModularShip';
 import { TrailPreview } from './PartPreview';
 import { combatBurstDuration, missionComposition, missionEstimate, questionSequence, selectedSubjects, subjectNames, subjectSettings, subjects, type Subject, type SubjectMode } from '../learning/subjects';
 import type { PhonicsItem } from '../learning/challenges';
+import { readinessMessage, subjectReadiness } from '../learning/readiness';
 import { ProfileImage } from '../profiles/ProfileImage';
 import './preflight.css';
 import { PlayTimeTracker, type PlayTimeState } from '../platform/playTime';
@@ -244,8 +245,6 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
   }
 
   const enabled = words.filter(word => word.active && word.priority !== 'paused');
-  const unready = enabled.filter(word => !audioEligible(word, assets, profile, voices));
-  const needsCues = !profile.voiceURI && enabled.some(word => recordingFor(word, assets)) && !profile.cuesReviewed;
   const settings = subjectSettings(profile.subjects), mode = profile.subjectMode ?? 'mixed';
   const composition = missionComposition(profile.missionComposition);
   const configuredMixedSubjects = selectedSubjects('mixed', settings).filter(subject => composition.some(block => block.subject === subject));
@@ -253,18 +252,16 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
     : selectedSubjects(mode, settings).filter(subject => composition.some(block => block.subject === subject));
   const validForMode = mode === 'mixed' ? configuredMixedSubjects : selectedSubjects(mode, settings).filter(subject => composition.some(block => block.subject === subject));
   const selected = (availableOverride ?? modeSelection).filter(subject => validForMode.includes(subject));
+  const invalidMixedSubjects = mode === 'mixed' && mixedSelection
+    ? mixedSelection.filter(subject => !validForMode.includes(subject)) : [];
   const questionCount = questionSequence(composition, selected).length;
   const spellingQuestions = questionSequence(composition, selected).filter(subject => subject === 'spelling').length;
   const durationEstimate = missionEstimate(questionCount, spellingQuestions, Math.max(1, ...enabled.map(word => word.normalizedText.length)));
   const enabledSounds = sounds.filter(sound => sound.enabled);
-  const readiness: Record<Subject, boolean> = {
-    words: enabled.length > 0 && unready.length === 0 && !needsCues && (profile.narrationVolume ?? 1) > 0,
-    spelling: enabled.length > 0 && unready.length === 0 && (profile.narrationVolume ?? 1) > 0,
-    phonics: enabledSounds.length > 0 && enabledSounds.every(sound => soundEligible(sound, assets)) && (profile.narrationVolume ?? 1) > 0,
-    math: settings.addition || settings.subtraction,
-  };
-  const available = selected.filter(subject => readiness[subject]);
-  const canLaunch = progressReady && selected.length > 0 && selected.every(subject => readiness[subject]);
+  const readiness = Object.fromEntries(subjects.map(subject => [subject,
+    subjectReadiness(subject, words, sounds, assets, profile, voices, profile.subjects)])) as Record<Subject, ReturnType<typeof subjectReadiness>>;
+  const available = selected.filter(subject => readiness[subject].ready);
+  const canLaunch = progressReady && selected.length > 0 && invalidMixedSubjects.length === 0 && selected.every(subject => readiness[subject].ready);
   const wordOnly = selected.length === 1 && selected[0] === 'words';
   function chooseMode(mode: SubjectMode) {
     setAvailableOverride(null);
@@ -571,11 +568,16 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
         <span><strong>{questionCount} questions</strong></span><span><strong>{durationEstimate}</strong></span>
         <div className="mission-order" aria-label="Question order"><span className="sr-only">Mission order: {composition.filter(block => selected.includes(block.subject)).map(block => `${block.questions} ${subjectNames[block.subject].toLowerCase()}`).join(' → ')}.</span>{selected.map(subject => <span key={subject}><UiIcon name={subject === 'phonics' ? 'phonics' : subject} size={20} />{composition.filter(block => block.subject === subject).reduce((sum, block) => sum + block.questions, 0)}</span>)}</div>
       </div>
-      {(selected.some(subject => subject === 'words' || subject === 'spelling') && (!enabled.length || unready.length || (selected.includes('words') && needsCues))) && <p className="preflight-alert" role="alert">{!enabled.length ? 'Ask a parent to add words.' : selected.includes('words') && needsCues ? 'Ask a parent to review the mission sounds.' : `${unready.length} words need parent audio review.`}{Boolean(unready.length) && <span className="sr-only"> Words needing review: {unready.map(word => word.displayText).join(', ')}.</span>}</p>}
-      {selected.includes('phonics') && !readiness.phonics && <p className="preflight-alert" role="alert">Sounds need parent approved recordings.</p>}
-      {selected.includes('math') && !readiness.math && <p className="preflight-alert" role="alert">Ask a parent to enable Math questions.</p>}
+      {(selected.some(subject => !readiness[subject].ready) || invalidMixedSubjects.length > 0) && <p className="preflight-alert" role="alert">
+        <UiIcon name="parent" size={18} /> Parent review needed.
+        <span className="sr-only">{selected.filter(subject => !readiness[subject].ready).map(subject => readinessMessage(subject, readiness[subject])).join(' ')}
+          {selected.filter(subject => !readiness[subject].ready).flatMap(subject => readiness[subject].words).length > 0
+            ? ` Words needing review: ${[...new Set(selected.filter(subject => !readiness[subject].ready).flatMap(subject => readiness[subject].words.map(word => word.displayText)))].join(', ')}.` : ''}
+          {invalidMixedSubjects.length > 0 ? ` Mission setup changed for ${invalidMixedSubjects.map(subject => subjectNames[subject]).join(' and ')}. Ask a parent to review the subject order.` : ''}
+          Hold Parent area for 3 seconds to review these requirements.
+        </span>
+      </p>}
       {!selected.length && <p className="preflight-alert" role="alert">Choose a subject, or ask a parent to set up questions.</p>}
-      {(profile.narrationVolume ?? 1) === 0 && selected.some(subject => subject !== 'math') && <p className="preflight-alert" role="alert">Ask a parent to turn narration up.</p>}
       {wordOnly && enabled.length === 1 && <p className="preflight-note">Teaching practice · one word</p>}
       {!availableOverride && available.length > 0 && available.length < selected.length && <button className="button secondary" aria-label={`Continue with ${available.map(subject => subjectNames[subject]).join(' + ')} only`} disabled={launching} onClick={() => setAvailableOverride(available)}>Continue with ready subjects</button>}
       <p className="preflight-note sr-only">{selected.some(subject => subject !== 'spelling') ? profile.precision ? 'Tap a pod to steer.' : 'Use touch and drag or the arrow keys.' : 'Listen and type each word.'} Pause or finish whenever you need.</p>

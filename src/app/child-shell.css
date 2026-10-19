@@ -5,7 +5,7 @@
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   width: 100%;
-  height: var(--mobile-viewport-height, 100dvh);
+  height: 100%;
   min-height: 0;
   overflow: hidden;
   padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
@@ -15,12 +15,12 @@
 .child-screen *, .builder-shell * { min-width: 0; }
 .storage-loading-screen { grid-template-rows: minmax(0, 1fr); place-items: center; }
 .storage-loading-content { display: grid; justify-items: center; gap: 12px; max-width: 420px; text-align: center; }
-.storage-loading-content > svg { width: clamp(36px, 12vh, 64px); height: clamp(36px, 12vh, 64px); color: #80ecd9; }
-.storage-loading-content h1 { margin: 0; font-size: clamp(20px, 4vw, 30px); }
+.storage-loading-content > svg { width: clamp(36px, 12cqh, 64px); height: clamp(36px, 12cqh, 64px); color: #80ecd9; }
+.storage-loading-content h1 { margin: 0; font-size: clamp(20px, 4cqw, 30px); }
 .storage-loading-content p { margin: 0; font-size: 14px; }
 .storage-loading-content .button { display: flex; align-items: center; gap: 8px; min-height: 48px; }
 .child-toolbar { position: relative; z-index: 5; display: flex; align-items: center; justify-content: space-between; min-height: 48px; gap: 8px; }
-.child-toolbar > strong { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(15px, 2.5vw, 20px); text-align: center; }
+.child-toolbar > strong { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(15px, 2.5cqw, 20px); text-align: center; }
 .toolbar-actions { display: flex; flex-shrink: 0; align-items: center; gap: 4px; }
 .toolbar-actions .hold-button-compact { min-width: 44px; flex: 0 0 44px; }
 .toolbar-actions .page-speech { margin: 0; }
@@ -35,14 +35,14 @@
 .hangar-brand strong span { color: #80ecd9; }
 .hangar-brand .brand-mark { color: #ffd174; font-size: 29px; }
 .hangar-toolbar .toolbar-actions { gap: 4px; }
-.cloud-menu-status { position: absolute; top: calc(env(safe-area-inset-top) + 54px); right: max(12px, env(safe-area-inset-right)); z-index: 4; max-width: 40vw; font-size: 9px; color: #9eb0c9; text-align: right; }
+.cloud-menu-status { position: absolute; top: calc(env(safe-area-inset-top) + 54px); right: max(12px, env(safe-area-inset-right)); z-index: 4; max-width: 40cqw; font-size: 9px; color: #9eb0c9; text-align: right; }
 .hangar-screen .cloud-menu-status { width: 20px; padding: 0; margin: 0; }
 .hangar-main { display: grid; grid-template-rows: minmax(0, 1fr) auto auto; align-items: center; justify-items: center; min-height: 0; padding: 0 0 4px; }
 .hangar-sky { position: relative; display: grid; place-items: center; width: min(100%, 650px); height: 100%; min-height: 0; overflow: hidden; isolation: isolate; border-radius: 34px; background: radial-gradient(circle at 18% 27%, #e4f4ff 0 1px, transparent 2px) 0 0 / 53px 63px, radial-gradient(circle at 78% 58%, #9bc8ff 0 1px, transparent 2px) 0 0 / 77px 89px, linear-gradient(180deg, #0b1732, #111e3b 66%, #1d2744); animation: sky-drift 35s linear infinite; }
 .hangar-sky > .expansion-map-preview { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .32; image-rendering: pixelated; }
-.hangar-planet { position: absolute; right: 6%; top: 9%; width: clamp(88px, 21vh, 188px); aspect-ratio: 1; border-radius: 50%; background: linear-gradient(145deg, #7894cc, #344b78 62%, #233456); box-shadow: inset -18px -15px 24px #0b163d, 0 0 55px #5879bf33; opacity: .77; }
-.hangar-glow { position: absolute; left: 50%; top: 42%; width: min(65vw, 390px); aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%); background: radial-gradient(circle, #57dfd322, #5395ff0c 43%, transparent 70%); }
-.hangar-ship { position: absolute; top: 48%; left: 50%; width: clamp(160px, 42vw, 240px); height: auto; aspect-ratio: 1; transform: translate(-50%, -50%); animation: ship-float 4.5s ease-in-out infinite; filter: drop-shadow(0 0 30px #6dfbe044); }
+.hangar-planet { position: absolute; right: 6%; top: 9%; width: clamp(88px, 21cqh, 188px); aspect-ratio: 1; border-radius: 50%; background: linear-gradient(145deg, #7894cc, #344b78 62%, #233456); box-shadow: inset -18px -15px 24px #0b163d, 0 0 55px #5879bf33; opacity: .77; }
+.hangar-glow { position: absolute; left: 50%; top: 42%; width: min(65cqw, 390px); aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%); background: radial-gradient(circle, #57dfd322, #5395ff0c 43%, transparent 70%); }
+.hangar-ship { position: absolute; top: 48%; left: 50%; width: clamp(160px, 42cqw, 240px); height: auto; aspect-ratio: 1; transform: translate(-50%, -50%); animation: ship-float 4.5s ease-in-out infinite; filter: drop-shadow(0 0 30px #6dfbe044); }
 .hangar-ship > .modular-ship { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
 .hangar-ship > .builder-trail { position: absolute; top: 74%; bottom: auto; left: 50%; transform: translateX(-50%); }
 .hangar-caption { position: absolute; left: 12px; bottom: 12px; display: flex; align-items: center; gap: 8px; padding: 7px 10px; border: 1px solid #8fb4d34a; border-radius: 18px; background: #071127cc; }
@@ -52,15 +52,15 @@
 .hangar-caption small { color: #aec0d9; font-size: 9px; }
 .hangar-actions { display: flex; width: min(100%, 500px); justify-content: center; gap: 12px; padding: 9px 0; }
 .hangar-actions .button { display: grid; justify-items: center; align-content: center; gap: 0; padding: 4px 16px; border-radius: 20px; }
-.hangar-actions .hangar-play { width: min(62%, 270px); min-height: clamp(66px, 11vh, 100px); font-size: clamp(20px, 4vw, 26px); }
-.hangar-actions .hangar-build { min-width: 96px; min-height: clamp(66px, 11vh, 100px); }
+.hangar-actions .hangar-play { width: min(62%, 270px); min-height: clamp(66px, 11cqh, 100px); font-size: clamp(20px, 4cqw, 26px); }
+.hangar-actions .hangar-build { min-width: 96px; min-height: clamp(66px, 11cqh, 100px); }
 .hangar-menu { display: flex; justify-content: center; gap: 8px; padding: 4px 0 0; }
 .menu-tile { display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 6px 13px; border: 1px solid #35496b; border-radius: 14px; background: #111d36c9; color: #dce8fa; font-size: 12px; font-weight: 700; cursor: pointer; }
 .menu-tile svg { width: 19px; height: 19px; }
 .preflight-screen { grid-template-rows: auto minmax(0, 1fr) auto; }
-.preflight-content { display: flex; flex-direction: column; justify-content: center; gap: clamp(6px, 1.5vh, 14px); min-height: 0; padding: 6px 0; }
+.preflight-content { display: flex; flex-direction: column; justify-content: center; gap: clamp(6px, 1.5cqh, 14px); min-height: 0; padding: 6px 0; }
 .subject-tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
-.subject-tile { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 5px; min-width: 0; min-height: clamp(64px, 11vh, 100px); padding: 6px 2px; border: 1px solid #496084; border-radius: 15px; color: #e3efff; background: #132343; font-size: clamp(10px, 2.3vw, 13px); font-weight: 750; cursor: pointer; }
+.subject-tile { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 5px; min-width: 0; min-height: clamp(64px, 11cqh, 100px); padding: 6px 2px; border: 1px solid #496084; border-radius: 15px; color: #e3efff; background: #132343; font-size: clamp(10px, 2.3cqw, 13px); font-weight: 750; cursor: pointer; }
 .subject-tile[aria-pressed=true] { border-color: #86f0df; color: #fff; background: #14433f; box-shadow: inset 0 0 0 2px #6be8d577, 0 0 22px #6be8d522; }
 .subject-tile:disabled { opacity: .4; cursor: default; }
 .mixed-picker-compact { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
@@ -81,8 +81,8 @@
 .child-bottom-actions .launch-button { display: flex; width: min(100%, 420px); min-height: 60px; border-radius: 18px; font-size: 20px; }
 .results-screen { grid-template-rows: auto minmax(0, 1fr) auto auto auto; }
 .result-hero { display: grid; align-content: center; justify-items: center; min-height: 0; text-align: center; }
-.result-hero h1 { margin: 5px 0; overflow-wrap: anywhere; font-size: clamp(21px, 4vw, 36px); }
-.result-ship-frame { position: relative; display: grid; place-items: center; width: min(46vw, 270px); height: min(26vh, 190px); overflow: hidden; border-radius: 23px; background: #132343; }
+.result-hero h1 { margin: 5px 0; overflow-wrap: anywhere; font-size: clamp(21px, 4cqw, 36px); }
+.result-ship-frame { position: relative; display: grid; place-items: center; width: min(46cqw, 270px); height: min(26cqh, 190px); overflow: hidden; border-radius: 23px; background: #132343; }
 .result-ship-frame .expansion-map-preview { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .42; }
 .result-ship-frame .result-ship { position: relative; width: 100px; height: 100px; image-rendering: pixelated; }
 .result-hero .earned-stars { display: flex; align-items: center; gap: 7px; margin: 2px 0; color: #ffda7e; font-size: 21px; font-weight: 850; }
@@ -119,9 +119,11 @@
 .parent-device-settings { margin: 24px 0; padding: 12px 18px; border: 1px solid #35415f; border-radius: 14px; }
 .parent-device-settings > summary { font-weight: 700; }
 .parent-device-settings .setup-card { padding: 16px 0; }
+.app-shell:has(.parent-page) { height: 100%; overflow-y: auto; overscroll-behavior: contain; padding-bottom: max(20px, env(safe-area-inset-bottom)); }
+.app-shell:has(.parent-page) .parent-page { min-height: 100%; }
 @keyframes sky-drift { from { background-position: 0 0, 0 0, center; } to { background-position: 0 190px, 0 130px, center; } }
 @keyframes ship-float { 0%, 100% { transform: translate(-50%, -50%); } 50% { transform: translate(-50%, calc(-50% - 8px)); } }
-@media (max-height: 650px) {
+@container wordship (max-height: 650px) {
   .hangar-sky { min-height: 210px; }
   .hangar-main { grid-template-rows: minmax(0, 1fr) auto auto; }
   .hangar-actions .hangar-play, .hangar-actions .hangar-build { min-height: 58px; }
@@ -131,7 +133,7 @@
   .mission-summary { padding: 5px; }
   .child-bottom-actions .launch-button { min-height: 54px; }
 }
-@media (max-width: 370px) {
+@container wordship (max-width: 370px) {
   .hangar-brand { font-size: 14px; gap: 3px; }
   .hangar-brand .brand-mark { font-size: 22px; }
   .child-screen { padding-left: max(8px, env(safe-area-inset-left)); padding-right: max(8px, env(safe-area-inset-right)); }

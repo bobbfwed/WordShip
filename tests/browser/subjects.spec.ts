@@ -86,7 +86,9 @@ test('silent math keeps answer private; wrong then Help shows accurate dots and 
 });
 test('missing sounds require an explicit available-subject choice; all disabled stays disabled after reload', async ({ page }) => {
   await seed(page, 'mixed'); await page.getByRole('button', { name: 'Play mission' }).click();
-  await expect(page.getByRole('button', { name: 'Start mixed mission' })).toBeDisabled(); await expect(page.getByText('Sounds need parent approved recordings.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start mixed mission' })).toBeDisabled();
+  await expect(page.getByRole('alert')).toContainText('Parent review needed.');
+  await expect(page.getByRole('alert')).toContainText(/Sounds needs a parent to .*approve/);
   await page.getByRole('button', { name: 'Continue with Math only' }).click(); await expect(page.getByRole('button', { name: 'Start math mission' })).toBeEnabled();
   await openParent(page); for (const name of ['Words', 'Sounds', 'Math']) await page.getByRole('checkbox', { name: `Enable ${name}`, exact: true }).uncheck();
   await page.getByRole('button', { name: 'Save parent settings' }).click(); await expect(page.getByText('Parent settings saved.', { exact: true })).toBeVisible();

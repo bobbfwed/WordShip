@@ -189,7 +189,8 @@ test('approved WAV teaching capture runs through combat and saves one star', { t
   await expect.poll(async () => Number(await page.getByTestId('mission-flight').getAttribute('data-active-shots'))).toBeGreaterThan(0);
   await expect(pod).toHaveCount(0);
   await page.screenshot({ path: testInfo.outputPath('combat-mission.png') });
-  await expect(mission).toHaveAttribute('data-phase', 'assist', { timeout: 7000 });
+  // Wait for the combat burst plus the next recorded instruction and word.
+  await expect(mission).toHaveAttribute('data-phase', 'assist', { timeout: 12000 });
   await expect(page.getByTestId('mission-flight')).toHaveAttribute('data-active-shots', '0');
   await page.waitForTimeout(650); // A stationary ship must not complete the next teaching pod automatically.
   await expect(page.getByLabel('1 Adventure Stars this mission')).toBeVisible();

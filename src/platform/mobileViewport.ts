@@ -3,7 +3,7 @@
  * viewport shrinks when the on-screen keyboard opens, unlike the layout
  * viewport used by `100vh` on several mobile browsers.
  *
- * Call from a page-scoped effect and invoke the returned function on cleanup.
+ * Attach once from AppFrame's app-scoped effect and clean up on unmount.
  */
 export function attachMobileViewport(target: Window = window): () => void {
   const root = target.document.documentElement;

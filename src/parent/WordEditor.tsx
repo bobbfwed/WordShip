@@ -12,6 +12,7 @@ import { SubjectSettingsPanel, SubjectEvidence, PhonicsPanel } from './SubjectPa
 import type { PhonicsItem } from '../learning/challenges';
 import { ProfilePanel } from './ProfilePanel';
 import { PacingPanel } from './PacingPanel';
+import { MissionReadinessPanel } from './MissionReadinessPanel';
 import './parent-navigation.css';
 
 type Props = { repository: IndexedDBProfileRepository; profile: Profile; words: Word[]; assets: AudioAsset[];
@@ -28,6 +29,7 @@ type Props = { repository: IndexedDBProfileRepository; profile: Profile; words: 
 export function WordEditor(props: Props) {
   const [paste, setPaste] = useState('');
   const [status, setStatus] = useState('');
+  const [voiceStatus, setVoiceStatus] = useState('');
   const [busy, setBusy] = useState(false);
   const [transferBusy, setTransferBusy] = useState(false);
   useEffect(() => { props.onNavigationBusyChange?.(busy || transferBusy); }, [busy, transferBusy, props.onNavigationBusyChange]);
@@ -83,6 +85,15 @@ export function WordEditor(props: Props) {
     finally { setBusy(false); }
   }
 
+  async function saveWordVoice() {
+    setBusy(true); setVoiceStatus('');
+    try {
+      await props.repository.updatePreferences({ voiceURI: settings.voiceURI, remoteVoiceConsent: settings.remoteVoiceConsent }, props.profile.id);
+      await props.onRefresh(); setVoiceStatus('Word voice saved. Preview each new word, then approve its pronunciation.');
+    } catch { setVoiceStatus('Could not save the word voice. Try again.'); }
+    finally { setBusy(false); }
+  }
+
   async function previewCues() {
     setBusy(true); setCuesPreviewed(false); setStatus('Playing the three mission cues…');
     try { for (const cue of missionCues) await previewAudio.playFile(cue.path); setCuesPreviewed(true); setStatus('Cues finished. Approve if each instruction sounded clear.'); }
@@ -107,6 +118,7 @@ export function WordEditor(props: Props) {
     <div className="parent-summary"><span>First picks: <strong>{firstChoices.filter(event => event.outcome === 'independent_correct').length} of {firstChoices.length}</strong></span><span>Completed with help: <strong>{profileEvents.filter(event => event.outcome === 'assisted_correct').length}</strong></span><span>Teaching completions: <strong>{profileEvents.filter(event => event.outcome === 'modeled_completion').length}</strong></span></div>
     <SubjectEvidence events={profileEvents} sounds={props.sounds} words={props.words} />
     <PacingPanel profileId={props.profile.id} sessions={props.sessions} events={props.events} stars={props.stars} ownedParts={props.ownedParts} />
+    <MissionReadinessPanel profile={props.profile} words={props.words} sounds={props.sounds} assets={props.assets} voices={props.voices} />
     <SubjectSettingsPanel profile={settings} onChange={changeSettings} />
     <button className="button primary" disabled={busy} onClick={() => void saveSettings()}>Save parent settings</button>
     <p role="status" className="feedback">{status}</p>
@@ -128,18 +140,26 @@ export function WordEditor(props: Props) {
       <label className="check-label"><input type="checkbox" checked={settings.precision ?? false} onChange={event => changeSettings({ ...settings, precision: event.target.checked })} />Precision controls: tap/click a pod to command capture.</label>
       <label className="check-label"><input type="checkbox" checked={settings.reducedEffects ?? matchMedia('(prefers-reduced-motion: reduce)').matches} onChange={event => changeSettings({ ...settings, reducedEffects: event.target.checked })} />Reduced effects: calmer engine, fewer particles, no shake.</label>
       <label className="check-label"><input type="checkbox" checked={settings.screenShake ?? !matchMedia('(prefers-reduced-motion: reduce)').matches} onChange={event => changeSettings({ ...settings, screenShake: event.target.checked })} />Brief screen shake after enemy damage during combat. Reduced effects always disables shake.</label>
-      <label className="field-label" htmlFor="parent-voice">Whole-word device voice</label>
-      <select id="parent-voice" value={settings.voiceURI} onChange={event => changeSettings({ ...settings, voiceURI: event.target.value })}>
-        <option value="">Use approved recordings</option>
-        {props.voices.map(voice => <option key={voice.voiceURI} value={voice.voiceURI}>{voice.name} ({voice.localService ? 'local' : 'remote'})</option>)}
-      </select>
-      <label className="check-label"><input type="checkbox" checked={settings.remoteVoiceConsent} onChange={event => changeSettings({ ...settings, remoteVoiceConsent: event.target.checked })} />Allow remote device speech to process word text. Recordings stay local.</label>
       {(['narrationVolume', 'effectsVolume', 'musicVolume'] as const).map((key, index) => <label className="volume-label" key={key}>{['Narration', 'Effects', 'Music'][index]}<input aria-label={`${['Narration', 'Effects', 'Music'][index]} volume`} type="range" min={0} max={1} step={.05} value={settings[key] ?? [1, .35, .12][index]} onChange={event => changeSettings({ ...settings, [key]: Number(event.target.value) })} /></label>)}
-      <p className="fine-print">The selected voice speaks throughout the game, including reviewed words with saved recordings. Save before previewing individual words below. Turning narration off prevents audio-dependent missions from launching.</p>
+      <p className="fine-print">Turning narration off prevents audio-dependent missions from launching.</p>
     </section>
     <section aria-labelledby="word-list-heading"><h2 id="word-list-heading">Your words · {props.words.length}</h2>
       <p>Preview and approve each word’s pronunciation. The starter files were synthesized with Microsoft David; they are not human recordings or phonics clips.</p>
-      {props.words.map(word => <WordRow key={`${restoreGeneration}:${word.id}`} {...props} word={word} previewAudio={previewAudio} />)}
+      <div className="parent-panel" id="word-audio-settings">
+        <label className="field-label" htmlFor="parent-voice">Whole-word device voice</label>
+        <select id="parent-voice" value={settings.voiceURI} onChange={event => { setVoiceStatus(''); changeSettings({ ...settings, voiceURI: event.target.value }); }}>
+          <option value="">Use approved recordings</option>
+          {settings.voiceURI && !props.voices.some(voice => voice.voiceURI === settings.voiceURI) && <option value={settings.voiceURI}>Saved voice unavailable on this device</option>}
+          {props.voices.map(voice => <option key={voice.voiceURI} value={voice.voiceURI}>{voice.name} ({voice.localService ? 'local' : 'remote'})</option>)}
+        </select>
+        <label className="check-label"><input type="checkbox" checked={settings.remoteVoiceConsent} onChange={event => { setVoiceStatus(''); changeSettings({ ...settings, remoteVoiceConsent: event.target.checked }); }} />Allow remote device speech to process word text. Recordings stay local.</label>
+        <button className="button secondary" disabled={busy} onClick={() => void saveWordVoice()}>Save word voice</button>
+        <p role="status" className="feedback">{voiceStatus}</p>
+        <p>For new words, choose a device voice, save it here, then open each word to preview and approve it. You can also upload, preview and approve a whole-word recording.</p>
+        {settings.voiceURI && !props.voices.some(voice => voice.voiceURI === settings.voiceURI) && <p role="alert">The saved voice is unavailable on this device. Choose an available voice and save it here.</p>}
+        <p className="fine-print">The selected voice speaks throughout the game, including reviewed words with recordings. Saving the word voice keeps other unsaved parent settings for you to save separately.</p>
+      </div>
+      {props.words.map(word => <WordRow key={`${restoreGeneration}:${word.id}`} {...props} word={word} selectedVoiceURI={settings.voiceURI} remoteVoiceConsent={settings.remoteVoiceConsent} />)}
     </section>
     </fieldset>
     {props.deviceSettings && <fieldset className="parent-device-settings" disabled={transferBusy}><legend>Device and pilot settings</legend>{props.deviceSettings}</fieldset>}
@@ -151,51 +171,85 @@ export function WordEditor(props: Props) {
   </main>;
 }
 
-function WordRow(props: Props & { word: Word; previewAudio: AudioPreview }) {
+function WordRow(props: Props & { word: Word; selectedVoiceURI: string; remoteVoiceConsent: boolean }) {
   const [draft, setDraft] = useState(props.word);
   const [status, setStatus] = useState('');
-  const [previewed, setPreviewed] = useState<'recording' | 'tts' | null>(null);
+  const [previewed, setPreviewed] = useState<{ kind: 'recording' | 'tts'; fingerprint: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  const audio = props.previewAudio;
-  const voice = props.voices.find(entry => entry.voiceURI === props.profile.voiceURI);
+  const latestSavedWord = useRef(props.word);
+  const audio = useMemo(() => new AudioPreview(), []);
+  const mounted = useRef(true);
+  const previewRun = useRef(0);
+  const previewing = useRef(false);
+  const voice = props.voices.find(entry => entry.voiceURI === props.selectedVoiceURI);
+  const voiceSelectionSaved = props.selectedVoiceURI === props.profile.voiceURI && props.remoteVoiceConsent === props.profile.remoteVoiceConsent;
   const bundle = starterRecordings.find(asset => asset.transcript === draft.normalizedText);
-  const recording = recordingFor(draft, props.assets, false) ?? bundle?.path;
+  const uploaded = Boolean(draft.audioRef && !draft.audioRef.startsWith('bundled-word-'));
+  const recording = recordingFor(draft, props.assets, false) ?? (uploaded ? undefined : bundle?.path);
+  const asset = props.assets.find(entry => entry.id === draft.audioRef);
+  const sourceId = draft.audioRef && draft.audioRef.startsWith('bundled-word-') ? draft.audioRef : draft.audioRef ?? bundle?.id ?? 'none';
+  const fingerprint = JSON.stringify([props.profile.id, draft.id, draft.normalizedText, draft.displayText, draft.pronunciationOverride ?? '', sourceId, asset?.hash,
+    props.selectedVoiceURI, props.remoteVoiceConsent, voice?.lang, voice?.localService, voiceSelectionSaved]);
+  const currentFingerprint = useRef(fingerprint);
+  currentFingerprint.current = fingerprint;
+  function cancelPreview() {
+    previewRun.current++;
+    audio.cancel(); setPreviewed(null);
+    if (previewing.current) { previewing.current = false; setBusy(false); setStatus('Preview changed. Listen again before approving.'); }
+  }
+  useEffect(() => { cancelPreview(); }, [fingerprint, recording]);
+  useEffect(() => {
+    if (JSON.stringify(latestSavedWord.current) !== JSON.stringify(props.word)) {
+      latestSavedWord.current = props.word;
+      setDraft(props.word); setPreviewed(null); audio.cancel();
+    }
+  }, [props.word, audio]);
   const events = props.events.filter(event => event.profileId === props.profile.id && event.subject === 'words' && event.contentId === draft.id);
   const practice = summarizePractice(events, props.profile.timezone);
   const today = localDate(new Date(), props.profile.timezone);
   const factors = weightFactors(draft, today, practice);
   const confusions = recentConfusions(events);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; previewRun.current++; audio.cancel(); };
+  }, [audio]);
 
   async function save(word = draft) {
     setBusy(true);
-    try { await props.repository.saveWord(word); setDraft(word); await props.onRefresh(); setStatus('Word saved.'); }
+    try { await props.repository.saveWord(word); setDraft(word); latestSavedWord.current = word; await props.onRefresh(); setStatus('Word saved.'); }
     catch (error) { setStatus(error instanceof Error ? error.message : 'Could not save. Edits are still here.'); }
     finally { setBusy(false); }
   }
 
   async function preview(kind: 'recording' | 'tts') {
+    const run = ++previewRun.current;
+    previewing.current = true;
+    const stillCurrent = () => mounted.current && run === previewRun.current && fingerprint === currentFingerprint.current;
     setBusy(true); setPreviewed(null); setStatus('Playing preview…');
     let url: string | undefined;
     try {
       if (kind === 'recording' && recording) {
         url = typeof recording === 'string' ? recording : URL.createObjectURL(recording);
         await audio.playFile(url);
-      } else if (kind === 'tts' && voice) await audio.speak(voice, props.profile.remoteVoiceConsent, draft.pronunciationOverride || draft.displayText);
-      else throw new Error('Choose and save a device voice, or upload a recording.');
-      setPreviewed(kind); setStatus('Preview finished. Approve only if the pronunciation is clear.');
-    } catch (error) { setStatus(error instanceof Error ? error.message : 'Preview failed.'); }
-    finally { if (url?.startsWith('blob:')) URL.revokeObjectURL(url); setBusy(false); }
+      } else if (kind === 'tts' && voice && voiceSelectionSaved) await audio.speak(voice, props.remoteVoiceConsent, draft.pronunciationOverride || draft.displayText);
+      else throw new Error('Choose a device voice, save the selection and consent, then preview again.');
+      if (stillCurrent()) { setPreviewed({ kind, fingerprint }); setStatus('Preview finished. Approve only if the pronunciation is clear.'); }
+    } catch (error) { if (stillCurrent()) setStatus(error instanceof Error ? error.message : 'Preview failed.'); }
+    finally {
+      if (url?.startsWith('blob:')) URL.revokeObjectURL(url);
+      if (stillCurrent()) { previewing.current = false; setBusy(false); }
+    }
   }
 
   async function approve() {
-    if (!previewed) return;
-    if (previewed === 'recording' && draft.audioRef && !draft.audioRef.startsWith('bundled-word-')) {
+    if (!previewed || previewed.fingerprint !== fingerprint) return;
+    if (previewed.kind === 'recording' && draft.audioRef && !draft.audioRef.startsWith('bundled-word-')) {
       setBusy(true);
       try { await props.repository.approveAudio(draft); setDraft({ ...draft, audioStatus: 'approved_recording' }); await props.onRefresh(); setStatus('Recording approved.'); }
       catch { setStatus('Could not save approval. Try again.'); }
       finally { setBusy(false); }
-    } else await save({ ...draft, audioRef: previewed === 'recording' ? bundle!.id : null,
-      audioStatus: previewed === 'recording' ? 'approved_recording' : `approved_tts:${voice!.voiceURI}` });
+    } else if (previewed.kind === 'recording' && bundle) await save({ ...draft, audioRef: bundle.id, audioStatus: 'approved_recording' });
+    else if (previewed.kind === 'tts' && voice) await save({ ...draft, audioRef: null, audioStatus: `approved_tts:${voice.voiceURI}` });
     setPreviewed(null);
   }
 
@@ -203,13 +257,14 @@ function WordRow(props: Props & { word: Word; previewAudio: AudioPreview }) {
     setBusy(true); setPreviewed(null);
     try {
       await props.repository.saveAudio(draft, file);
-      const current = (await props.repository.load()).words.find(word => word.id === draft.id)!;
+      const current = (await props.repository.snapshot(props.profile.id)).words.find(word => word.id === draft.id);
+      if (!current) throw new Error('Reload this profile before reviewing the recording.');
       setDraft(current); await props.onRefresh(); setStatus('Recording saved. Preview it, then approve the pronunciation.');
     } catch (error) { setStatus(error instanceof Error ? error.message : 'Could not save the recording.'); }
     finally { setBusy(false); }
   }
 
-  return <details className="word-row" onToggle={event => { if (!event.currentTarget.open) audio.cancel(); }}>
+  return <details className="word-row" onToggle={event => { if (!event.currentTarget.open) cancelPreview(); }}>
     <summary><strong>{draft.displayText}</strong><span>{draft.active ? draft.priority : 'archived'} · {practice.status} · {draft.audioStatus.startsWith('approved') ? 'audio reviewed' : 'needs audio review'}</span></summary>
     <div className="word-fields">
       <label>Introduced date<input type="date" aria-label={`${draft.normalizedText} introduced date`} max={today} value={draft.introducedDate} onChange={event => setDraft({ ...draft, introducedDate: event.target.value })} /></label>
@@ -224,9 +279,13 @@ function WordRow(props: Props & { word: Word; previewAudio: AudioPreview }) {
     <div className="button-row">
       <button className="button secondary" disabled={busy} onClick={() => void save()}>Save {draft.normalizedText}</button>
       {recording && <button className="button secondary" disabled={busy} onClick={() => void preview('recording')}>Preview {draft.normalizedText} recording</button>}
-      <button className="button secondary" disabled={busy || !voice || (!voice.localService && !props.profile.remoteVoiceConsent)} onClick={() => void preview('tts')}>Preview {draft.normalizedText} voice</button>
-      <button className="button primary" disabled={busy || !previewed} onClick={() => void approve()}>Approve {draft.normalizedText} pronunciation</button>
+      <button className="button secondary" disabled={busy || !voice || !voiceSelectionSaved || (!voice.localService && !props.remoteVoiceConsent)} onClick={() => void preview('tts')}>Preview {draft.normalizedText} voice</button>
+      <button className="button primary" disabled={busy || !previewed || previewed.fingerprint !== fingerprint} onClick={() => void approve()}>Approve {draft.normalizedText} pronunciation</button>
     </div>
+    {(!voice || !voiceSelectionSaved || (!voice.localService && !props.remoteVoiceConsent)) && <p>
+      {!voiceSelectionSaved ? 'Save the word voice before previewing.' : !props.selectedVoiceURI ? 'Choose a device voice for this word, or upload a recording.' : !voice ? 'The saved voice is unavailable on this device.' : 'Choose a local voice or allow remote device speech.'}{' '}
+      <button type="button" className="button secondary" onClick={() => { const select = document.getElementById('parent-voice'); select?.scrollIntoView({ block: 'center' }); select?.focus({ preventScroll: true }); }}>Voice settings</button>
+    </p>}
     <label className="field-label">Upload a whole-word recording (under 5 MB)<input aria-label={`Upload ${draft.normalizedText} recording`} type="file" accept="audio/wav,audio/x-wav,audio/mpeg,audio/mp4,audio/ogg,audio/webm" disabled={busy} onChange={event => { const file = event.target.files?.[0]; if (file) void upload(file); }} /></label>
     <p className="feedback" role="status">{status}</p>
     <p>First picks: {practice.independentCorrect} of {practice.eligibleFirstChoices}. Completed with help: {practice.assistedCompletions}. Teaching: {practice.teachingCompletions}. Unanswered or interrupted: {practice.unanswered}.</p>

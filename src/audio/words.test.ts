@@ -100,6 +100,12 @@ describe('global game voice', () => {
     expect(audioEligible(word, [], newProfile(), [])).toBe(true);
   });
 
+  it('does not mark an empty uploaded recording ready for a recording-only profile', () => {
+    const uploaded = { ...word, audioRef: 'empty-audio', audioStatus: 'approved_recording' };
+    const assets = [{ id: 'empty-audio', wordId: word.id, transcript: word.normalizedText, approved: true, mimeType: 'audio/wav', hash: 'empty', blob: new Blob([], { type: 'audio/wav' }) }];
+    expect(audioEligible(uploaded, assets, newProfile(), [])).toBe(false);
+  });
+
   it('speaks prompts, correction, models and confirmations with the chosen voice instead of clips', async () => {
     vi.stubGlobal('AudioContext', class { resume = async () => {}; close = async () => {}; });
     vi.stubGlobal('SpeechSynthesisUtterance', class { constructor(public text: string) {} });

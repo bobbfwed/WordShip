@@ -1209,7 +1209,9 @@ export class IndexedDBProfileRepository implements ProfileRepository, ProgressRe
     const db = await this.db(), tx = db.transaction(['audio', 'words'], 'readwrite');
     const current = await tx.objectStore('words').get(word.id);
     const audio = current?.audioRef ? await tx.objectStore('audio').get(current.audioRef) : undefined;
-    if (!current || current.profileId !== word.profileId || !audio || audio.wordId !== current.id || audio.transcript !== current.normalizedText) { tx.abort(); await tx.done.catch(() => {}); throw new Error('Upload and preview a recording first.'); }
+    if (!current || current.profileId !== word.profileId || current.audioRef !== word.audioRef || !audio || audio.wordId !== current.id || audio.transcript !== current.normalizedText || !audio.blob || audio.blob.size <= 0) {
+      tx.abort(); await tx.done.catch(() => {}); throw new Error('Upload and preview the current recording first.');
+    }
     await tx.objectStore('audio').put({ ...audio, approved: true });
     await tx.objectStore('words').put({ ...current, audioStatus: 'approved_recording' });
     await tx.done;

@@ -62,7 +62,7 @@
   min-height: 44px;
 }
 
-@media (max-width: 420px) {
+@container wordship (max-width: 420px) {
   .mixed-subject-picker { padding: .75rem; }
   .mixed-subject-picker-heading { align-items: flex-start; }
   .mixed-subject-options { grid-template-columns: minmax(0, 1fr); }
