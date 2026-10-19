@@ -41,6 +41,10 @@ try {
     return `| ${displayName(id)} | ${d.enemyCount} | ${d.enemyHealth} | ${d.enemySpeed} |`;
   });
   const starTotal = requirementForOrdinal('gameplay', gameplayUnlockIds.length).amount;
+  const gameplayGaps = gameplayUnlockIds.map((_, i) => gapFor('gameplay', i + 1).gap);
+  const laterGameplayGaps = gameplayGaps.slice(7);
+  const minGameplayGap = Math.min(...laterGameplayGaps);
+  const maxGameplayGap = Math.max(...laterGameplayGaps);
   const cosmeticTotal = requirementForOrdinal('cosmetic', cosmeticUnlockIds.length).amount;
   const combatSeconds = subjectTier => subjects.combatBurstDuration(subjectTier);
   const spellingSeconds = subjectTier => combatSeconds(subjectTier) / 1000 + defaults.spelling.combatTransitionExtraMs / 1000;
@@ -50,7 +54,7 @@ try {
   });
   const combatOnlyRows = Array.from({ length: 6 }, (_, tier) => {
     const ordinary = combatSeconds(tier) / 1000, spelling = spellingSeconds(tier);
-    return `| ${tier + 1} | ${fmt(30 * ordinary / 60)} | ${fmt(36 * ordinary / 60)} | ${fmt(30 * spelling / 60)} | ${fmt(36 * spelling / 60)} |`;
+    return `| ${tier + 1} | ${fmt(minGameplayGap * ordinary / 60)} | ${fmt(maxGameplayGap * ordinary / 60)} | ${fmt(minGameplayGap * spelling / 60)} | ${fmt(maxGameplayGap * spelling / 60)} |`;
   });
   const scenarioRows = rates.map(rate => {
     const ordinaryBudget = 60 / rate - combatSeconds(5) / 1000;
@@ -69,7 +73,7 @@ Each player-completed learning question awards one Star, including assisted or m
 |---:|---|---:|---:|---:|---:|---:|
 ${starRows.join('\n')}
 
-The 45th reward is reached at ${starTotal} Stars. The first seven cumulative thresholds are ${Array.from({ length: 7 }, (_, i) => requirementForOrdinal('gameplay', i + 1).amount).join(', ')} and remain fixed. Later gameplay gaps use base ${defaults.progression.expandedGameplay.baseGap}, increasing by ${defaults.progression.expandedGameplay.gapIncrease} every ${defaults.progression.expandedGameplay.gapIncreaseEvery} ordinals. Those values can be tuned after measurement; no change is proposed here.
+The 45th reward is reached at ${starTotal} Stars. The first seven cumulative thresholds are ${Array.from({ length: 7 }, (_, i) => requirementForOrdinal('gameplay', i + 1).amount).join(', ')} and remain fixed. Later gameplay gaps use base ${defaults.progression.expandedGameplay.baseGap}, increasing by ${defaults.progression.expandedGameplay.gapIncrease} every ${defaults.progression.expandedGameplay.gapIncreaseEvery} ordinals. At the hypothetical 4 completed questions/minute, later gaps of ${minGameplayGap}–${maxGameplayGap} Stars represent ${fmt(minGameplayGap / 4)}–${fmt(maxGameplayGap / 4)} minutes. This is an arithmetic illustration, not a measured outcome or guaranteed unlock schedule.
 
 ## Combat limits on question throughput
 
@@ -87,19 +91,19 @@ ${scenarioRows.join('\n')}
 
 ## What the 3–4 minute target implies
 
-For later gameplay gaps of 30–36 Stars, hitting a 3–4 minute interval requires the following successful-question rates. The second table shows the mandatory combat floor at each tier, before any learning prompt or answer time.
+For later gameplay gaps of ${minGameplayGap}–${maxGameplayGap} Stars, hitting a 3–4 minute interval requires the following successful-question rates. The second table shows the mandatory combat floor at each tier, before any learning prompt or answer time.
 
 | Star gap | Rate for 4 min | Rate for 3 min |
 |---:|---:|---:|
-${[30, 36].map((gap, i) => {
+${[minGameplayGap, maxGameplayGap].map((gap, i) => {
   return `| ${gap} | ${fmt(gap / 4)} | ${fmt(gap / 3)} |`;
 }).join('\n')}
 
-| Completed-mission tier | Combat minutes for 30 Stars, ordinary | Combat minutes for 36 Stars, ordinary | Combat minutes for 30 Stars, spelling | Combat minutes for 36 Stars, spelling |
+| Completed-mission tier | Combat minutes for ${minGameplayGap} Stars, ordinary | Combat minutes for ${maxGameplayGap} Stars, ordinary | Combat minutes for ${minGameplayGap} Stars, spelling | Combat minutes for ${maxGameplayGap} Stars, spelling |
 |---:|---:|---:|---:|---:|
 ${combatOnlyRows.join('\n')}
 
-At tier 6, 30 Stars in three minutes (10 questions/minute) is impossible for ordinary play (9 seconds combat-only) and spelling (11 seconds). A four-minute 30-Star interval requires 7.5 questions/minute, above both tier-6 combat ceilings. For a 36-Star gap, even 4 minutes requires 9 questions/minute, which tier-6 combat makes impossible for both subjects. Thus 3–4 minutes cannot hold for every gap, subject mix and mission tier under the fixed combat rule. Measure which early ordinals and typical subject mixes can approach it before tuning later gaps.
+The lower end of the later range is a provisional 3-minute illustration at 4 questions/minute; the upper end is 3.75 minutes at that same hypothetical rate. Actual unlock timing depends on learner pace, subject mix, retries, help, pauses and effective play. These values do not guarantee a reward every 3–4 minutes. Keep the established first seven thresholds unchanged, and gather learner evidence before further tuning. Star earning semantics are unchanged: one per completed learning question, with no passive-time or combat rewards. These estimates do not establish learner speed or educational progress.
 
 ## Salvage cosmetics
 

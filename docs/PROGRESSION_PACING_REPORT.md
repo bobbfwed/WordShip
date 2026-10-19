@@ -15,46 +15,46 @@ Each player-completed learning question awards one Star, including assisted or m
 | 5 | Quad Rail | 40 → 60 | 20 | 10 | 5 | 3.33 |
 | 6 | Magma Station | 60 → 80 | 20 | 10 | 5 | 3.33 |
 | 7 | Fivefold Fan | 80 → 110 | 30 | 15 | 7.5 | 5 |
-| 8 | Stream Laser | 110 → 140 | 30 | 15 | 7.5 | 5 |
-| 9 | Frost Time | 140 → 170 | 30 | 15 | 7.5 | 5 |
-| 10 | Nebula Garden | 170 → 200 | 30 | 15 | 7.5 | 5 |
-| 11 | Hookcaster | 200 → 230 | 30 | 15 | 7.5 | 5 |
-| 12 | Neon Megacity | 230 → 260 | 30 | 15 | 7.5 | 5 |
-| 13 | Boomerang Discs | 260 → 290 | 30 | 15 | 7.5 | 5 |
-| 14 | Chain Thunder | 290 → 321 | 31 | 15.5 | 7.75 | 5.17 |
-| 15 | Zigzag Volt | 321 → 352 | 31 | 15.5 | 7.75 | 5.17 |
-| 16 | Derelict Fleet | 352 → 383 | 31 | 15.5 | 7.75 | 5.17 |
-| 17 | Prism Lance | 383 → 414 | 31 | 15.5 | 7.75 | 5.17 |
-| 18 | Meteor Mortar | 414 → 445 | 31 | 15.5 | 7.75 | 5.17 |
-| 19 | Comet Rain | 445 → 476 | 31 | 15.5 | 7.75 | 5.17 |
-| 20 | Asteroid Quarry | 476 → 508 | 32 | 16 | 8 | 5.33 |
-| 21 | Helix Coils | 508 → 540 | 32 | 16 | 8 | 5.33 |
-| 22 | Coral Moon | 540 → 572 | 32 | 16 | 8 | 5.33 |
-| 23 | Sidewinder | 572 → 604 | 32 | 16 | 8 | 5.33 |
-| 24 | Gravity Well | 604 → 636 | 32 | 16 | 8 | 5.33 |
-| 25 | Crossfire | 636 → 668 | 32 | 16 | 8 | 5.33 |
-| 26 | Prism Rift | 668 → 701 | 33 | 16.5 | 8.25 | 5.5 |
-| 27 | Seeker Drones | 701 → 734 | 33 | 16.5 | 8.25 | 5.5 |
-| 28 | Orbit Blades | 734 → 767 | 33 | 16.5 | 8.25 | 5.5 |
-| 29 | Prism Blossom | 767 → 800 | 33 | 16.5 | 8.25 | 5.5 |
-| 30 | Thunder Belt | 800 → 833 | 33 | 16.5 | 8.25 | 5.5 |
-| 31 | Ricochet Pins | 833 → 866 | 33 | 16.5 | 8.25 | 5.5 |
-| 32 | Frost Lattice | 866 → 900 | 34 | 17 | 8.5 | 5.67 |
-| 33 | Clockwork Orbit | 900 → 934 | 34 | 17 | 8.5 | 5.67 |
-| 34 | Twin Guardian | 934 → 968 | 34 | 17 | 8.5 | 5.67 |
-| 35 | Chain Spark | 968 → 1002 | 34 | 17 | 8.5 | 5.67 |
-| 36 | Event Horizon | 1002 → 1036 | 34 | 17 | 8.5 | 5.67 |
-| 37 | Firefly Swarm | 1036 → 1070 | 34 | 17 | 8.5 | 5.67 |
-| 38 | Solar Wall | 1070 → 1105 | 35 | 17.5 | 8.75 | 5.83 |
-| 39 | Burst Cannon | 1105 → 1140 | 35 | 17.5 | 8.75 | 5.83 |
-| 40 | Rainbow Reactor | 1140 → 1175 | 35 | 17.5 | 8.75 | 5.83 |
-| 41 | Saw Discs | 1175 → 1210 | 35 | 17.5 | 8.75 | 5.83 |
-| 42 | Wave Repeater | 1210 → 1245 | 35 | 17.5 | 8.75 | 5.83 |
-| 43 | Solar Crown | 1245 → 1280 | 35 | 17.5 | 8.75 | 5.83 |
-| 44 | Chrono Echo | 1280 → 1316 | 36 | 18 | 9 | 6 |
-| 45 | Comet Lance | 1316 → 1352 | 36 | 18 | 9 | 6 |
+| 8 | Stream Laser | 110 → 122 | 12 | 6 | 3 | 2 |
+| 9 | Frost Time | 122 → 134 | 12 | 6 | 3 | 2 |
+| 10 | Nebula Garden | 134 → 146 | 12 | 6 | 3 | 2 |
+| 11 | Hookcaster | 146 → 158 | 12 | 6 | 3 | 2 |
+| 12 | Neon Megacity | 158 → 170 | 12 | 6 | 3 | 2 |
+| 13 | Boomerang Discs | 170 → 182 | 12 | 6 | 3 | 2 |
+| 14 | Chain Thunder | 182 → 194 | 12 | 6 | 3 | 2 |
+| 15 | Zigzag Volt | 194 → 206 | 12 | 6 | 3 | 2 |
+| 16 | Derelict Fleet | 206 → 218 | 12 | 6 | 3 | 2 |
+| 17 | Prism Lance | 218 → 230 | 12 | 6 | 3 | 2 |
+| 18 | Meteor Mortar | 230 → 242 | 12 | 6 | 3 | 2 |
+| 19 | Comet Rain | 242 → 254 | 12 | 6 | 3 | 2 |
+| 20 | Asteroid Quarry | 254 → 267 | 13 | 6.5 | 3.25 | 2.17 |
+| 21 | Helix Coils | 267 → 280 | 13 | 6.5 | 3.25 | 2.17 |
+| 22 | Coral Moon | 280 → 293 | 13 | 6.5 | 3.25 | 2.17 |
+| 23 | Sidewinder | 293 → 306 | 13 | 6.5 | 3.25 | 2.17 |
+| 24 | Gravity Well | 306 → 319 | 13 | 6.5 | 3.25 | 2.17 |
+| 25 | Crossfire | 319 → 332 | 13 | 6.5 | 3.25 | 2.17 |
+| 26 | Prism Rift | 332 → 345 | 13 | 6.5 | 3.25 | 2.17 |
+| 27 | Seeker Drones | 345 → 358 | 13 | 6.5 | 3.25 | 2.17 |
+| 28 | Orbit Blades | 358 → 371 | 13 | 6.5 | 3.25 | 2.17 |
+| 29 | Prism Blossom | 371 → 384 | 13 | 6.5 | 3.25 | 2.17 |
+| 30 | Thunder Belt | 384 → 397 | 13 | 6.5 | 3.25 | 2.17 |
+| 31 | Ricochet Pins | 397 → 410 | 13 | 6.5 | 3.25 | 2.17 |
+| 32 | Frost Lattice | 410 → 424 | 14 | 7 | 3.5 | 2.33 |
+| 33 | Clockwork Orbit | 424 → 438 | 14 | 7 | 3.5 | 2.33 |
+| 34 | Twin Guardian | 438 → 452 | 14 | 7 | 3.5 | 2.33 |
+| 35 | Chain Spark | 452 → 466 | 14 | 7 | 3.5 | 2.33 |
+| 36 | Event Horizon | 466 → 480 | 14 | 7 | 3.5 | 2.33 |
+| 37 | Firefly Swarm | 480 → 494 | 14 | 7 | 3.5 | 2.33 |
+| 38 | Solar Wall | 494 → 508 | 14 | 7 | 3.5 | 2.33 |
+| 39 | Burst Cannon | 508 → 522 | 14 | 7 | 3.5 | 2.33 |
+| 40 | Rainbow Reactor | 522 → 536 | 14 | 7 | 3.5 | 2.33 |
+| 41 | Saw Discs | 536 → 550 | 14 | 7 | 3.5 | 2.33 |
+| 42 | Wave Repeater | 550 → 564 | 14 | 7 | 3.5 | 2.33 |
+| 43 | Solar Crown | 564 → 578 | 14 | 7 | 3.5 | 2.33 |
+| 44 | Chrono Echo | 578 → 593 | 15 | 7.5 | 3.75 | 2.5 |
+| 45 | Comet Lance | 593 → 608 | 15 | 7.5 | 3.75 | 2.5 |
 
-The 45th reward is reached at 1352 Stars. The first seven cumulative thresholds are 5, 15, 25, 40, 60, 80, 110 and remain fixed. Later gameplay gaps use base 30, increasing by 1 every 6 ordinals. Those values can be tuned after measurement; no change is proposed here.
+The 45th reward is reached at 608 Stars. The first seven cumulative thresholds are 5, 15, 25, 40, 60, 80, 110 and remain fixed. Later gameplay gaps use base 12, increasing by 1 every 12 ordinals. At the hypothetical 4 completed questions/minute, later gaps of 12–15 Stars represent 3–3.75 minutes. This is an arithmetic illustration, not a measured outcome or guaranteed unlock schedule.
 
 ## Combat limits on question throughput
 
@@ -79,23 +79,23 @@ At the latest tier, the combat-only ceilings are 6.67 ordinary and 5.45 spelling
 
 ## What the 3–4 minute target implies
 
-For later gameplay gaps of 30–36 Stars, hitting a 3–4 minute interval requires the following successful-question rates. The second table shows the mandatory combat floor at each tier, before any learning prompt or answer time.
+For later gameplay gaps of 12–15 Stars, hitting a 3–4 minute interval requires the following successful-question rates. The second table shows the mandatory combat floor at each tier, before any learning prompt or answer time.
 
 | Star gap | Rate for 4 min | Rate for 3 min |
 |---:|---:|---:|
-| 30 | 7.5 | 10 |
-| 36 | 9 | 12 |
+| 12 | 3 | 4 |
+| 15 | 3.75 | 5 |
 
-| Completed-mission tier | Combat minutes for 30 Stars, ordinary | Combat minutes for 36 Stars, ordinary | Combat minutes for 30 Stars, spelling | Combat minutes for 36 Stars, spelling |
+| Completed-mission tier | Combat minutes for 12 Stars, ordinary | Combat minutes for 15 Stars, ordinary | Combat minutes for 12 Stars, spelling | Combat minutes for 15 Stars, spelling |
 |---:|---:|---:|---:|---:|
-| 1 | 2 | 2.4 | 3 | 3.6 |
-| 2 | 2.5 | 3 | 3.5 | 4.2 |
-| 3 | 3 | 3.6 | 4 | 4.8 |
-| 4 | 3.5 | 4.2 | 4.5 | 5.4 |
-| 5 | 4 | 4.8 | 5 | 6 |
-| 6 | 4.5 | 5.4 | 5.5 | 6.6 |
+| 1 | 0.8 | 1 | 1.2 | 1.5 |
+| 2 | 1 | 1.25 | 1.4 | 1.75 |
+| 3 | 1.2 | 1.5 | 1.6 | 2 |
+| 4 | 1.4 | 1.75 | 1.8 | 2.25 |
+| 5 | 1.6 | 2 | 2 | 2.5 |
+| 6 | 1.8 | 2.25 | 2.2 | 2.75 |
 
-At tier 6, 30 Stars in three minutes (10 questions/minute) is impossible for ordinary play (9 seconds combat-only) and spelling (11 seconds). A four-minute 30-Star interval requires 7.5 questions/minute, above both tier-6 combat ceilings. For a 36-Star gap, even 4 minutes requires 9 questions/minute, which tier-6 combat makes impossible for both subjects. Thus 3–4 minutes cannot hold for every gap, subject mix and mission tier under the fixed combat rule. Measure which early ordinals and typical subject mixes can approach it before tuning later gaps.
+The lower end of the later range is a provisional 3-minute illustration at 4 questions/minute; the upper end is 3.75 minutes at that same hypothetical rate. Actual unlock timing depends on learner pace, subject mix, retries, help, pauses and effective play. These values do not guarantee a reward every 3–4 minutes. Keep the established first seven thresholds unchanged, and gather learner evidence before further tuning. Star earning semantics are unchanged: one per completed learning question, with no passive-time or combat rewards. These estimates do not establish learner speed or educational progress.
 
 ## Salvage cosmetics
 

@@ -7,9 +7,9 @@ Date: October 18, 2026 (America/Los_Angeles). Authority: `Wordship_Game_Design.m
 ### Next session priorities
 
 - [ ] Verify both directions of live phone/computer sync, including offline/reconnect. The reconnected Samsung phone's hosted Chrome save is associated with the configured Google account; its queue reached zero with 16 words, 366 practice events, 61 Stars and 108 Salvage. A new live round trip and installed-PWA context remain unverified; see the [phone report](docs/MOBILE_TEST_REPORT.md#october-18-hosted-phone-reconnection-and-sync).
-- [ ] Measure child question throughput and Salvage kills by weapon tier, then tune later unlock gaps. The new [pacing report](docs/PROGRESSION_PACING_REPORT.md) shows why 30-36-Star gaps cannot fit 3-4 minutes at the latest full-burst tiers. No costs or reward rules changed in this round.
+- [ ] Measure real child question throughput and Salvage kills by weapon tier. Later Star gaps now grow from 12 to 15 (first seven thresholds preserved); the new Parent Practice pace panel reports historical mission-only estimates. Validate that provisional tuning with learner play before further changes. Salvage costs and enemy durability remain unchanged pending measurements; see the [pacing report](docs/PROGRESSION_PACING_REPORT.md).
 - [ ] Supply actual phoneme recordings and complete the [parent content review](docs/PHONICS_CONTENT_CHECKLIST.md). Metadata, playback fixtures and whole-word TTS cannot complete that review.
-- [ ] Finish physical installation/relaunch, Android Back, audible/interruption/offline-voice, sustained-performance and iOS checks in the [release checklist](docs/PWA_RELEASE_CHECKLIST.md).
+- [ ] Finish physical installation/standalone relaunch, audible/interruption/offline-voice, sustained-performance and iOS checks in the [release checklist](docs/PWA_RELEASE_CHECKLIST.md). Native Android Back now passes in the tested Chrome QA copy; installed-PWA behavior remains separate.
 
 ### Phone UI refinements: completed October 18
 
@@ -31,7 +31,17 @@ Status of the requested priorities, in order:
 2. **Mobile PWA build prepared and Android checked.** `npm run mobile:build` creates `dist/wordship-mobile.zip`. Touch targets, safe areas, short portrait screens and keyboard-sized viewports have implementation and emulation coverage. Samsung HoneyBoard entry, wrong-letter recovery and native Backspace also passed on hardware after composition and transient-save fixes.
 3. **Continue the mobile release matrix.** Physical Samsung SM-S928U / Android 16 / Chrome 154 checks passed for touch steering, pause, backgrounding, keyboard geometry, builder overflow, hangar updates and cached offline math saves. Follow [the device guide](docs/MOBILE_TEST_GUIDE.md) for remaining iOS Safari/Home Screen, Android installation/back navigation, punctuation/other keyboards, audible quality/interruption and sustained performance checks. The completed checks and limits are recorded in [the report](docs/MOBILE_TEST_REPORT.md).
 
-## Current round: save recovery, update downloads and asset integrity
+## Current round: progression pacing and Android Back
+
+Three Luna agents owned later-Star tuning, the parent pace report and navigation. Sol reviewed their changes, fixed report arithmetic and zero/missing-time cases, integrated parent navigation guards, retained established reload/visible-Back behavior, and added launch-cancellation coverage. No audio assets or earning rules changed.
+
+Later Adventure Star gaps now rise from 12 to 15, with the first seven thresholds still 5, 15, 25, 40, 60, 80 and 110. The 45th reward is at 608 Stars. The 3-3.75-minute illustration assumes four successful completions per minute; it is not measured learner performance or a guaranteed reward. Existing ownership is retained. Salvage costs, enemies and combat durations remain unchanged. Parent Practice pace uses ended, timed missions; filters profiles; deduplicates prompts; distinguishes independent, assisted and modeled completions; excludes incomplete timing; and estimates the next unowned reward. It creates no new logs or cloud writes.
+
+Browser/Android Back returns child menus to the hangar and pauses active missions/flight without discarding them. Repeated Back retains Resume/Finish; parent transfers and pending/failed Salvage saves stay guarded. Forward cannot bypass the Parent hold. Reloads retain the existing hangar behavior, and hangar Back can still leave the site. Visible Home/Finish controls retain their prior purpose.
+
+The physical Samsung QA copy applied `index-BUvoJtn-.js` and passed native Back in Build/Collection/App, repeated Back and Resume in Flight Check/learning, visible Home, origin-unavailable cached relaunch and math saving, Parent pace rendering/gate, and hangar Back to a known blank page. Family profile/words/evidence/grants/inventory checksums matched before and after; the original family child was restored. Final verification passed 261 unit tests, 17 emulator tests, all 44 affected routine cases and 12 PWA cases across completed runs, and the strict production mobile build/asset gate (409 files, 1787-KiB ZIP). This used localhost USB preview, not a Hosting deployment or live cloud earning test. See [commands, review corrections and results](docs/PACING_NAVIGATION_TEST_REPORT.md).
+
+## Previous round: save recovery, update downloads and asset integrity
 
 Three Luna agents handled legacy-save tests, update checking and packaged-asset verification in separate files. Sol reviewed each result, fixed the integration, added a visible startup recovery screen, and strengthened failure/retry tests. No phone tests were attempted.
 

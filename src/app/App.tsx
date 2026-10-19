@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlightDeck } from '../game/FlightDeck';
 import { AudioPreview } from '../audio/preview';
 import { IndexedDBProfileRepository, newProfile, localDate, type Profile, type Word, type ResetCategories } from '../storage/repository';
@@ -23,6 +23,7 @@ import { CloudSyncSettings } from '../parent/CloudSyncSettings';
 import type { CloudUi, AppCloudBridge } from './CloudApp';
 import { UiIcon } from './UiIcon';
 import './child-shell.css';
+import { previousRoute, routeFromHistory, routeState, type ChildRoute } from '../platform/navigation/browserNavigation';
 
 type PlaySession = { id: string; missions: number; played: number; completed: string[] };
 function readPlaySession(): PlaySession {
@@ -72,6 +73,8 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
   const [flying, setFlying] = useState(false);
   const [salvageRun, setSalvageRun] = useState(false);
   const [salvagePending, setSalvagePending] = useState(false);
+  const [salvageFailed, setSalvageFailed] = useState(false);
+  const salvageFailedIds = useRef(new Set<string>());
   const [startingSalvage, setStartingSalvage] = useState(false), [salvageStartError, setSalvageStartError] = useState('');
   const [paused, setPaused] = useState(false);
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
@@ -92,13 +95,89 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
   const [ownedCosmetics, setOwnedCosmetics] = useState<string[]>([]);
   const [loadout, setLoadout] = useState<Loadout>(() => resolveLoadout(undefined, 0));
   const [progressReady, setProgressReady] = useState(false);
-  const [screen, setScreen] = useState<'hangar' | 'builder' | 'parent' | 'preflight' | 'results' | 'activities' | 'collection' | 'appsettings'>('hangar');
+  const [screen, setScreen] = useState<ChildRoute>('hangar');
+  const screenRef = useRef<ChildRoute>(screen);
+  const navigationBusy = useRef(false);
+  const reportNavigationBusy = useCallback((busy: boolean) => { navigationBusy.current = busy; }, []);
+  const runRef = useRef<MissionRun | null>(null);
+  const flightRef = useRef({ flying: false, salvageRun: false, startingSalvage: false, salvagePending: false });
+  const launchingRef = useRef(false);
+  const returningFromParentForward = useRef(false);
+  function navigateScreen(next: ChildRoute) {
+    if (screenRef.current === 'parent' && navigationBusy.current && next !== 'parent') return;
+    if (next !== screenRef.current) {
+      const state = routeState(next);
+      if (screenRef.current === 'hangar') window.history.pushState(state, '', window.location.href);
+      else window.history.replaceState(state, '', window.location.href);
+    }
+    screenRef.current = next; setScreen(next);
+  }
+  function navigateBack() {
+    if (screenRef.current === 'hangar' || (screenRef.current === 'parent' && navigationBusy.current)) return;
+    window.history.back();
+  }
+
+  useEffect(() => {
+    // Relaunches and updates retain the established hangar entry behavior.
+    // Do not restore a Parent route or an in-memory result without its state.
+    window.history.replaceState(routeState('hangar'), '', window.location.href);
+    const onPopState = (event: PopStateEvent) => {
+      if (returningFromParentForward.current) { returningFromParentForward.current = false; return; }
+      const target = routeFromHistory(event.state);
+      const current = screenRef.current;
+      const mission = runRef.current;
+      const flight = flightRef.current;
+      if (launchingRef.current || flight.startingSalvage) stopFlight();
+      if (mission) {
+        mission.mission.pause('user', true);
+        window.history.pushState(routeState(current), '', window.location.href);
+        return;
+      }
+      if (flight.flying || flight.salvageRun) {
+        if (flight.salvagePending) {
+          window.history.pushState(routeState(current), '', window.location.href);
+          return;
+        }
+        setPaused(true);
+        window.history.pushState(routeState(current), '', window.location.href);
+        return;
+      }
+      if (current === 'parent' && navigationBusy.current && target !== 'parent') {
+        window.history.pushState(routeState('parent'), '', window.location.href);
+        return;
+      }
+      if (target === 'parent') {
+        // Forward must never grant the three-second Parent hold.
+        returningFromParentForward.current = true;
+        window.history.back();
+        return;
+      }
+      if (current === 'hangar' && target === 'hangar') {
+        // Reloading a gated page or applying an update may leave a second
+        // hangar entry. Skip it so Back still reaches the preceding site.
+        window.history.back(); return;
+      }
+      if (target && current !== 'hangar' && target !== 'hangar') {
+        // Browser Back follows the same logical parent as the visible Back control.
+        const parent = previousRoute(current);
+        window.history.replaceState(routeState(parent), '', window.location.href);
+        screenRef.current = parent; setScreen(parent);
+        return;
+      }
+      if (target) { screenRef.current = target; setScreen(target); }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
   const [run, setRun] = useState<MissionRun | null>(null);
+  screenRef.current = screen; runRef.current = run;
+  flightRef.current = { flying, salvageRun, startingSalvage, salvagePending: salvagePending || salvageFailed };
   const [result, setResult] = useState<MissionSnapshot | null>(null);
   const [resultRewardPage, setResultRewardPage] = useState(0);
   const [resultPreviousParts, setResultPreviousParts] = useState<string[]>([]);
   const [launchError, setLaunchError] = useState('');
   const [launching, setLaunching] = useState(false);
+  launchingRef.current = launching;
   const [playSession, setPlaySession] = useState<PlaySession>(readPlaySession);
   const idleForUpdate = !run && !salvageRun && !flying && !launching && !startingSalvage && !saving;
   const safeForCloud = loaded && progressReady && idleForUpdate;
@@ -198,7 +277,7 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
     setMixedSelection(included ? (base.includes(subject) ? base : [...base, subject]) : base.filter(item => item !== subject));
   }
 
-  function openParent() { if (salvagePending) return; stopFlight(); setAvailableOverride(null); setMixedSelection(null); setScreen('parent'); void refresh().catch(() => setSaveState('Could not refresh the parent area. Reload to read saved progress.')); }
+  function openParent() { if (salvagePending || salvageFailed) return; stopFlight(); setAvailableOverride(null); setMixedSelection(null); navigateScreen('parent'); void refresh().catch(() => setSaveState('Could not refresh the parent area. Reload to read saved progress.')); }
 
   function updatePreferences(patch: Partial<Pick<Profile, 'voiceURI' | 'remoteVoiceConsent' | 'pageSpeech' | 'subjectMode'>>) {
     const owner = profile.id;
@@ -293,7 +372,7 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
       ...current, missions: current.missions + 1, completed: [...current.completed, run.mission.session.id],
     });
     run.mission.dispose(); run.audio.dispose(); run.release();
-    setResultPreviousParts(ownedParts); setResultRewardPage(0); setRun(null); setResult(snapshot); setScreen('results');
+    setResultPreviousParts(ownedParts); setResultRewardPage(0); setRun(null); setResult(snapshot); navigateScreen('results');
     void refresh().catch(() => setSaveState('Could not refresh the hangar. Reload to read your saved progress.'));
   }
 
@@ -441,31 +520,32 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
     try {
       const inventory = await repository.awardSalvage(id, owner);
       if (latestTimeState.current.profileId !== owner) return;
+      salvageFailedIds.current.delete(id); setSalvageFailed(salvageFailedIds.current.size > 0);
       setSalvage(inventory.salvage ?? 0); setOwnedCosmetics(inventory.ownedCosmetics ?? []);
-    } catch (error) { setSaveState('Salvage could not be saved. Retry saving before leaving this run.'); throw error; }
+    } catch (error) { salvageFailedIds.current.add(id); setSalvageFailed(true); setSaveState('Salvage could not be saved. Retry saving before leaving this run.'); throw error; }
   }
 
   if (!loaded && loadError && screen === 'appsettings') return <main className="child-screen app-settings-screen">
-    <header className="child-toolbar"><button className="icon-button" aria-label="Back to save recovery" onClick={() => setScreen('hangar')}><UiIcon name="back" /></button><strong>App</strong></header>
+    <header className="child-toolbar"><button className="icon-button" aria-label="Back to save recovery" onClick={navigateBack}><UiIcon name="back" /></button><strong>App</strong></header>
     <section className="app-settings-content"><PwaSettings canUpdate={idleForUpdate} compact /></section>
   </main>;
   if (!loaded) return <main className="child-screen storage-loading-screen" aria-busy={!loadError}>
     <section className="storage-loading-content" role={loadError ? 'alert' : 'status'}>
       <UiIcon name={loadError ? 'help' : 'flight'} size={64} />
       <h1>{loadError ? 'Save unavailable' : 'Loading your ship…'}</h1>
-      {loadError && <><p>Your saved game could not be opened.</p><button className="button primary" aria-label="Retry loading save" onClick={() => setLoadAttempt(value => value + 1)}><UiIcon name="replay" />Try again</button><button className="icon-button" aria-label="App settings" onClick={() => setScreen('appsettings')}><UiIcon name="settings" /></button></>}
+      {loadError && <><p>Your saved game could not be opened.</p><button className="button primary" aria-label="Retry loading save" onClick={() => setLoadAttempt(value => value + 1)}><UiIcon name="replay" />Try again</button><button className="icon-button" aria-label="App settings" onClick={() => navigateScreen('appsettings')}><UiIcon name="settings" /></button></>}
     </section>
   </main>;
   if (run) return <MissionView run={run} profile={profile} voices={voices} onToggleSpeech={toggleSpeech} onFinished={finish} />;
   if (screen === 'parent') return <div className="app-shell"><WordEditor key={profile.id} repository={repository} profile={profile} words={words} assets={assets} sounds={sounds}
     events={events} sessions={sessions} playLogs={playLogs} profiles={profiles} stars={stars} salvage={salvage} voices={voices} onRefresh={refresh}
-    onBack={() => setScreen('hangar')} onSelectProfile={selectProfile} onCreateProfile={createProfile}
+    ownedParts={ownedParts} onBack={navigateBack} onNavigationBusyChange={reportNavigationBusy} onSelectProfile={selectProfile} onCreateProfile={createProfile}
     onSetCounts={async values => { await repository.setCollectionCounts(values, profile.id); }} onResetProgress={resetProgress}
     cloudOwnerUid={cloud.linkedProfileId === profile.id ? cloud.ownerUid ?? undefined : undefined}
     onBeforeRestore={beforeProfileRestore} onAfterRestore={afterProfileRestore} deviceSettings={deviceSettings}
     cloudSettings={<CloudSyncSettings cloud={cloud} repository={repository} profileId={profile.id} words={words.length} stars={stars} />} /></div>;
   if (screen === 'preflight') return <main className="child-screen preflight-screen">
-    <header className="child-toolbar"><button className="icon-button" aria-label="Back to hangar" onClick={() => { stopFlight(); setScreen('hangar'); }}><UiIcon name="home" /></button><strong>Ready?</strong><div className="toolbar-actions">{reader('preflight', 'Ready to collect?', true)}<HoldButton compact onOpen={openParent} /></div></header>
+    <header className="child-toolbar"><button className="icon-button" aria-label="Back to hangar" onClick={() => { stopFlight(); navigateBack(); }}><UiIcon name="home" /></button><strong>Ready?</strong><div className="toolbar-actions">{reader('preflight', 'Ready to collect?', true)}<HoldButton compact onOpen={openParent} /></div></header>
     <section className="preflight-content" aria-label="Choose mission subjects">
       <h1 className="sr-only">Ready to collect?</h1>
       <div className="subject-tiles" role="group" aria-label="Mission subject">
@@ -503,30 +583,30 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
     <footer className="child-bottom-actions"><button className="button primary launch-button" aria-label={launching ? 'Preparing mission' : wordOnly && enabled.length === 1 ? 'Start teaching practice' : selected.length > 1 || (!selected.length && mode === 'mixed') ? 'Start mixed mission' : selected[0] === 'math' ? 'Start math mission' : selected[0] === 'phonics' ? 'Start sound mission' : selected[0] === 'spelling' ? 'Start spelling mission' : 'Start word mission'} disabled={!canLaunch || launching} onClick={() => void launch()}><UiIcon name="play" size={30} />{launching ? 'Preparing…' : 'Start mission'}</button>{launchError && <p role="alert">{launchError}</p>}</footer>
   </main>;
   if (screen === 'results' && result) return <main className="child-screen results-screen">
-    <header className="child-toolbar"><button className="icon-button" aria-label="Back to hangar" onClick={() => setScreen('hangar')}><UiIcon name="home" /></button><strong>Mission complete</strong><div className="toolbar-actions">{reader('results', `Nice collecting${profile.nickname ? `, ${profile.nickname}` : ''}!`, true)}<HoldButton compact onOpen={openParent} /></div></header>
+    <header className="child-toolbar"><button className="icon-button" aria-label="Back to hangar" onClick={navigateBack}><UiIcon name="home" /></button><strong>Mission complete</strong><div className="toolbar-actions">{reader('results', `Nice collecting${profile.nickname ? `, ${profile.nickname}` : ''}!`, true)}<HoldButton compact onOpen={openParent} /></div></header>
     <div className="result-hero"><div className="result-ship-frame"><MapPreview id={loadout.map} /><ModularShip className="result-ship" loadout={loadout} label={`Your ${shipName(loadout)} ship`} /></div><h1>Nice collecting{profile.nickname ? `, ${profile.nickname}` : ''}!</h1><p className="earned-stars"><UiIcon name="star" size={26} /> {result.stars} Adventure Stars</p><p className="result-balance">{result.lifetimeStars} total Adventure Stars</p></div>
     {(() => { const rewards = earnedRewards(result.lifetimeStars - result.stars, result.lifetimeStars, resultPreviousParts), pageSize = 2, pageCount = Math.max(1, Math.ceil(rewards.length / pageSize));
       return <div className="result-reward-pager"><div className="result-rewards">{rewards.slice(resultRewardPage * pageSize, (resultRewardPage + 1) * pageSize).map(reward => <p className="unlock-reveal" key={reward.stars}><span aria-hidden="true">{reward.icon}</span> Unlocked: {reward.name}!</p>)}</div>{pageCount > 1 && <div className="reward-page-controls"><button className="button secondary" disabled={resultRewardPage === 0} aria-label="Previous unlocks" onClick={() => setResultRewardPage(value => Math.max(0, value - 1))}><UiIcon name="previous" size={18} />Previous</button><span>{resultRewardPage + 1} / {pageCount}</span><button className="button secondary" disabled={resultRewardPage >= pageCount - 1} aria-label="Next unlocks" onClick={() => setResultRewardPage(value => Math.min(pageCount - 1, value + 1))}>Next<UiIcon name="next" size={18} /></button></div>}</div>;
     })()}
     <ProgressRail stars={result.lifetimeStars} ownedParts={ownedParts} salvage={salvage} ownedCosmetics={ownedCosmetics} loadout={loadout} reduced={reducedEffects} compact />
-    <footer className="child-bottom-actions"><button className="button secondary" onClick={() => setScreen('hangar')}>Done · Back to hangar</button><button className="button primary" onClick={() => setScreen('preflight')}>Play again</button></footer>
+    <footer className="child-bottom-actions"><button className="button secondary" onClick={navigateBack}>Done · Back to hangar</button><button className="button primary" onClick={() => navigateScreen('preflight')}>Play again</button></footer>
   </main>;
 
-  const childHeader = (title: string) => <header className="child-toolbar"><button className="icon-button" aria-label="Back to hangar" disabled={salvagePending} onClick={() => { if (salvagePending) return; if (flying || salvageRun || startingSalvage) stopFlight(); setScreen('hangar'); }}><UiIcon name="home" /></button><strong>{title}</strong><div className="toolbar-actions">{reader(screen === 'activities' ? 'flight' : 'hangar', title, true)}<button className="icon-button" aria-label="App settings" disabled={salvagePending} onClick={() => { if (salvagePending) return; if (flying || salvageRun || startingSalvage) stopFlight(); setScreen('appsettings'); }}><UiIcon name="settings" /></button><HoldButton compact onOpen={openParent} /></div></header>;
+  const childHeader = (title: string) => <header className="child-toolbar"><button className="icon-button" aria-label="Back to hangar" disabled={salvagePending || salvageFailed} onClick={() => { if (salvagePending || salvageFailed) return; stopFlight(); navigateBack(); }}><UiIcon name="home" /></button><strong>{title}</strong><div className="toolbar-actions">{reader(screen === 'activities' ? 'flight' : 'hangar', title, true)}<button className="icon-button" aria-label="App settings" disabled={salvagePending || salvageFailed || flying || salvageRun} onClick={() => { if (startingSalvage) stopFlight(); navigateScreen('appsettings'); }}><UiIcon name="settings" /></button><HoldButton compact onOpen={openParent} /></div></header>;
   if (screen === 'builder') return <div className="builder-shell">{reader('hangar', 'Build your ship', true)}
     <ShipBuilder loadout={loadout} stars={stars} ownedParts={ownedParts} salvage={salvage} ownedCosmetics={ownedCosmetics} ready={progressReady}
-      reduced={reducedEffects} effectsVolume={profile.effectsVolume} onEquip={equip} onBack={() => setScreen('hangar')} />
+      reduced={reducedEffects} effectsVolume={profile.effectsVolume} onEquip={equip} onBack={navigateBack} />
   </div>;
   if (screen === 'activities') return <main className="child-screen activities-screen">
     {childHeader(flying || salvageRun ? salvageRun ? 'Salvage Run' : 'Flight Check' : 'Activities')}
-    {flying || salvageRun ? <><section className="child-flight-area" aria-label={salvageRun ? 'Salvage Run' : 'Flight check'}><FlightDeck loadout={loadout} audio={salvageAudio.current} reduced={reducedEffects} paused={paused || playing} onPause={() => setPaused(true)} salvageMode={salvageRun} salvageCount={salvage} onSalvage={awardSalvage} onSavingChange={setSalvagePending} /></section><footer className="child-bottom-actions"><button className="button secondary" onClick={() => setPaused(value => !value)}><UiIcon name={paused ? 'play' : 'pause'} />{paused ? 'Resume flight' : 'Pause flight'}</button><button className="button primary" disabled={salvagePending} onClick={stopFlight}>Finish {salvageRun ? 'Salvage Run' : 'Flight check'}</button></footer>{salvageStartError && <p role="alert">{salvageStartError}</p>}</>
+    {flying || salvageRun ? <><section className="child-flight-area" aria-label={salvageRun ? 'Salvage Run' : 'Flight check'}><FlightDeck loadout={loadout} audio={salvageAudio.current} reduced={reducedEffects} paused={paused || playing} onPause={() => setPaused(true)} salvageMode={salvageRun} salvageCount={salvage} onSalvage={awardSalvage} onSavingChange={setSalvagePending} /></section><footer className="child-bottom-actions"><button className="button secondary" onClick={() => setPaused(value => !value)}><UiIcon name={paused ? 'play' : 'pause'} />{paused ? 'Resume flight' : 'Pause flight'}</button><button className="button primary" disabled={salvagePending || salvageFailed} onClick={stopFlight}>Finish {salvageRun ? 'Salvage Run' : 'Flight check'}</button></footer>{salvageStartError && <p role="alert">{salvageStartError}</p>}</>
       : <div className="activity-grid"><button className="activity-card" aria-label="Launch flight check" disabled={!loaded || startingSalvage} onClick={() => { setFlying(true); setPaused(false); }}><UiIcon name="flight" size={42} /><strong>Flight check</strong><span>Practice steering</span><UiIcon name="next" /></button><button className="activity-card" aria-label="Play Salvage Run" disabled={!loaded || startingSalvage} onClick={() => void startSalvage()}><UiIcon name="salvage" size={42} /><strong>{startingSalvage ? 'Preparing…' : 'Salvage Run'}</strong><span>Shoot alien ships · {salvage} salvage</span><UiIcon name="next" /></button>{salvageStartError && <p role="alert">{salvageStartError}</p>}</div>}
   </main>;
   if (screen === 'collection') return <main className="child-screen collection-screen">
     {childHeader('Collection')}
     <section className="collection-hero"><div className="collection-stat"><UiIcon name="star" size={34} /><strong>{stars}</strong><span>Adventure Stars</span></div><div className="collection-stat"><UiIcon name="salvage" size={34} /><strong>{salvage}</strong><span>Salvage</span></div></section>
     <ProgressRail stars={stars} ownedParts={ownedParts} salvage={salvage} ownedCosmetics={ownedCosmetics} loadout={loadout} reduced={reducedEffects} compact />
-    <footer className="child-bottom-actions"><button className="button secondary" onClick={() => setScreen('activities')}><UiIcon name="salvage" />Activities</button><button className="button primary" onClick={() => setScreen('builder')}><UiIcon name="build" />Build your ship</button></footer>
+    <footer className="child-bottom-actions"><button className="button secondary" onClick={() => navigateScreen('activities')}><UiIcon name="salvage" />Activities</button><button className="button primary" onClick={() => navigateScreen('builder')}><UiIcon name="build" />Build your ship</button></footer>
   </main>;
   if (screen === 'appsettings') return <main className="child-screen app-settings-screen">
     {childHeader('App')}
@@ -535,14 +615,14 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
 
   return <main className="child-screen hangar-screen">
     <p className="sr-only" role="status" data-speech-ignore>{saveState}</p>
-    <header className="child-toolbar hangar-toolbar"><div className="hangar-brand"><span className="brand-mark" aria-hidden="true">✦</span><strong>WORD<span>SHIP</span></strong></div><div className="toolbar-actions">{reader('hangar', 'WordShip hangar', true)}<button className="icon-button" aria-label="App settings" onClick={() => setScreen('appsettings')}><UiIcon name="settings" /></button><HoldButton compact onOpen={openParent} /></div></header>
+    <header className="child-toolbar hangar-toolbar"><div className="hangar-brand"><span className="brand-mark" aria-hidden="true">✦</span><strong>WORD<span>SHIP</span></strong></div><div className="toolbar-actions">{reader('hangar', 'WordShip hangar', true)}<button className="icon-button" aria-label="App settings" onClick={() => navigateScreen('appsettings')}><UiIcon name="settings" /></button><HoldButton compact onOpen={openParent} /></div></header>
     {loaded && progressReady && <div className="cloud-menu-status" role="status" data-speech-ignore><UiIcon name="check" size={16} /><span className="sr-only">{cloud.ownerUid && cloud.linkedProfileId !== profile.id ? 'Saved on this device' : cloud.childStatus}</span></div>}
     <section className="hangar-main">
       <div className={`hangar-sky${reducedEffects ? ' reduced-preview' : ''}`}><MapPreview id={loadout.map} /><div className="hangar-planet" /><div className="hangar-glow" /><div className={`hangar-ship${reducedEffects ? ' reduced-preview' : ''}`}><TrailPreview id={loadout.trail} reduced={reducedEffects} /><ModularShip loadout={loadout} label={`Your ${shipName(loadout)} ship`} /></div>
         <div className="hangar-caption"><ProfileImage avatar={profile.avatar} profileId={profile.id} label={`${profile.nickname || 'Current pilot'} profile image`} /><span><strong>{profile.nickname || 'Pilot'}</strong><small>{shipName(loadout)} · {mapName(loadout)}</small></span></div>
       </div>
-      <div className="hangar-actions"><button className="button primary hangar-play" aria-label="Play mission" disabled={!loaded || !progressReady || salvagePending} onClick={() => { stopFlight(); setScreen('preflight'); }}><UiIcon name="play" size={40} /><span>Play</span></button><button className="button secondary hangar-build" aria-label="Build your ship" disabled={startingSalvage} onClick={() => setScreen('builder')}><UiIcon name="build" size={33} /><span>Build</span></button></div>
-      <nav className="hangar-menu" aria-label="More activities"><button className="menu-tile" onClick={() => setScreen('activities')}><UiIcon name="flight" /><span>Activities</span></button><button className="menu-tile" onClick={() => setScreen('collection')}><UiIcon name="collection" /><span>Collection</span></button></nav>
+      <div className="hangar-actions"><button className="button primary hangar-play" aria-label="Play mission" disabled={!loaded || !progressReady || salvagePending} onClick={() => { stopFlight(); navigateScreen('preflight'); }}><UiIcon name="play" size={40} /><span>Play</span></button><button className="button secondary hangar-build" aria-label="Build your ship" disabled={startingSalvage} onClick={() => navigateScreen('builder')}><UiIcon name="build" size={33} /><span>Build</span></button></div>
+      <nav className="hangar-menu" aria-label="More activities"><button className="menu-tile" onClick={() => navigateScreen('activities')}><UiIcon name="flight" /><span>Activities</span></button><button className="menu-tile" onClick={() => navigateScreen('collection')}><UiIcon name="collection" /><span>Collection</span></button></nav>
     </section>
   </main>;
 }

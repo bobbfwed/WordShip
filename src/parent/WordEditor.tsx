@@ -11,6 +11,7 @@ import { recentConfusions, totalReplays } from '../learning/confusions';
 import { SubjectSettingsPanel, SubjectEvidence, PhonicsPanel } from './SubjectPanel';
 import type { PhonicsItem } from '../learning/challenges';
 import { ProfilePanel } from './ProfilePanel';
+import { PacingPanel } from './PacingPanel';
 import './parent-navigation.css';
 
 type Props = { repository: IndexedDBProfileRepository; profile: Profile; words: Word[]; assets: AudioAsset[];
@@ -18,7 +19,8 @@ type Props = { repository: IndexedDBProfileRepository; profile: Profile; words: 
   cloudSettings?: ReactNode;
   deviceSettings?: ReactNode;
   sounds: PhonicsItem[]; events: PracticeEvent[]; sessions: Session[]; playLogs: PlayLog[]; profiles: Profile[];
-  stars: number; salvage: number; voices: SpeechSynthesisVoice[]; onRefresh: () => Promise<void>; onBack: () => void;
+  stars: number; salvage: number; ownedParts?: string[]; voices: SpeechSynthesisVoice[]; onRefresh: () => Promise<void>; onBack: () => void;
+  onNavigationBusyChange?: (busy: boolean) => void;
   onSelectProfile: (id: string) => Promise<void>; onCreateProfile: (name: string) => Promise<void>;
   onSetCounts: (counts: { stars: number; salvage: number }) => Promise<void>; onResetProgress: (categories: ResetCategories) => Promise<void>;
   onBeforeRestore: () => Promise<void>; onAfterRestore: () => void };
@@ -28,6 +30,8 @@ export function WordEditor(props: Props) {
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
   const [transferBusy, setTransferBusy] = useState(false);
+  useEffect(() => { props.onNavigationBusyChange?.(busy || transferBusy); }, [busy, transferBusy, props.onNavigationBusyChange]);
+  useEffect(() => () => props.onNavigationBusyChange?.(false), [props.onNavigationBusyChange]);
   const [restoreGeneration, setRestoreGeneration] = useState(0);
   const [settings, setSettings] = useState(props.profile);
   const previousProfile = useRef(props.profile);
@@ -88,7 +92,7 @@ export function WordEditor(props: Props) {
 
   return <main className="parent-page" data-speech-ignore>
     <nav className="parent-navigation" aria-label="Parent area navigation">
-      <button className="parent-navigation-back" type="button" disabled={transferBusy} onClick={props.onBack} aria-label="Back to hangar">
+      <button className="parent-navigation-back" type="button" disabled={transferBusy || busy} onClick={props.onBack} aria-label="Back to hangar">
         <span aria-hidden="true">←</span><span>Back to hangar</span>
       </button>
       <span className="parent-navigation-title">Parent area</span>
@@ -102,6 +106,7 @@ export function WordEditor(props: Props) {
     <p>Changes apply to the next mission. Re-pasting a word keeps its age and practice history. Archive words instead of deleting their evidence.</p>
     <div className="parent-summary"><span>First picks: <strong>{firstChoices.filter(event => event.outcome === 'independent_correct').length} of {firstChoices.length}</strong></span><span>Completed with help: <strong>{profileEvents.filter(event => event.outcome === 'assisted_correct').length}</strong></span><span>Teaching completions: <strong>{profileEvents.filter(event => event.outcome === 'modeled_completion').length}</strong></span></div>
     <SubjectEvidence events={profileEvents} sounds={props.sounds} words={props.words} />
+    <PacingPanel profileId={props.profile.id} sessions={props.sessions} events={props.events} stars={props.stars} ownedParts={props.ownedParts} />
     <SubjectSettingsPanel profile={settings} onChange={changeSettings} />
     <button className="button primary" disabled={busy} onClick={() => void saveSettings()}>Save parent settings</button>
     <p role="status" className="feedback">{status}</p>

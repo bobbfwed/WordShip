@@ -15,7 +15,7 @@ describe('permanent ship progression', () => {
     expect(nextReward(45)?.stars).toBe(60);
     expect(earnedRewards(45, 110).map(reward => reward.stars)).toEqual([60, 80, 110]);
     const ownedAt110 = gameplayRewards(110).flatMap(item => item.parts);
-    expect(nextReward(110, ownedAt110)).toMatchObject({ stars: 140, name: 'Stream Laser' });
+    expect(nextReward(110, ownedAt110)).toMatchObject({ stars: requirementForOrdinal('gameplay', 8).amount, name: 'Stream Laser' });
     expect(nextReward(100000, rewards.flatMap(item => item.parts))).toBeUndefined();
     expect(rewards.slice(0, 7).map(reward => reward.parts[0].split(':')[1])).toEqual(gameplayUnlockIds.slice(0, 7));
     expect(nextReward(0, ['weapon:twin'])?.stars).toBe(15);
@@ -67,7 +67,7 @@ describe('permanent ship progression', () => {
     expect(gameplayRewards(110).map(item => item.id)).toEqual(gameplayUnlockIds.slice(0, 7));
     const firstSevenOwned = gameplayRewards(110).flatMap(item => item.parts);
     expect(nextGameplayReward(110, firstSevenOwned)?.id).toBe(gameplayUnlockIds[7]);
-    expect(nextGameplayReward(110, firstSevenOwned)).toMatchObject({ stars: 140, requirementAvailable: true });
+    expect(nextGameplayReward(110, firstSevenOwned)).toMatchObject({ stars: requirementForOrdinal('gameplay', 8).amount, requirementAvailable: true });
     const firstSevenCosmetics = cosmeticRewards(30).flatMap(item => item.parts);
     expect(nextCosmetic(30, firstSevenCosmetics)).toMatchObject({ id: cosmeticUnlockIds[7], salvage: 38, requirementAvailable: true });
   });
@@ -97,10 +97,20 @@ describe('permanent ship progression', () => {
       expect(values.slice(0, 7).map(item => item.amount)).toEqual(seed);
       expect(values.every(item => item.available && Number.isSafeInteger(item.amount))).toBe(true);
       expect(values.slice(1).every((item, index) => item.amount > values[index].amount)).toBe(true);
+      if (track === 'gameplay') {
+        values.slice(1).forEach((item, index) => {
+          expect(earnedRewards(values[index].amount, item.amount).map(reward => reward.stars)).toContain(item.amount);
+        });
+      }
       expect(values[7].amount).toBe(seed[6] + tuning.baseGap);
       expect(requirementForOrdinal(track, 8 + tuning.gapIncreaseEvery).amount - values[7].amount)
         .toBe(tuning.gapIncreaseEvery * tuning.baseGap + tuning.gapIncrease);
     }
+    expect(config.expandedGameplay).toEqual({ baseGap: 12, gapIncreaseEvery: 12, gapIncrease: 1 });
+    const laterGaps = Array.from({ length: gameplayUnlockIds.length - 7 }, (_, index) =>
+      requirementForOrdinal('gameplay', index + 8).amount - requirementForOrdinal('gameplay', index + 7).amount);
+    expect(Math.min(...laterGaps)).toBe(12);
+    expect(Math.max(...laterGaps)).toBe(15);
     expect(nextReward(100000)).toBeUndefined();
   });
   it('keeps gameplay and cosmetic balances separate and retains old ownership through migration', () => {
@@ -114,6 +124,9 @@ describe('permanent ship progression', () => {
       ownedParts: ['hull:titan', 'decal:star', 'power:magnet'], ownedCosmetics: ['hull:titan', 'paint:sunrise'] });
     expect(migrated.ownedParts).toEqual(expect.arrayContaining(['power:magnet', 'power:power.magnet']));
     expect(migrated.ownedCosmetics).toEqual(expect.arrayContaining(['hull:titan', 'decal:star', 'paint:sunrise', 'hull:hull.titan']));
+    const afterRetune = normalizeInventory({ ...migrated, lifetimeStars: 140 });
+    expect(afterRetune.ownedParts ?? []).toEqual(expect.arrayContaining(migrated.ownedParts ?? []));
+    expect(afterRetune.ownedCosmetics ?? []).toEqual(expect.arrayContaining(migrated.ownedCosmetics ?? []));
     expect(resolveLoadout({ hull: 'hull.titan', wings: 'wing.stub-fins', trail: 'trail.amber-jet', paint: 'palette.sky-pilot',
       paintAccent: 'palette.firecracker', weapon: 'weapon.pulse-blaster', decal: 'decal.star', map: 'map.starfield', power: 'pulse.nova-burst' },
       migrated.lifetimeStars, migrated.ownedParts, migrated.salvage, migrated.ownedCosmetics)).toMatchObject({ hull: 'hull.titan', decal: 'decal.star', paintAccent: 'palette.firecracker' });

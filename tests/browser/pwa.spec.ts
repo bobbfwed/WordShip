@@ -36,7 +36,7 @@ test('Apply update switches to the waiting production-scope worker, reloads once
   });
   await page.getByRole('button', { name: 'App settings' }).click();
   let mainNavigations = 0;
-  page.on('framenavigated', frame => { if (frame === page.mainFrame()) mainNavigations++; });
+  page.on('request', request => { if (request.isNavigationRequest() && request.frame() === page.mainFrame()) mainNavigations++; });
   await page.evaluate(async () => { await navigator.serviceWorker.register('/sw-update-test.js', { scope: '/' }); });
   await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistration('/'))?.waiting?.scriptURL), { timeout: 20000 }).toContain('/sw-update-test.js');
   await expect(page.getByRole('button', { name: 'Apply update' })).toBeEnabled();
@@ -143,7 +143,7 @@ test('an update confirmed while hidden reloads once on foreground and releases t
   await page.evaluate(async () => { await navigator.serviceWorker.register('/sw-update-test.js', { scope: '/' }); });
   await expect(page.getByRole('button', { name: 'Apply update' })).toBeEnabled({ timeout: 20000 });
   let mainNavigations = 0;
-  page.on('framenavigated', frame => { if (frame === page.mainFrame()) mainNavigations++; });
+  page.on('request', request => { if (request.isNavigationRequest() && request.frame() === page.mainFrame()) mainNavigations++; });
   // Emulate a background/foreground event without relying on the headless OS window manager.
   await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' }); });
   await page.getByRole('button', { name: 'Apply update' }).click();
@@ -170,7 +170,7 @@ test('leaving App settings cancels a pending update reload and releases the play
   await page.evaluate(async () => { await navigator.serviceWorker.register('/sw-update-test.js', { scope: '/' }); });
   await expect(page.getByRole('button', { name: 'Apply update' })).toBeEnabled({ timeout: 20000 });
   let mainNavigations = 0;
-  page.on('framenavigated', frame => { if (frame === page.mainFrame()) mainNavigations++; });
+  page.on('request', request => { if (request.isNavigationRequest() && request.frame() === page.mainFrame()) mainNavigations++; });
   await page.getByRole('button', { name: 'Apply update' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Preparing the update' })).toBeVisible();
   await page.getByRole('button', { name: 'Back to hangar' }).click();

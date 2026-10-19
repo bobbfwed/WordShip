@@ -40,10 +40,11 @@ On October 15, a physical Samsung SM-S928U / Android 16 / Chrome 154 passed touc
 
 Before release, check on real devices and record browser/model/OS:
 
+- [x] Android Chrome native system Back returns menus, pauses active play, preserves Resume/Finish, and leaves the hangar normally on the recorded Samsung QA build; see [the follow-up](PACING_NAVIGATION_TEST_REPORT.md).
 - [ ] iPhone or iPad Safari launch and Add to Home Screen.
 - [ ] iOS offline relaunch, IndexedDB data, audio resumption, and safe-area layout.
 - [x] Android Chrome cached offline relaunch/local save, touch steering and background recovery on the recorded Samsung device.
-- [ ] Android Chrome installation, system Back and audio resumption.
+- [ ] Android installed-PWA installation/relaunch, system Back in standalone mode and audio resumption.
 - [ ] Windows/desktop browser install prompt and offline relaunch.
 - [ ] A service-worker update becomes available during a mission and remains pending until the player reaches the hangar.
 - [ ] A representative older IndexedDB save migrates without losing profile data.

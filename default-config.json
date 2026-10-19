@@ -132,8 +132,8 @@
       "titan": 30
     },
     "expandedGameplay": {
-      "baseGap": 30,
-      "gapIncreaseEvery": 6,
+      "baseGap": 12,
+      "gapIncreaseEvery": 12,
       "gapIncrease": 1
     },
     "expandedCosmetic": {

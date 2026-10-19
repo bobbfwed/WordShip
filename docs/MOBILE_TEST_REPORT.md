@@ -1,5 +1,9 @@
 # Mobile build and test report
 
+## October 18 pacing and native Android Back follow-up
+
+The latest local production build `index-BUvoJtn-.js` passed native Android Back from child menus, repeated Back during flight/learning, Resume, visible Home, cached math completion with the QA server unreachable, Parent pace rendering/gate and hangar exit to a known blank page. Checks used the isolated Android QA child on the Samsung phone; the original family profile/words/evidence/grants/inventory checksum matched before and after, and the original child was restored. [The complete report](PACING_NAVIGATION_TEST_REPORT.md) records actual commands, integration corrections, automated results and physical limits. This is localhost Chrome evidence, not a hosted deployment, standalone installation, audible review or live cloud earning test.
+
 ## October 18 hosted phone reconnection and sync
 
 The parent reconnected the Samsung SM-S928U, Android 16, Chrome 155.0.8059.79. Repository-local ADB found an authorized, awake device. No existing ADB forwards/reverses were present; a temporary Chrome debugger forward used port 9223. A dedicated hosted WordShip tab opened at `https://wordship-91.web.app/`, 384 x 693 CSS pixels. A per-page screen wake lock kept inspection active; global sleep/network settings were unchanged. This was ordinary Chrome (`display-mode: standalone` false), not an installed-PWA launch.

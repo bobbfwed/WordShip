@@ -9,7 +9,7 @@ npm run mobile:build
 npm run test:e2e:mobile
 ```
 
-`mobile:build` runs the usual typecheck and Vite production build, then writes `dist/wordship-mobile.zip`. The archive contains only generated production files and can be unpacked to any static web host. It does not contain source code or `node_modules`.
+`mobile:build` runs typecheck, the Vite production build and asset/precache integrity verification, then writes `dist/wordship-mobile.zip`. The archive contains only generated production files and can be unpacked to any static web host. It does not contain source code or `node_modules`.
 
 The Playwright mobile suite uses its own `tests/mobile/` directory, `test-results-mobile/` output and port **4176**. Routine tests remain on 4173 and PWA tests remain on 4175. It tests touch Chromium profiles representing a small Android, an iPhone-sized viewport and a tablet. If Playwright WebKit is already installed, the suite also adds an iPhone WebKit project. It does not download optional browsers automatically.
 
@@ -47,6 +47,8 @@ Keep the `tcp:4178` reverse while an installed app needs to reach this computer'
 ```
 
 ## Android device evidence
+
+The October 18 pacing/navigation follow-up also passed native Android Back in child menus, pause/retention during flight and learning, repeated Back, explicit Home, cached math saving with the QA origin unreachable, and Parent pace/entry guards. These checks used the isolated localhost QA child and preserved a checksum of the original family save. They are separate from installed-PWA, airplane-mode, physical audio and live cloud earning tests; see [the round report](PACING_NAVIGATION_TEST_REPORT.md).
 
 On October 15, 2026, physical QA used a Samsung SM-S928U running Android 16 (SDK 36), Chrome 154.0.8037.126 and Samsung HoneyBoard. The portrait CSS viewport was 384 × 693 at DPR 2.8125; with the keyboard open, the visual viewport height was 382.933 CSS pixels. The isolated QA page used `localhost:4178` forwarded to the host's production preview on 4176, with DevTools on 9223.
 
