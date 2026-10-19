@@ -6,7 +6,7 @@ Date: October 18, 2026 (America/Los_Angeles). Authority: `Wordship_Game_Design.m
 
 ### Next session priorities
 
-- [ ] Connect the phone's hosted installation to the existing Google save, return to the hangar and verify both directions of live sync, including offline/reconnect. The computer's import reached zero pending uploads according to the parent; phone association remains open.
+- [ ] Verify both directions of live phone/computer sync, including offline/reconnect. The reconnected Samsung phone's hosted Chrome save is associated with the configured Google account; its queue reached zero with 16 words, 366 practice events, 61 Stars and 108 Salvage. A new live round trip and installed-PWA context remain unverified; see the [phone report](docs/MOBILE_TEST_REPORT.md#october-18-hosted-phone-reconnection-and-sync).
 - [ ] Measure child question throughput and Salvage kills by weapon tier, then tune later unlock gaps. The new [pacing report](docs/PROGRESSION_PACING_REPORT.md) shows why 30-36-Star gaps cannot fit 3-4 minutes at the latest full-burst tiers. No costs or reward rules changed in this round.
 - [ ] Supply actual phoneme recordings and complete the [parent content review](docs/PHONICS_CONTENT_CHECKLIST.md). Metadata, playback fixtures and whole-word TTS cannot complete that review.
 - [ ] Finish physical installation/relaunch, Android Back, audible/interruption/offline-voice, sustained-performance and iOS checks in the [release checklist](docs/PWA_RELEASE_CHECKLIST.md).
