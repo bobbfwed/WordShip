@@ -2,7 +2,9 @@
 
 Cloud sync is optional. Without the `VITE_FIREBASE_*` values, the app initializes no Firebase client and local IndexedDB gameplay continues. Google sign-in also needs `VITE_GOOGLE_WEB_CLIENT_ID`; the Firebase web config and Google OAuth client ID are public browser configuration, not service-account secrets.
 
-## Current family deployment: October 18, 2026
+## Current family deployment: October 19, 2026
+
+The reviewed compact word workflow and session reports are deployed at **https://wordship-91.web.app/**. The live entry is `index-czh5UyRz.js`; JavaScript, CSS and service-worker hashes match the tested production build. Hosting version: `9df8fb67962bb742`. The agent verified the production assets and deployed Hosting with the explicit `wordship-91` project ID. Installed-device checks after this publish remain separate from the preceding local Android QA checks.
 
 The parent configured and deployed project `wordship-91` at **https://wordship-91.web.app/**, enabled Google sign-in, and reported Firestore location `nam5`. The CLI project listing and supplied browser screenshots establish the configured project and successful computer sign-in. After merging the phone ZIP and deploying the spelling-counter compatibility fix, the parent reported **zero pending computer uploads** with 16 words and 61 Adventure Stars selected. On reconnecting the Samsung phone, physical inspection also confirmed its hosted Chrome save was associated with the configured Google account and reached **zero pending uploads**, with 16 words, 366 practice events, 61 Stars and 108 Salvage. A newly earned live bidirectional/offline round trip and installed-PWA context remain unverified. See [the phone check](MOBILE_TEST_REPORT.md#october-18-hosted-phone-reconnection-and-sync).
 
@@ -10,7 +12,13 @@ To connect the phone, open the hosted address in Chrome, install that site's app
 
 The earlier `http://localhost:4178` phone preview and the hosted site have separate local saves, installation identities and update sources. Checking for updates in the localhost app does not migrate it to the hosted address. Chrome's current installation steps are in [Google's Android web-app guide](https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DAndroid&hl=en). After initial association, sync runs automatically while the hosted app is open, authenticated and online; closed/suspended uploads are not guaranteed. Reopen and return to the hangar after offline play to finish the exchange.
 
-The following generic setup instructions remain useful for a new environment; the existing family project does not need to be recreated. The parent manages deployment and Git pushes. To deploy a prepared build from PowerShell:
+The existing family project does not need to be recreated. As of October 19, the parent authorizes the agent to deploy each completed, tested round to `wordship-91` without asking again. Git pushes remain parent-managed. For an app-only change, deploy the verified production build from PowerShell:
+
+```powershell
+npx.cmd firebase deploy --only hosting --project wordship-91
+```
+
+When the round also changes Firestore rules or indexes, run their required checks and deploy those changes together with Hosting:
 
 ```powershell
 npm.cmd run mobile:build
@@ -36,7 +44,7 @@ The Firebase redirect fallback is allowed only when `authDomain` matches the app
 
 The PWA button is browser Google sign-in. It does not provide Android Credential Manager or native iOS Google Sign-In. Test desktop browsers, Android Chrome, iOS Safari, and installed PWAs on real devices before making platform availability claims. Sign-in may require network access; a signed-out or unconfigured app remains playable locally.
 
-`firebase.json` includes static Hosting preparation for `dist`, a SPA fallback, non-cached worker/HTML responses, and immutable hashed JS/CSS. Set the actual Hosting origin as `authDomain`, authorize that origin and its `/__/auth/handler` URI, then build with the real public configuration. A parent-managed deployment can use `npx firebase deploy --only "hosting,firestore:rules,firestore:indexes" --project YOUR_PROJECT_ID` after reviewing the target project and rules. The family deployment above was performed by the parent; development checks do not deploy automatically. Firebase's reserved auth-helper routes must remain network-only in the service worker.
+`firebase.json` includes static Hosting preparation for `dist`, a SPA fallback, non-cached worker/HTML responses, and immutable hashed JS/CSS. Set the actual Hosting origin as `authDomain`, authorize that origin and its `/__/auth/handler` URI, then build with the real public configuration. The established `wordship-91` project now receives automatic agent deployments after completed, tested change rounds; use an explicit project ID for every deployment. Firebase's reserved auth-helper routes must remain network-only in the service worker.
 
 ## Emulator validation
 

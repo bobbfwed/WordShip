@@ -191,6 +191,8 @@ The initial import had mismatched filenames. File contents were preserved and mo
 
 Each completed development round receives a descriptive local Git commit. **The user manages pushes.** Use `git log --oneline` to review commits and `git push` when ready.
 
+The agent deploys each completed, tested app round to Firebase project `wordship-91` automatically, using the explicit project ID. Hosting deployments are separate from Git pushes. Rules/indexes are included when the round changes them and their checks pass.
+
 ## Current limits
 
 Mission ships, drones, and effects use original grid-drawn art, with animated exhaust and a scrolling Starfield. The optional flight check retains its simpler spike art. Audio files were synthesized locally with Microsoft David Desktop; they are not verified phonics clips or human recordings. Device speech still needs an audible real-device check. Whole-word device speech is approved by default; explicitly flagged pronunciations need review.
