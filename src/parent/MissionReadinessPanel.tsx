@@ -21,6 +21,6 @@ export function MissionReadinessPanel({ profile, words, sounds, assets, voices }
         {scheduled && result.words.length > 0 && <span> Words to review: {result.words.map(word => word.displayText).join(', ')}.</span>}
       </li>;
     })}</ul>
-    <p className="fine-print">Voice availability and audio approval are checked on each device. Choose and save a word voice beside Your words, then preview and approve new words. Existing word approvals stay saved when you change device voices.</p>
+    <p className="fine-print">Whole-word speech uses the selected device voice by default. Voice availability and remote speech consent are checked on each device. A word marked for pronunciation review stays out of missions until the parent clears that flag. Recording-only mode still needs an approved recording.</p>
   </section>;
 }

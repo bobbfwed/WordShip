@@ -13,7 +13,7 @@ const makeSound = (): PhonicsItem => ({ id: 'sound', profileId: 'p', soundId: 'm
   approved: true, audioRef: 'sound-clip' } as PhonicsItem);
 
 describe('per-subject mission readiness', () => {
-  it('allows a reviewed mixed Words + Math launch and does not require word cues for Spelling', () => {
+  it('allows default-approved whole-word TTS for mixed launch without requiring word cues for Spelling', () => {
     const profile = { ...newProfile(), voiceURI: voice.voiceURI, cuesReviewed: false };
     const words = [makeWord()];
     expect(subjectReadiness('words', words, [], [], profile, [voice]).ready).toBe(true);
@@ -34,7 +34,7 @@ describe('per-subject mission readiness', () => {
     expect(missing.issues).toContain('voice_unavailable');
     expect(readinessMessage('words', missing)).toContain('save an available device voice');
     expect(missing.words).toEqual([]);
-    const newWord = subjectReadiness('words', [makeWord('needs_preview_or_approved_clip')], [], [], profile, []);
+    const newWord = subjectReadiness('words', [makeWord('needs_review')], [], [], profile, []);
     expect(newWord.issues).toEqual(['word_audio', 'voice_unavailable']);
   });
 

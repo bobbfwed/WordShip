@@ -1,4 +1,4 @@
-import { audioEligible, pronunciationReviewed, recordingFor, soundEligible } from '../audio/words';
+import { audioEligible, isWordPronunciationApproved, recordingFor, soundEligible } from '../audio/words';
 import type { AudioAsset } from './records';
 import type { PhonicsItem } from './challenges';
 import type { Profile, Word } from '../storage/repository';
@@ -27,7 +27,7 @@ export function subjectReadiness(subject: Subject, words: Word[], sounds: Phonic
   if (!activeWords.length) issues.push('no_words');
   // A missing/unauthorized device voice needs setup, not renewed approval of
   // every previously reviewed word. Recording mode still requires local bytes.
-  const unready = activeWords.filter(word => profile.voiceURI ? !pronunciationReviewed(word) : !audioEligible(word, assets, profile, voices));
+  const unready = activeWords.filter(word => profile.voiceURI ? !isWordPronunciationApproved(word) : !audioEligible(word, assets, profile, voices));
   if (unready.length) issues.push('word_audio');
   if (subject === 'words' && !profile.voiceURI && activeWords.some(word => recordingFor(word, assets)) && !profile.cuesReviewed)
     issues.push('review_cues');
@@ -39,7 +39,7 @@ export function subjectReadiness(subject: Subject, words: Word[], sounds: Phonic
 
 export function readinessMessage(subject: Subject, result: SubjectReadiness): string {
   const reasons: Record<ReadinessIssue, string> = {
-    no_words: 'add an active word', word_audio: 'preview and approve every active word',
+    no_words: 'add an active word', word_audio: 'choose a device voice or add an approved recording for every active word, and clear any pronunciation review flags',
     review_cues: 'review the mission sounds', no_sounds: 'add and approve a Sounds recording',
     sound_audio: 'approve every Sounds recording', math_disabled: 'enable addition or subtraction',
     muted: 'turn narration volume up', voice_unavailable: 'choose and save an available device voice',

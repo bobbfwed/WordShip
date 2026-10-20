@@ -5,6 +5,7 @@ import { ProfileImage } from '../profiles/ProfileImage';
 import { ProfileImagePicker } from './ProfileImagePicker';
 import { reportForPlayLog, summarizeSessionEvents } from '../learning/sessionReports';
 import { withMissionEditLock } from '../storage/editLock';
+import './SessionReports.css';
 
 export type ProfilePanelProps = {
   profiles: Profile[]; profile: Profile; sessions: Session[]; playLogs: PlayLog[]; events: PracticeEvent[]; words: Word[];
@@ -21,7 +22,8 @@ const duration = (ms: number) => {
 export function ProfilePanel(props: ProfilePanelProps) {
   const [name, setName] = useState(''), [stars, setStars] = useState(String(props.stars)), [salvage, setSalvage] = useState(String(props.salvage));
   const [busy, setBusy] = useState(false), [status, setStatus] = useState('');
-  const formatDate = (stamp: string) => new Intl.DateTimeFormat('en-US', { timeZone: props.profile.timezone, dateStyle: 'short', timeStyle: 'short' }).format(new Date(stamp));
+  const formatDate = (stamp: string) => new Intl.DateTimeFormat('en-US', { timeZone: props.profile.timezone, dateStyle: 'medium' }).format(new Date(stamp));
+  const formatTime = (stamp: string) => new Intl.DateTimeFormat('en-US', { timeZone: props.profile.timezone, timeStyle: 'short' }).format(new Date(stamp));
   const [nickname, setNickname] = useState(props.profile.nickname);
   useEffect(() => setNickname(props.profile.nickname), [props.profile.nickname, props.profile.id]);
   useEffect(() => { setStars(String(props.stars)); setSalvage(String(props.salvage)); }, [props.stars, props.salvage, props.profile.id]);
@@ -86,12 +88,14 @@ export function ProfilePanel(props: ProfilePanelProps) {
     <p>{props.words.length} words in this profile’s collection.</p>
     {props.playLogs.length ? <ul className="session-report-list">{[...props.playLogs].sort((a, b) => b.startedAt.localeCompare(a.startedAt)).slice(0, 30).map(log => {
       const report = reportForPlayLog(log, props.sessions, props.events);
-      return <li key={log.id}><strong>{formatDate(log.startedAt)}</strong> · {duration(log.menuDurationMs + log.missionDurationMs + (log.salvageDurationMs ?? 0))} total · {report.missionCount} learning missions · {duration(log.menuDurationMs)} in menus · {duration(log.missionDurationMs)} on learning missions ({duration(report.activeDurationMs)} active) · {duration(log.salvageDurationMs ?? 0)} on Salvage Run
-        <Evidence report={report} /></li>;
+      const elapsed = log.menuDurationMs + log.missionDurationMs + (log.salvageDurationMs ?? 0);
+      return <li key={log.id}><details className="session-report"><summary><span className="session-report-date-time"><span className="session-report-date">{formatDate(log.startedAt)}</span><time dateTime={log.startedAt}>{formatTime(log.startedAt)}</time></span><span className="session-report-length">{log.endedAt ? duration(elapsed) : `In progress · ${duration(elapsed)} so far`}</span></summary>
+        <div className="session-report-details"><p>{report.missionCount} learning missions · {duration(log.menuDurationMs)} in menus · {duration(log.missionDurationMs)} on learning missions ({duration(report.activeDurationMs)} active) · {duration(log.salvageDurationMs ?? 0)} on Salvage Run</p><Evidence report={report} /></div></details></li>;
     })}</ul> : <p>No play sessions recorded yet.</p>}
     <h3>Learning missions</h3>
     {reports.length ? <ul className="session-report-list">{reports.map(report =>
-      <li key={report.session.id}><strong>{formatDate(report.session.startedAt)}</strong> · {report.session.endedAt ? duration(report.elapsed) : 'Open or interrupted mission'} · {duration(report.session.activeDurationMs)} active · {report.session.completedPromptCount} questions completed<Evidence report={report} /></li>)}</ul> : <p>No missions recorded yet.</p>}
+      <li key={report.session.id}><details className="session-report"><summary><span className="session-report-date-time"><span className="session-report-date">{formatDate(report.session.startedAt)}</span><time dateTime={report.session.startedAt}>{formatTime(report.session.startedAt)}</time></span><span className="session-report-length">{report.session.endedAt ? duration(report.elapsed) : `Unfinished · ${duration(report.session.activeDurationMs)} so far`}</span></summary>
+        <div className="session-report-details"><p>{duration(report.session.activeDurationMs)} active · {report.session.completedPromptCount} questions completed</p><Evidence report={report} /></div></details></li>)}</ul> : <p>No missions recorded yet.</p>}
   </section>;
 }
 

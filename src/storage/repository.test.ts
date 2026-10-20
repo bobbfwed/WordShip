@@ -33,6 +33,15 @@ describe('IndexedDB profile repository', () => {
     expect(second.words).toEqual(first.words);
     await repository.close(); await deleteDB(name);
   });
+  it('returns only newly imported default-TTS words for immediate narration', async () => {
+    const name = `wordship-test-${crypto.randomUUID()}`, repository = new IndexedDBProfileRepository(name);
+    const { profile } = await repository.load();
+    const added = await repository.importWordsWithResult('class, rocket', profile.timezone);
+    expect(added.map(word => word.displayText)).toEqual(['rocket']);
+    expect(added[0].audioStatus).toBe('approved_tts:default');
+    expect(await repository.importWordsWithResult('rocket', profile.timezone)).toEqual([]);
+    await repository.close(); await deleteDB(name);
+  });
 
   it('persists nickname, voice consent, and preview approval through a new connection', async () => {
     const name = `wordship-test-${crypto.randomUUID()}`;
@@ -117,13 +126,13 @@ describe('practice and content transactions', () => {
     expect(run.next().modeled).toBe(true); // One-word review remains teaching-only.
     await reopened.close(); await deleteDB(name);
   });
-  it('keeps uploaded audio local and unavailable until pronunciation approval', async () => {
+  it('keeps uploaded audio local and unapproved while default TTS remains available', async () => {
     const name = `wordship-test-${crypto.randomUUID()}`, repository = new IndexedDBProfileRepository(name);
     const { words } = await repository.load();
     const clip = new Blob([new Uint8Array(32)], { type: 'audio/wav' });
     await repository.saveAudio(words[0], clip);
     const saved = (await repository.load()).words[0], assets = await repository.audioAssets();
-    expect(saved.audioStatus).toBe('needs_preview_or_approved_clip'); expect(assets[0].approved).toBe(false);
+    expect(saved.audioStatus).toBe('approved_tts:default'); expect(assets[0].approved).toBe(false);
     expect(assets[0].wordId).toBe(saved.id); expect(assets[0].hash).toHaveLength(64);
     expect(await assets[0].blob.arrayBuffer()).toEqual(await clip.arrayBuffer());
     await repository.approveAudio(saved);
@@ -152,6 +161,15 @@ describe('practice and content transactions', () => {
     await tx.done; db.close();
     await expect(repository.approveAudio(replacement)).rejects.toThrow('Upload and preview the current recording first.');
     expect((await repository.audioAssets()).filter(asset => asset.approved)).toHaveLength(0);
+    await repository.close(); await deleteDB(name);
+  });
+  it('keeps an explicit pronunciation flag when a replacement recording is uploaded', async () => {
+    const name = `wordship-test-${crypto.randomUUID()}`, repository = new IndexedDBProfileRepository(name);
+    const { words } = await repository.load(), word = { ...words[0], audioStatus: 'needs_review' };
+    await repository.saveWord(word);
+    await repository.saveAudio(word, new Blob([new Uint8Array(32)], { type: 'audio/wav' }));
+    expect((await repository.load()).words.find(entry => entry.id === word.id)?.audioStatus).toBe('needs_review');
+    expect((await repository.audioAssets())[0].approved).toBe(false);
     await repository.close(); await deleteDB(name);
   });
   it('migrates a version-1 save without replacing profile or word history', async () => {

@@ -106,7 +106,9 @@ function withoutUndefined(value: unknown): unknown {
 
 function portableAudioStatus(audioStatus: string, audioRef: string | null): string {
   if (audioStatus === 'approved_recording') return audioRef?.startsWith('bundled-word-') ? 'approved_recording' : 'missing_recording';
-  if (audioStatus === 'missing_recording' || audioStatus === 'needs_preview_or_approved_clip') return audioStatus;
+  if (audioStatus === 'missing_recording') return 'missing_recording';
+  // The current cloud wire enum predates needs_review and approved_tts values.
+  // Its legacy status now means default-approved TTS on every client.
   return 'needs_preview_or_approved_clip';
 }
 
@@ -487,7 +489,7 @@ export class IndexedDBProfileRepository implements ProfileRepository, ProgressRe
       for (const word of (await tx.objectStore('words').getAll()).filter(item => item.profileId === profileId)) {
         const wordKey = canonicalWordKey(profile.timezone ? 'en-US' : 'en-US', word.normalizedText);
         const { id: _localId, ...wordFields } = word;
-        const portable = { ...wordFields, profileId: undefined, audioRef: null, audioStatus: word.audioStatus === 'approved_recording' ? 'missing_recording' : 'needs_preview_or_approved_clip' };
+        const portable = { ...wordFields, profileId: undefined, audioRef: null, audioStatus: portableAudioStatus(word.audioStatus, word.audioRef) };
         await this.queueInitialOperation(tx, profileId, 'wordOps', { action: 'create', wordKey, aliases: [word.id], word: portable });
       }
       for (const event of (await tx.objectStore('events').getAll()).filter(item => item.profileId === profileId)) {
@@ -594,7 +596,7 @@ export class IndexedDBProfileRepository implements ProfileRepository, ProgressRe
         await tx.objectStore('syncMeta').put({ key: `wordAlias:${profileId}:${source.id}`, value: target.id });
         if (!hasWireLedger) await this.queueOperation(tx, profileId, 'wordOps', { action: 'create', wordKey: canonical, aliases: [source.id],
           word: { ...source, id: undefined, profileId: undefined, audioRef: null,
-            audioStatus: source.audioStatus === 'approved_recording' ? 'missing_recording' : 'needs_preview_or_approved_clip' } });
+            audioStatus: portableAudioStatus(source.audioStatus, source.audioRef) } });
         if (!hasWireLedger) for (const field of ['priority', 'introducedDate', 'active', 'tags', 'pronunciationOverride', 'phonicsMetadataRef'] as const)
           await this.queueOperation(tx, profileId, 'wordOps', { action: field === 'active' ? (source.active ? 'reactivate' : 'archive') : 'set',
             wordKey: canonical, ...(field === 'active' ? {} : { field, value: source[field] }) });
@@ -767,7 +769,7 @@ export class IndexedDBProfileRepository implements ProfileRepository, ProgressRe
         await wordStore.add({ ...(fields as unknown as Word), id: collision ?? crypto.randomUUID(), profileId, audioRef: null,
           source: typeof fields.source === 'string' ? fields.source : 'parent cloud word',
           pronunciationOverride: typeof fields.pronunciationOverride === 'string' ? fields.pronunciationOverride : null,
-          phonicsMetadataRef: null, audioStatus: 'needs_preview_or_approved_clip' });
+          phonicsMetadataRef: null, audioStatus: 'approved_tts:default' });
       } else {
         await wordStore.put({ ...existing, ...fields, id: existing.id, profileId, audioRef: existing.audioRef, audioStatus: existing.audioStatus });
       }
@@ -902,12 +904,12 @@ export class IndexedDBProfileRepository implements ProfileRepository, ProgressRe
     await inventoryStore.put(normalizeInventory(updated));
   }
 
-  async importWords(text: string, timezone: string, profileId = this.activeProfileId): Promise<number> {
+  async importWordsWithResult(text: string, timezone: string, profileId = this.activeProfileId): Promise<Word[]> {
     const parsed = parseWords(text);
     if (parsed.rejected.length) throw new Error('Remove invalid entries before adding words.');
     const db = await this.db(), tx = db.transaction(['words', 'profiles', 'syncMeta', 'syncOutbox', 'syncRecords'], 'readwrite');
     const wordStore = tx.objectStore('words');
-    let added = 0;
+    const added: Word[] = [];
     for (const text of parsed.accepted) {
       if (await tx.objectStore('words').index('byProfileWord').get([profileId, text])) continue;
       const now = this.now();
@@ -915,16 +917,20 @@ export class IndexedDBProfileRepository implements ProfileRepository, ProgressRe
         id: crypto.randomUUID(), profileId, normalizedText: text, displayText: text,
         createdAt: now.toISOString(), updatedAt: now.toISOString(), introducedDate: localDate(now, timezone),
         priority: 'normal', active: true, source: 'parent paste', tags: [], audioRef: null,
-        audioStatus: 'needs_preview_or_approved_clip', pronunciationOverride: null, phonicsMetadataRef: null,
+        audioStatus: 'approved_tts:default', pronunciationOverride: null, phonicsMetadataRef: null,
       });
       const word = await tx.objectStore('words').index('byProfileWord').get([profileId, text]);
       if (word) await this.queueOperation(tx, profileId, 'wordOps', { action: 'create', wordKey: canonicalWordKey('en-US', word.normalizedText), aliases: [word.id],
-        word: { ...word, profileId: undefined, audioRef: null, audioStatus: 'needs_preview_or_approved_clip' } });
-      added++;
+        word: { ...word, profileId: undefined, audioRef: null, audioStatus: 'approved_tts:default' } });
+      if (word) added.push(word);
     }
     await tx.done;
-    if (added) this.notifySyncChange('wordOps');
+    if (added.length) this.notifySyncChange('wordOps');
     return added;
+  }
+
+  async importWords(text: string, timezone: string, profileId = this.activeProfileId): Promise<number> {
+    return (await this.importWordsWithResult(text, timezone, profileId)).length;
   }
 
   async saveWord(word: Word, profileId = word.profileId || this.activeProfileId): Promise<void> {
@@ -1201,7 +1207,8 @@ export class IndexedDBProfileRepository implements ProfileRepository, ProgressRe
     if (!current || current.profileId !== word.profileId) { tx.abort(); await tx.done.catch(() => {}); throw new Error('Word not found in the selected profile.'); }
     const id = crypto.randomUUID();
     await tx.objectStore('audio').put({ id, wordId: word.id, blob, mimeType: blob.type, hash, transcript: current.normalizedText, approved: false });
-    await tx.objectStore('words').put({ ...current, audioRef: id, audioStatus: 'needs_preview_or_approved_clip', updatedAt: this.now().toISOString() });
+    await tx.objectStore('words').put({ ...current, audioRef: id,
+      audioStatus: current.audioStatus === 'needs_review' ? 'needs_review' : 'approved_tts:default', updatedAt: this.now().toISOString() });
     await tx.done;
   }
 
@@ -1313,11 +1320,13 @@ export class IndexedDBProfileRepository implements ProfileRepository, ProgressRe
           }
         } else {
           const duplicateId = await wordStore.get(word.id);
-          const imported = { ...word, id: duplicateId ? crypto.randomUUID() : word.id, profileId };
+          const imported = { ...word, id: duplicateId ? crypto.randomUUID() : word.id, profileId,
+            audioStatus: word.audioStatus === 'needs_review' || word.audioStatus === 'approved_recording'
+              ? word.audioStatus : 'approved_tts:default' };
           await wordStore.add(imported);
           const { id: _id, profileId: _profileId, audioRef: _audioRef, ...portable } = imported;
           await this.queueOperation(tx, profileId, 'wordOps', { action: 'create', wordKey: canonicalWordKey('en-US', imported.normalizedText), aliases: [word.id],
-            word: { ...portable, audioRef: null, audioStatus: 'needs_preview_or_approved_clip' } }); added++;
+            word: { ...portable, audioRef: null, audioStatus: portableAudioStatus(imported.audioStatus, imported.audioRef) } }); added++;
         }
       }
       await tx.done; if (added || useImportedMetadata) this.notifySyncChange('wordOps'); return added;

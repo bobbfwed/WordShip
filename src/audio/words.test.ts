@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import starter from '../../starter-content.json';
 import { newProfile, type Word } from '../storage/repository';
-import { audioEligible, WordAudio } from './words';
+import { audioEligible, isWordPronunciationApproved, WordAudio } from './words';
 
 const local = { voiceURI: 'chosen-local', localService: true, lang: 'en-US' } as SpeechSynthesisVoice;
 const remote = { voiceURI: 'chosen-remote', localService: false, lang: 'en-US' } as SpeechSynthesisVoice;
@@ -89,7 +89,9 @@ describe('global game voice', () => {
     const profile = { ...newProfile(), voiceURI: local.voiceURI };
     expect(audioEligible(word, [], profile, [local])).toBe(true);
     expect(audioEligible({ ...word, audioStatus: 'approved_tts:previous-voice' }, [], profile, [local])).toBe(true);
-    expect(audioEligible({ ...word, audioStatus: 'unreviewed' }, [], profile, [local])).toBe(false);
+    expect(audioEligible({ ...word, audioStatus: 'needs_preview_or_approved_clip' }, [], profile, [local])).toBe(true);
+    expect(isWordPronunciationApproved({ ...word, audioStatus: 'needs_review' })).toBe(false);
+    expect(audioEligible({ ...word, audioStatus: 'needs_review' }, [], profile, [local])).toBe(false);
   });
 
   it('blocks unavailable or unconsented voices even when an approved recording exists', () => {
@@ -104,6 +106,18 @@ describe('global game voice', () => {
     const uploaded = { ...word, audioRef: 'empty-audio', audioStatus: 'approved_recording' };
     const assets = [{ id: 'empty-audio', wordId: word.id, transcript: word.normalizedText, approved: true, mimeType: 'audio/wav', hash: 'empty', blob: new Blob([], { type: 'audio/wav' }) }];
     expect(audioEligible(uploaded, assets, newProfile(), [])).toBe(false);
+    expect(audioEligible({ ...uploaded, audioStatus: 'approved_tts:default' }, [], newProfile(), [])).toBe(false);
+    const pending = { ...assets[0], blob: new Blob([new Uint8Array(20)], { type: 'audio/wav' }), approved: false };
+    expect(audioEligible({ ...uploaded, audioStatus: 'approved_tts:default' }, [pending], newProfile(), [])).toBe(false);
+  });
+
+  it('blocks explicitly flagged pronunciations even when an approved recording is available in recording mode', () => {
+    const profile = newProfile();
+    expect(audioEligible({ ...word, audioStatus: 'needs_review' }, [], profile, [])).toBe(false);
+    const uploaded = { ...word, audioRef: 'approved-audio', audioStatus: 'needs_review' };
+    const assets = [{ id: 'approved-audio', wordId: word.id, transcript: word.normalizedText, approved: true, mimeType: 'audio/wav', hash: 'valid',
+      blob: new Blob([new Uint8Array(20)], { type: 'audio/wav' }) }];
+    expect(audioEligible(uploaded, assets, profile, [])).toBe(false);
   });
 
   it('speaks prompts, correction, models and confirmations with the chosen voice instead of clips', async () => {

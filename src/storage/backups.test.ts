@@ -64,6 +64,15 @@ describe('portable WordShip backups', () => {
     expect((await reopened.load()).profile.screenShake).toBe(false);
     await reopened.close(); await saved.cleanup();
   });
+  it('preserves a local needs_review word flag through full backup export, import, and restore', async () => {
+    const saved = await fixture(), original = await saved.repository.snapshot();
+    const flagged = { ...original, words: original.words.map((word, index) => index === 0 ? { ...word, audioStatus: 'needs_review' } : word) };
+    const decoded = await decodeBackup(await encodeBackup(flagged));
+    expect(decoded.words[0].audioStatus).toBe('needs_review');
+    await saved.repository.replaceSnapshot(decoded);
+    expect((await saved.repository.load()).words.find(word => word.id === flagged.words[0].id)?.audioStatus).toBe('needs_review');
+    await saved.cleanup();
+  });
   it('merges word-only metadata by normalized spelling while retaining IDs, age, approval, inventory and evidence unless conflicts are chosen', async () => {
     const saved = await fixture(), original = await saved.repository.snapshot();
     const incoming = original.words.map(word => ({ ...word, id: `incoming-${word.id}`, priority: 'focus' as const, introducedDate: '2026-01-01' }));
@@ -86,6 +95,17 @@ describe('portable WordShip backups', () => {
     const current = await saved.repository.snapshot();
     expect({ ...current, audio: [] }).toEqual({ ...original, audio: [] });
     expect(await current.audio[0].blob.arrayBuffer()).toEqual(await original.audio[0].blob.arrayBuffer());
+    await saved.cleanup();
+  });
+  it('retains bundled recording approval when a word-list import inserts a new word', async () => {
+    const saved = await fixture(), original = await saved.repository.snapshot();
+    const candidate = original.words.find(word => !original.events.some(event => event.contentId === word.id))!;
+    const bundled = { ...candidate, audioRef: `bundled-word-${candidate.normalizedText}`, audioStatus: 'approved_recording' };
+    const pack = await decodeWords(encodeWords([bundled]), original.profile.timezone);
+    await saved.repository.replaceSnapshot({ ...original, words: original.words.filter(word => word.id !== candidate.id) });
+    expect(await saved.repository.mergeWordPack(pack.words, false)).toBe(1);
+    const imported = (await saved.repository.load()).words.find(word => word.normalizedText === candidate.normalizedText);
+    expect(imported).toMatchObject({ audioRef: bundled.audioRef, audioStatus: 'approved_recording' });
     await saved.cleanup();
   });
   it('rejects damaged bytes, unsupported versions, extra paths, compression and invalid reward references before restore', async () => {

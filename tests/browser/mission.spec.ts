@@ -128,6 +128,11 @@ test('parent hold, import deduplication, and recording review persist', async ({
   expect(after.id).toBe(before.id); expect(after.introducedDate).toBe(before.introducedDate);
   await page.getByLabel('One word per line').fill('two words, <script>');
   await expect(page.getByRole('button', { name: 'Add previewed words' })).toBeDisabled();
+  // Adding words now selects a local narrator automatically. This case
+  // deliberately exercises the separate recording-only approval workflow.
+  await page.locator('#parent-voice').selectOption('');
+  await page.getByRole('button', { name: 'Save word voice', exact: true }).click();
+  await expect(page.getByText(/^Word voice saved\./)).toBeVisible();
   const row = page.locator('.word-row').filter({ has: page.locator('summary > strong', { hasText: /^class$/ }) });
   await row.locator('summary').first().click();
   await row.getByRole('button', { name: 'Preview class recording', exact: true }).click();

@@ -50,7 +50,7 @@ export function validateWord(raw: unknown, timezone: string): Word {
   if (!['rare', 'normal', 'focus', 'paused'].includes(word.priority)) fail();
   bool(word.active); text(word.source, 200); list(word.tags, 30).forEach(tag => text(tag, 80));
   if (word.audioRef !== null) id(word.audioRef);
-  text(word.audioStatus); if (!['needs_preview_or_approved_clip', 'approved_recording'].includes(word.audioStatus) && !word.audioStatus.startsWith('approved_tts:')) fail();
+  text(word.audioStatus); if (!['needs_preview_or_approved_clip', 'approved_recording', 'needs_review'].includes(word.audioStatus) && !word.audioStatus.startsWith('approved_tts:')) fail();
   if (word.audioStatus === 'approved_recording' && !word.audioRef) fail('An approved recording needs an audio reference.');
   if (word.pronunciationOverride !== null) text(word.pronunciationOverride, 80);
   if (word.phonicsMetadataRef !== null) fail('This backup version does not support word phonics mappings.');

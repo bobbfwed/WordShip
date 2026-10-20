@@ -21,11 +21,18 @@ export function recordingFor(word: Word, assets: AudioAsset[], approved = true):
   return blob && blob.size > 0 ? blob : undefined;
 }
 
+/** Whole-word device TTS is approved by default. Only an explicit parent flag blocks it. */
+export function isWordPronunciationApproved(word: Word): boolean {
+  return word.audioStatus !== 'needs_review';
+}
+
+/** Compatibility alias retained for existing callers. */
 export function pronunciationReviewed(word: Word): boolean {
-  return word.audioStatus === 'approved_recording' || word.audioStatus.startsWith('approved_tts:');
+  return isWordPronunciationApproved(word);
 }
 
 export function audioEligible(word: Word, assets: AudioAsset[], profile: Profile, voices: SpeechSynthesisVoice[]): boolean {
+  if (!isWordPronunciationApproved(word)) return false;
   if (!profile.voiceURI) return Boolean(recordingFor(word, assets));
   const voice = voices.find(entry => entry.voiceURI === profile.voiceURI);
   return Boolean(voice && (voice.localService || profile.remoteVoiceConsent) && pronunciationReviewed(word));
