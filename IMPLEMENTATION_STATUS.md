@@ -2,6 +2,8 @@
 
 Date: October 18, 2026 (America/Los_Angeles). Authority: `Wordship_Game_Design.md` and `Wordship_Cloud_Sync_Google_SignIn_Addendum.md`.
 
+October 19 phone follow-up: the actual hosted-origin copy has `index-BP9ihnuK.js`. `car` and `bat` were unreviewed words with no recordings, and this child's voice was still set to **Use approved recordings**. Saved the available local **English United States** voice through the existing Parent controls. Both previews completed, approval controls became enabled, and the parent confirmed both were clear and handled approval; the parent's `bat` approval was observed. All 22 word previews are enabled. Earning records/counts and word content were preserved; remote consent stayed off. No application code or update was needed. See [the actual phone checks](docs/AUDIO_LAYOUT_TEST_REPORT.md#october-19-actual-phone-words-car-and-bat).
+
 ## Next steps
 
 ### Next session priorities

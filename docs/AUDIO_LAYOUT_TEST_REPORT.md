@@ -1,5 +1,22 @@
 # Word review, Mixed missions and portrait layout
 
+## October 19: actual phone words car and bat
+
+The parent still could not preview or approve newly added words on the attached phone. Inspection of the active hosted-origin page confirmed it already loaded `index-BP9ihnuK.js`; an older build was not the cause. The selected cloud child's device voice was empty (**Use approved recordings**), while `car` and `bat` both had no recording and still needed pronunciation review. This combination correctly disabled speech preview and approval, but the one-time device-voice setup had not been completed.
+
+Through the existing **Whole-word device voice → Save word voice** controls, selected the phone's available local **English United States** voice. Remote-speech consent remained off. Native touch then played both words with real speech start/end callbacks and no errors; both approval buttons became enabled. The parent confirmed, “Both were clear; I’ll approve them on the phone.” A subsequent read observed the parent's approval of `bat`. No approval was clicked by the agent.
+
+Actual commands ran via the temporary USB DevTools forward on 9223:
+
+- `node .tools/phone-word-targets-oct19.mjs`: confirmed the current build, recording-only selection and disabled controls for both words.
+- `node .tools/phone-words-baseline-oct19.mjs`: read the selected account's local save and available voices; saved an ignored diagnostic baseline.
+- `node .tools/phone-word-voice-fix-oct19.mjs`: saved the local voice through the application, completed both previews and confirmed enabled approval controls. Before/after checksums of words, events, grants and inventory matched before the parent's own approvals.
+- `node .tools/phone-word-final-oct19.mjs`: confirmed the saved narrator, enabled voice previews for all 22 word rows, the parent's `bat` approval, and unchanged totals of 368 practice events, 62 grants, 62 Adventure Stars and 108 Salvage. Released the temporary screen wake lock; removed the USB forward afterward.
+
+No application code, deployment, word content or earning records were changed. The completed round changes documentation only, so no unit/browser/build suite was rerun. Pronunciation approval remains the parent's decision after listening to each word. Other words' audible quality, real interruptions, offline voice availability and live cross-device convergence were not checked by this follow-up. Device voice preferences remain local to the selected child on this device.
+
+## October 18 implementation and regression checks
+
 October 18, 2026. Three Luna agents handled word audio, mission readiness and layout in separate files. Sol reviewed the integration, requested corrections and verified the resulting workflows.
 
 ## Findings and changes
