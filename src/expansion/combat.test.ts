@@ -8,6 +8,20 @@ const advance = (combat: CombatPatterns, seconds: number, hz: number, targets: C
 };
 
 describe('expanded combat patterns', () => {
+  it('lets projectiles and beams hit the visible boss edges without widening ordinary enemies', () => {
+    for (const weapon of ['weapon.pulse-blaster', 'weapon.stream-laser'] as const) {
+      const hits = (radius: number) => {
+        const combat = new CombatPatterns(), targets = [{ id: 1, x: 415, y: 600, active: true, radius }], hit = new Set<number>();
+        combat.fire(weapon, ship, targets, .05, true);
+        for (let i = 0; i < 120; i++) {
+          if (weapon === 'weapon.stream-laser') combat.fire(weapon, ship, targets, 1 / 60, true);
+          for (const id of combat.step(1 / 60, targets)) hit.add(id);
+        }
+        return [...hit];
+      };
+      expect(hits(0)).toEqual([]); expect(hits(62)).toEqual([1]);
+    }
+  });
   it('defines and fires all 24 distinct weapons with pooled bounded lifetimes', () => {
     expect(WEAPON_IDS).toHaveLength(24);
     expect(Object.keys(catalog.weapons).sort()).toEqual([...WEAPON_IDS].sort());

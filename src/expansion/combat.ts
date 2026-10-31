@@ -1,7 +1,7 @@
 import behaviorCatalog from './behavior-catalog.json';
 
 /** Pure, bounded combat pattern simulation. Targets passed here are combat enemies only. */
-export type CombatPoint = { id: number; x: number; y: number; active: boolean };
+export type CombatPoint = { id: number; x: number; y: number; active: boolean; radius?: number };
 export type WeaponId = `weapon.${string}`;
 export type PulseId = `pulse.${string}`;
 export type Projectile = {
@@ -254,7 +254,7 @@ export class CombatPatterns {
       const waveRadius = p.weapon === 'weapon.wave-repeater'
         ? Number(CATALOG[p.weapon].params.widthStartPx) / 2 + clamp(t / p.ttl, 0, 1) * (Number(CATALOG[p.weapon].params.widthEndPx) - Number(CATALOG[p.weapon].params.widthStartPx)) / 2
         : this.radius(p.weapon);
-      for (const e of enemies) if (e.active && !p.hitIds.includes(e.id) && Math.hypot(e.x - p.x, e.y - p.y) < waveRadius) {
+      for (const e of enemies) if (e.active && !p.hitIds.includes(e.id) && Math.hypot(e.x - p.x, e.y - p.y) < waveRadius + (e.radius ?? 0)) {
         const blast = p.weapon === 'weapon.meteor-mortar' ? Number(CATALOG[p.weapon].params.blastRadiusPx) : 0;
         const victims = blast ? enemies.filter(target => target.active && !p.hitIds.includes(target.id)
           && Math.hypot(target.x - e.x, target.y - e.y) <= blast) : [e];
@@ -389,7 +389,7 @@ export class CombatPatterns {
   get activeCount(): number { return this.projectiles.length + this.beams.length; }
   private radius(id: WeaponId): number { return id === 'weapon.prism-lance' || id === 'weapon.comet-lance' ? 34 : id === 'weapon.meteor-mortar' || id === 'weapon.saw-discs' ? 24 : 17; }
   private lineTargets(x: number, y: number, enemies: CombatPoint[], halfWidth: number, length: number): number[] {
-    return enemies.filter(e => e.active && Math.abs(e.x - x) <= halfWidth && e.y >= y - length && e.y <= y).map(e => e.id);
+    return enemies.filter(e => e.active && Math.abs(e.x - x) <= halfWidth + (e.radius ?? 0) && e.y >= y - length && e.y <= y).map(e => e.id);
   }
   private recycle(projectile: Projectile): void { projectile.hitIds.length = 0; if (this.projectilePool.length < this.cap) this.projectilePool.push(projectile); }
   private chain(from: CombatPoint, enemies: CombatPoint[], hits: Set<number>, hitIds: number[], limit: number): void {

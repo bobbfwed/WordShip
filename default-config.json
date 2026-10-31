@@ -62,6 +62,13 @@
     "combatDamageCooldownMs": 1500,
     "offerSupportAfterMs": 8000,
     "combatBurstMs": 4000,
+    "finalBattle": {
+      "bossArrivalMs": 35000,
+      "minimumBattleMs": 45000,
+      "collectionMs": 10000,
+      "waveIntervalMs": 2200,
+      "bossHealth": 24
+    },
     "autoFire": true,
     "missionRestartOnZeroHealth": false,
     "unresolvedAnswerPodsWeaponImmune": true,

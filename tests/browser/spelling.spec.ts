@@ -23,9 +23,11 @@ test('parent adds a spelling block to existing missions and completions persist 
   const input = page.getByTestId('spelling-input'); await expect(input).toHaveJSProperty('readOnly', false); await expect(input).toBeFocused();
   await expect(page.getByTestId('answer-pod')).toHaveCount(0); expect(await page.locator('.mission-banner').innerText()).not.toContain('rug');
   await input.pressSequentially('rug'); await expect(page.getByTestId('word-mission')).toHaveAttribute('data-phase', 'burst');
-  await expect(page.getByTestId('mission-flight')).toBeFocused(); await expect(page.getByRole('heading', { name: 'Nice collecting', exact: false })).toBeVisible({ timeout: 10000 });
+  await expect(page.getByTestId('mission-flight')).toBeFocused(); await finishSpelling(page);
   await page.getByRole('button', { name: 'Done · Back to hangar', exact: true }).click(); await page.reload(); await openSpellingParent(page);
-  await expect(page.getByText('Spelling: 1 words completed · 0 wrong letters · 0 timeouts', { exact: true }).first()).toBeVisible();
+  const report = page.locator('details.session-report').filter({ has: page.getByText('Spelling: 1 words completed · 0 wrong letters · 0 timeouts', { exact: true }) }).first();
+  await report.locator('summary').click();
+  await expect(report.getByText('Spelling: 1 words completed · 0 wrong letters · 0 timeouts', { exact: true })).toBeVisible();
   const saved = await spellingSave(page); expect(saved.events).toHaveLength(1); expect(saved.events[0]).toMatchObject({ subject: 'spelling', outcome: 'independent_correct' }); expect(saved.grants).toHaveLength(1);
 });
 
@@ -116,7 +118,7 @@ test('mixed missions return to flight between spelling questions and reset each 
   const equation = await page.locator('.mission-banner strong').innerText(), [a, b] = equation.match(/\d+/g)!.map(Number), answer = equation.includes('+') ? a + b : a - b;
   await page.getByTestId('answer-pod').getByText(String(answer), { exact: true }).click(); await expect(page.getByTestId('word-mission')).toHaveAttribute('data-subject', 'spelling', { timeout: 10000 });
   const input = page.getByTestId('spelling-input'); await expect(input).toHaveValue(''); await expect(input).toHaveJSProperty('readOnly', false); await expect(input).toBeFocused();
-  await input.pressSequentially('rug'); await expect(page.getByRole('heading', { name: 'Nice collecting', exact: false })).toBeVisible({ timeout: 10000 });
+  await input.pressSequentially('rug'); await expect(page.getByTestId('word-mission')).toHaveAttribute('data-phase', 'burst'); await finishSpelling(page);
   const saved = await spellingSave(page); expect(saved.events.map(event => event.subject)).toEqual(['spelling', 'math', 'spelling']); expect(saved.grants).toHaveLength(3); expect(saved.sessions[0].completedPromptCount).toBe(3);
 });
 

@@ -99,10 +99,10 @@ describe('keyboard spelling', () => {
   });
 
   it.each([4000, 9000])('adds exactly two seconds to a %i ms spelling combat burst, excluding pauses', async combatBurstMs => {
-    const f = fixture({ combatBurstMs }); await start(f); await type(f, 'rug'); await f.advance(600);
+    const f = fixture({ combatBurstMs, composition: [{ subject: 'spelling', questions: 2 }] }); await start(f); await type(f, 'rug'); await f.advance(600);
     await f.advance(combatBurstMs + 1999); expect(f.mission.snapshot().phase).toBe('burst');
     f.mission.pause('user', true); await f.advance(60000); expect(f.mission.snapshot().phase).toBe('burst');
-    f.mission.pause('user', false); await f.advance(1); expect(f.mission.snapshot().phase).toBe('ended');
+    f.mission.pause('user', false); await f.advance(1); expect(f.mission.snapshot().phase).toBe('choice');
   });
 
   it('supports Backspace and punctuation without counting accepted letters as rewards', async () => {
@@ -167,7 +167,7 @@ describe('keyboard spelling', () => {
     expect(f.mission.snapshot().subject).toBe('math'); expect(f.mission.snapshot().spelling).toBeUndefined();
     await f.mission.capture(f.mission.snapshot().target!.id, 'precision'); await f.advance(600); await f.advance(4000);
     expect(f.mission.snapshot().spelling).toMatchObject({ correctPrefix: '', remainingMs: 25000, mistakes: 0, timeouts: 0 });
-    await type(f, 'rug'); await f.advance(600); await f.advance(6000); expect(f.mission.snapshot()).toMatchObject({ phase: 'ended', stars: 4, completedQuestions: 4 });
+    await type(f, 'rug'); await f.advance(600); await f.advance(35000); f.mission.setBossHealth(42); f.mission.setBossHealth(0); await f.advance(10000); expect(f.mission.snapshot()).toMatchObject({ phase: 'ended', stars: 4, completedQuestions: 4 });
     expect(f.events.map(event => event.subject)).toEqual(['words', 'spelling', 'math', 'spelling']);
     const spelling = f.events.filter(event => event.subject === 'spelling'); expect(summarizePractice(f.events.filter(event => event.subject === 'words'), 'UTC').independentCorrect).toBe(0);
     expect(summarizeSessionEvents(spelling, f.events)).toMatchObject({ spelledWords: 2, newWords: 0, reinforced: 0, spellingMistakes: 0, spellingTimeouts: 0 });

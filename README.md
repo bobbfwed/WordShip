@@ -12,6 +12,10 @@ Enemy hits now show a ship impact, a shield highlight and a short damage notice.
 
 ## Run locally
 
+The last question now leads into renewed enemy waves and a larger boss. Automatic landing waits for victory and ten safe seconds to collect gold Salvage; **Finish now** remains available. Pickups pulse gold and fly to the top counter when collected, with calmer reduced effects. Ordinary post-answer battles retain their existing length.
+
+On phones, open **Parent → Device and pilot settings → Mobile play lock**, enter and confirm four digits, then choose **Lock play**. Unlock using that code or **Forgot code?**; attempts are unlimited and the game lock expires after one hour. Expand the Android screen-pinning instructions to also protect against Home/app switching. Android pinning is separate and requires the phone's own unpin procedure. See [the battle and lock verification record](docs/BATTLE_LOCK_TEST_REPORT.md).
+
 Install **Node.js 24 LTS, version 24.20.0 or newer in the 24.x line**. npm is included. Git, Node.js, npm, project dependencies, and the Chromium test browser were installed during initial setup on this computer. Reopen your terminal after installing Node.js so Windows picks up its PATH changes.
 
 From this folder:

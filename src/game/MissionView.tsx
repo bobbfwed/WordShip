@@ -12,15 +12,21 @@ import { spellingCharacter } from '../learning/spelling';
 import './damage-feedback.css';
 import { UiIcon } from '../app/UiIcon';
 import './child-game.css';
+import { useSalvageCollection } from './useSalvageCollection';
+import { SalvageCounter } from './SalvageCounter';
+import { useMobilePlayLock } from '../platform/MobilePlayLock';
 
 export type MissionRun = { mission: WordMission; audio: WordAudio; release: () => void; profile: Profile; loadout: Loadout };
 
-export function MissionView({ run, profile, voices, onToggleSpeech, onFinished }: {
+export function MissionView({ run, profile, voices, onToggleSpeech, onFinished, salvageCount, onSalvage }: {
   run: MissionRun; profile: Profile; voices: SpeechSynthesisVoice[];
   onToggleSpeech: (page: SpeechPage, enabled: boolean) => void;
   onFinished: (snapshot: MissionSnapshot) => void;
+  salvageCount: number; onSalvage: (id: string) => Promise<number>;
 }) {
   const root = useRef<HTMLDivElement>(null), surface = useRef<HTMLDivElement>(null);
+  const playLock = useMobilePlayLock();
+  useEffect(() => { run.mission.pause('parent-lock', playLock.dialogOpen); }, [run, playLock.dialogOpen]);
   const scene = useRef<WordScene | undefined>(undefined);
   const userPause = useRef(false);
   const reader = useRef<PageSpeechHandle>(null);
@@ -28,6 +34,9 @@ export function MissionView({ run, profile, voices, onToggleSpeech, onFinished }
   const [state, setState] = useState(() => run.mission.snapshot());
   const [sceneError, setSceneError] = useState('');
   const [layoutError, setLayoutError] = useState('');
+  const collection = useSalvageCollection(onSalvage, pending => run.mission.setSalvagePending(pending));
+  const collectRef = useRef(collection.collect); collectRef.current = collection.collect;
+  useEffect(() => { run.mission.pause('salvage-write', Boolean(collection.error)); }, [collection.error, run]);
   const [damageVisible, setDamageVisible] = useState(false);
   useEffect(() => {
     if (!state.combatDamageCount) return;
@@ -110,7 +119,7 @@ export function MissionView({ run, profile, voices, onToggleSpeech, onFinished }
         } },
         () => { if (!disposed) { setSceneError('An art asset could not load. Finish now and try again.'); run.mission.pause('assets', true); } },
         message => { if (!disposed) setLayoutError(message); }, run.loadout,
-        !systemReduced && (run.profile.screenShake ?? true));
+        !systemReduced && (run.profile.screenShake ?? true), item => collectRef.current(item));
       scene.current = flight;
       const game = new Phaser.Game({
         type: Phaser.AUTO, parent: element, width: 720, height: 1280, pixelArt: true, roundPixels: true,
@@ -152,7 +161,7 @@ export function MissionView({ run, profile, voices, onToggleSpeech, onFinished }
   const title = onlySubject === 'words' ? 'Word mission' : onlySubject === 'spelling' ? 'Spelling mission' : 'Mission';
   const banner = state.phase === 'loading' ? 'Preparing your ship…'
     : state.phase === 'feedback' ? `${state.subject === 'spelling' ? 'Spelled' : 'Collected'} ${state.target?.displayText}!`
-    : state.phase === 'burst' ? 'Battle!'
+    : state.phase === 'burst' ? state.finalBattle?.stage === 'boss' ? 'Boss battle!' : state.finalBattle?.stage === 'collect' ? 'Collect the gold!' : state.finalBattle ? 'Final battle!' : 'Battle!'
     : state.phase === 'rescue' ? 'Safe!'
     : ['landing', 'ended'].includes(state.phase) ? 'Heading home…'
     : state.subject === 'math' ? state.instruction
@@ -161,11 +170,13 @@ export function MissionView({ run, profile, voices, onToggleSpeech, onFinished }
     : state.attempt > 0 ? 'Let’s try that one again.' : state.instruction;
 
   return <div className="mission-shell child-mission" ref={root} data-testid="word-mission" data-phase={state.phase} data-subject={state.subject} data-combat-damage-count={state.combatDamageCount}>
-    <header className="mission-hud"><div className="mission-stats"><span aria-label={`${state.shields} shields`} className={`shields${showDamage ? ' shields-damaged' : ''}`}>{'◆'.repeat(state.shields)}{'◇'.repeat(3 - state.shields)}</span><span className="mission-time" aria-label={`${state.completedQuestions} of ${state.totalQuestions} questions completed`}>{state.completedQuestions}/{state.totalQuestions}</span><span ref={starCounter} className="mission-stars" aria-live="polite" aria-label={`${displayStars} Adventure Stars this mission`}>✦ {displayStars}</span></div><div className="mission-toolbar"><PageSpeech compact ref={reader} page="mission" title={title} profile={profile} voices={voices} onToggle={onToggleSpeech} mission={run.mission} /><button className="button secondary" aria-label={blocked ? 'Resume' : 'Pause'} onClick={() => { userPause.current = !blocked; run.mission.pause('user', userPause.current); if (!userPause.current) surface.current?.focus(); }}><UiIcon name={blocked ? 'play' : 'pause'} /></button></div></header>
+    <header className="mission-hud"><div className="mission-stats"><span aria-label={`${state.shields} shields`} className={`shields${showDamage ? ' shields-damaged' : ''}`}>{'◆'.repeat(state.shields)}{'◇'.repeat(3 - state.shields)}</span><span className="mission-time" aria-label={`${state.completedQuestions} of ${state.totalQuestions} questions completed`}>{state.completedQuestions}/{state.totalQuestions}</span><SalvageCounter count={salvageCount} arrivals={collection.arrivals} surface={surface} reduced={Boolean(run.profile.reducedEffects) || matchMedia('(prefers-reduced-motion: reduce)').matches} /><span ref={starCounter} className="mission-stars" aria-live="polite" aria-label={`${displayStars} Adventure Stars this mission`}>✦ {displayStars}</span></div><div className="mission-toolbar"><PageSpeech compact ref={reader} page="mission" title={title} profile={profile} voices={voices} onToggle={onToggleSpeech} mission={run.mission} /><button className="button secondary" aria-label={blocked ? 'Resume' : 'Pause'} onClick={() => { userPause.current = !blocked; run.mission.pause('user', userPause.current); if (!userPause.current) surface.current?.focus(); }}><UiIcon name={blocked ? 'play' : 'pause'} /></button></div></header>
     {starFlight && <span key={starFlight.count} className={`collected-star ${starFlight.reduced ? 'calm-star' : ''}`} aria-hidden="true" data-speech-ignore data-testid="collected-star"
       style={{ left: starFlight.startX, top: starFlight.startY, '--star-dx': `${starFlight.endX - starFlight.startX}px`, '--star-dy': `${starFlight.endY - starFlight.startY}px` } as CSSProperties}>✦</span>}
     <div className="mission-banner" aria-live="polite"><span aria-hidden="true">{state.speaking ? '♫' : '✦'}</span><strong>{banner}</strong><small className="subject-badge">{subjectNames[state.subject]}{state.modeled ? ' · Teaching practice' : ''}{state.effect ? ` · ${state.effect === 'shield' ? 'Shield bubble' : state.effect === 'slow' ? 'Slow field' : 'Pickup magnet'} active` : ''}</small></div>
     <main className="mission-field">
+      {state.finalBattle?.stage === 'boss' && state.finalBattle.bossMaxHealth > 0 && <div className="boss-health" aria-label={`Boss shield ${state.finalBattle.bossHealth} of ${state.finalBattle.bossMaxHealth}`}><span>Boss</span><progress value={state.finalBattle.bossHealth} max={state.finalBattle.bossMaxHealth} /></div>}
+      {collection.error && <div className="mission-notice" role="alert"><p>{collection.error}</p><button className="button primary" onClick={() => { surface.current?.focus(); collection.retry(); }}>Retry Salvage saving</button></div>}
       {showDamage && <span className="damage-notice" role="status" data-speech-ignore>Enemy hit · Shield lost</span>}
       <div className="mission-canvas" ref={surface} tabIndex={0} role="group" aria-label={state.subject === 'spelling' && state.phase !== 'burst'
         ? 'Your ship waits while you type the word. Use the spelling input.' : 'Fly your ship with WASD, arrow keys, or relative drag.'} data-testid="mission-flight" />

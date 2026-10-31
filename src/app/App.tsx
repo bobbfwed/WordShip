@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlightDeck } from '../game/FlightDeck';
+import { MobilePlayLockSettings, useMobilePlayLock } from '../platform/MobilePlayLock';
 import { AudioPreview } from '../audio/preview';
 import { IndexedDBProfileRepository, newProfile, localDate, type Profile, type Word, type ResetCategories } from '../storage/repository';
 import { WordAudio } from '../audio/words';
@@ -41,6 +42,8 @@ function readPlaySession(): PlaySession {
 }
 
 export function App({ repository, cloud, onBridge }: { repository: IndexedDBProfileRepository; cloud: CloudUi; onBridge: (bridge: AppCloudBridge) => void }) {
+  const playLock = useMobilePlayLock();
+  const lockRef = useRef(playLock); lockRef.current = playLock;
   const audio = useMemo(() => new AudioPreview(), []);
   const audioGeneration = useRef(0);
   const preferenceWrites = useRef<Promise<void>>(Promise.resolve());
@@ -105,6 +108,7 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
   const launchingRef = useRef(false);
   const returningFromParentForward = useRef(false);
   function navigateScreen(next: ChildRoute) {
+    if (playLock.locked && (next === 'parent' || next === 'appsettings')) { playLock.requestUnlock(); return; }
     if (screenRef.current === 'parent' && navigationBusy.current && next !== 'parent') return;
     if (next !== screenRef.current) {
       const state = routeState(next);
@@ -146,6 +150,9 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
       if (current === 'parent' && navigationBusy.current && target !== 'parent') {
         window.history.pushState(routeState('parent'), '', window.location.href);
         return;
+      }
+      if (target === 'appsettings' && lockRef.current.locked) {
+        lockRef.current.requestUnlock(); window.history.pushState(routeState(current), '', window.location.href); return;
       }
       if (target === 'parent') {
         // Forward must never grant the three-second Parent hold.
@@ -274,7 +281,7 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
     setMixedSelection(included ? (base.includes(subject) ? base : [...base, subject]) : base.filter(item => item !== subject));
   }
 
-  function openParent() { if (salvagePending || salvageFailed) return; stopFlight(); setAvailableOverride(null); setMixedSelection(null); navigateScreen('parent'); void refresh().catch(() => setSaveState('Could not refresh the parent area. Reload to read saved progress.')); }
+  function openParent() { if (playLock.locked) { playLock.requestUnlock(); return; } if (salvagePending || salvageFailed) return; stopFlight(); setAvailableOverride(null); setMixedSelection(null); navigateScreen('parent'); void refresh().catch(() => setSaveState('Could not refresh the parent area. Reload to read saved progress.')); }
 
   function updatePreferences(patch: Partial<Pick<Profile, 'voiceURI' | 'remoteVoiceConsent' | 'pageSpeech' | 'subjectMode'>>) {
     const owner = profile.id;
@@ -516,9 +523,10 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
     const owner = profile.id;
     try {
       const inventory = await repository.awardSalvage(id, owner);
-      if (latestTimeState.current.profileId !== owner) return;
+      if (latestTimeState.current.profileId !== owner) return inventory.salvage ?? 0;
       salvageFailedIds.current.delete(id); setSalvageFailed(salvageFailedIds.current.size > 0);
       setSalvage(inventory.salvage ?? 0); setOwnedCosmetics(inventory.ownedCosmetics ?? []);
+      return inventory.salvage ?? 0;
     } catch (error) { salvageFailedIds.current.add(id); setSalvageFailed(true); setSaveState('Salvage could not be saved. Retry saving before leaving this run.'); throw error; }
   }
 
@@ -533,13 +541,13 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
       {loadError && <><p>Your saved game could not be opened.</p><button className="button primary" aria-label="Retry loading save" onClick={() => setLoadAttempt(value => value + 1)}><UiIcon name="replay" />Try again</button><button className="icon-button" aria-label="App settings" onClick={() => navigateScreen('appsettings')}><UiIcon name="settings" /></button></>}
     </section>
   </main>;
-  if (run) return <MissionView run={run} profile={profile} voices={voices} onToggleSpeech={toggleSpeech} onFinished={finish} />;
+  if (run) return <MissionView run={run} profile={profile} voices={voices} onToggleSpeech={toggleSpeech} onFinished={finish} salvageCount={salvage} onSalvage={awardSalvage} />;
   if (screen === 'parent') return <div className="app-shell"><WordEditor key={profile.id} repository={repository} profile={profile} words={words} assets={assets} sounds={sounds}
     events={events} sessions={sessions} playLogs={playLogs} profiles={profiles} stars={stars} salvage={salvage} voices={voices} onRefresh={refresh}
     ownedParts={ownedParts} onBack={navigateBack} onNavigationBusyChange={reportNavigationBusy} onSelectProfile={selectProfile} onCreateProfile={createProfile}
     onSetCounts={async values => { await repository.setCollectionCounts(values, profile.id); }} onResetProgress={resetProgress}
     cloudOwnerUid={cloud.linkedProfileId === profile.id ? cloud.ownerUid ?? undefined : undefined}
-    onBeforeRestore={beforeProfileRestore} onAfterRestore={afterProfileRestore} deviceSettings={deviceSettings}
+    onBeforeRestore={beforeProfileRestore} onAfterRestore={afterProfileRestore} deviceSettings={<>{deviceSettings}<MobilePlayLockSettings canLock={idleForUpdate && !navigationBusy.current} onLocked={() => navigateScreen('hangar')} /></>}
     cloudSettings={<CloudSyncSettings cloud={cloud} repository={repository} profileId={profile.id} words={words.length} stars={stars} />} /></div>;
   if (screen === 'preflight') return <main className="child-screen preflight-screen">
     <header className="child-toolbar"><button className="icon-button" aria-label="Back to hangar" onClick={() => { stopFlight(); navigateBack(); }}><UiIcon name="home" /></button><strong>Ready?</strong><div className="toolbar-actions">{reader('preflight', 'Ready to collect?', true)}<HoldButton compact onOpen={openParent} /></div></header>

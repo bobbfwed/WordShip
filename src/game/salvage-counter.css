@@ -1,0 +1,7 @@
+.salvage-counter { display: inline-flex; align-items: center; gap: 3px; color: #ffdb68; font-size: .85rem; white-space: nowrap; }
+.salvage-flight { position: fixed; z-index: 50; color: #ffdf75; pointer-events: none; filter: drop-shadow(0 0 5px #ffc32d); animation: salvage-arrival .6s ease-in forwards; }
+.salvage-flight.calm-salvage { animation: salvage-arrival .14s linear forwards; }
+@keyframes salvage-arrival { from { transform: translate(-50%, -50%) scale(1.2); opacity: 1; } to { transform: translate(calc(var(--salvage-dx) - 50%), calc(var(--salvage-dy) - 50%)) scale(.45); opacity: .3; } }
+.flight-frame > .salvage-counter { position: absolute; right: 12px; top: 12px; z-index: 4; padding: 7px 10px; border: 1px solid #e3b83d; border-radius: 12px; background: #121a2ce8; }
+.boss-health { position: absolute; z-index: 4; top: 8px; left: 10%; width: 80%; display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: #11192ee8; border: 1px solid #ffc65b; border-radius: 10px; color: #ffda83; pointer-events: none; }
+.boss-health progress { flex: 1; min-width: 0; accent-color: #dd79e7; }

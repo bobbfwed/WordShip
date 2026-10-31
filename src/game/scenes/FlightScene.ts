@@ -8,6 +8,8 @@ import { weaponProjectilePath, type WeaponId } from '../../expansion/combat';
 import type { WordAudio } from '../../audio/words';
 import { SalvageFlight } from '../salvageFlight';
 import { createShipContainer, queueShipLayers } from '../../expansion/shipRenderer';
+import { SalvagePickups, type CollectedSalvage } from '../salvagePickups';
+import { drawSalvage } from '../drawSalvage';
 
 export class FlightScene extends Phaser.Scene {
   private ship!: Phaser.GameObjects.Container;
@@ -23,6 +25,7 @@ export class FlightScene extends Phaser.Scene {
   private reportAt = 0;
   private firing = false;
   private readonly salvage = new SalvageFlight();
+  private readonly pickups = new SalvagePickups();
   private readonly stars = Array.from({ length: 70 }, (_, i) => ({
     x: (i * 173 + 41) % defaults.display.logicalWidth,
     y: (i * 227 + 93) % defaults.display.logicalHeight,
@@ -30,7 +33,7 @@ export class FlightScene extends Phaser.Scene {
   }));
 
   constructor(private readonly surface: HTMLElement, private readonly onPause: () => void, private readonly loadout: Loadout,
-    private readonly salvageMode = false, private readonly onSalvage: (id: string) => void = () => {}, private readonly audio?: WordAudio,
+    private readonly salvageMode = false, private readonly onSalvage: (item: CollectedSalvage) => void = () => {}, private readonly audio?: WordAudio,
     private readonly reduced = false) {
     super(salvageMode ? 'salvage-run' : 'flight-check');
     this.clock.setPaused('focus', true);
@@ -124,7 +127,10 @@ export class FlightScene extends Phaser.Scene {
     this.trailEmitter?.update(seconds, this.reduced);
     if (this.salvageMode) {
       const active = !this.clock.paused && this.focused(), firing = defaults.gameplay.autoFire || this.firing || Boolean(this.keys?.SPACE.isDown);
-      for (const id of this.salvage.update(active ? seconds : 0, this.ship, this.loadout.weapon, firing)) this.onSalvage(id);
+      this.salvage.update(active ? seconds : 0, this.ship, this.loadout.weapon, firing);
+      for (const item of this.salvage.drops) this.pickups.drop(item.id, item.x, item.y);
+      for (const item of this.pickups.update(active ? seconds : 0, this.ship)) this.onSalvage(item);
+      drawSalvage(this.effects, this.pickups.items, this.reduced);
       if (active && this.salvage.didFire) this.audio?.playCombat(canonicalItemId('weapon', this.loadout.weapon));
       this.salvage.aliens.filter(alien => alien.active).forEach(alien => {
         this.effects.fillStyle(0xe26fbd).fillRoundedRect(alien.x - 23, alien.y - 12, 46, 25, 6)
@@ -138,6 +144,7 @@ export class FlightScene extends Phaser.Scene {
       if (this.salvage.beams.length) for (const beam of this.salvage.beams) this.effects.fillStyle(0xf66ee7,.82).fillRect(beam.x - 13, 0, 26, beam.y);
       this.surface.dataset.salvageTargets = JSON.stringify(this.salvage.aliens.filter(alien => alien.active).map(alien => ({ x: Math.round(alien.x), y: Math.round(alien.y) })));
       this.surface.dataset.activeShots = String(this.salvage.activeShotCount);
+      this.surface.dataset.salvagePickups = JSON.stringify(this.pickups.items.map(item => ({ x: Math.round(item.x), y: Math.round(item.y) })));
     }
     if (performance.now() - this.reportAt > 100) {
       this.reportAt = performance.now();

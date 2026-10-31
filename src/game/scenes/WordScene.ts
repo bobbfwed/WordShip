@@ -12,9 +12,12 @@ import { createMapLayers, drawScenery, formationPoint, loadMapLayers, parallaxRa
 import { createTrailEmitter, queueTrailAsset, type TrailEmitterHandle } from '../../expansion/trails';
 import { createShipContainer, queueShipLayers } from '../../expansion/shipRenderer';
 import { consumeCombatDamage, shouldShakeForCombatDamage } from '../damageFeedback';
+import { SalvagePickups, type CollectedSalvage } from '../salvagePickups';
+import { drawSalvage } from '../drawSalvage';
+import { finalBattleTiming } from '../../learning/finalBattle';
 
 type Pod = { id: string; x: number; y: number; targetY: number };
-type Enemy = { image: Phaser.GameObjects.Image; active: boolean; velocity: number; phase: number; kind: number; fireAt: number; hp: number; maxHp: number };
+type Enemy = { id: string; image: Phaser.GameObjects.Image; active: boolean; velocity: number; phase: number; kind: number; fireAt: number; hp: number; maxHp: number };
 type EnemyShot = { x: number; y: number; vx: number; vy: number; active: boolean };
 type Particle = { x: number; y: number; vx: number; vy: number; life: number; color: number };
 
@@ -50,7 +53,9 @@ export class WordScene extends Phaser.Scene {
   private burstAt = 0;
   private gateHit = false;
   private gateTravel = 0;
-  private readonly scrap = Array.from({ length: 24 }, () => ({ x: 0, y: 0, active: false }));
+  private readonly scrap = new SalvagePickups();
+  private bossSpawned = false;
+  private nextWaveAt = 0;
   private rescuer!: Phaser.GameObjects.Image;
   private reportAt = 0;
   private seenCombatDamage = 0;
@@ -65,7 +70,8 @@ export class WordScene extends Phaser.Scene {
   constructor(private readonly surface: HTMLElement, private readonly mission: WordMission,
     private readonly audio: WordAudio, private readonly precision: boolean, private readonly reduced: boolean,
     private readonly onReady: () => void, private readonly onError: () => void, private readonly onLayout: (message: string) => void,
-    private readonly loadout: Loadout, private readonly screenShake = false) {
+    private readonly loadout: Loadout, private readonly screenShake = false,
+    private readonly onSalvage: (item: CollectedSalvage) => void = () => {}) {
     super('word-mission'); this.state = mission.snapshot(); this.seenCombatDamage = this.state.combatDamageCount;
     this.random = seededRandom(mission.session.seed ^ 0xA521);
     this.measurement.font = '600 24px "Segoe UI", sans-serif';
@@ -77,6 +83,7 @@ export class WordScene extends Phaser.Scene {
     this.load.svg('drone', '/assets/art/drone.svg', { width: 72, height: 52 });
     this.load.svg('drone-weaver', '/assets/art/drone-weaver.svg', { width: 72, height: 52 });
     this.load.svg('drone-dart', '/assets/art/drone-dart.svg', { width: 72, height: 52 });
+    this.load.svg('boss', '/assets/art/boss.svg', { width: 200, height: 142 });
     queueTrailAsset(this, this.loadout.trail, 'mission');
     const weapon = canonicalItemId('weapon', this.loadout.weapon) as WeaponId;
     const pulse = canonicalItemId('power', this.loadout.power ?? 'nova') as PulseId;
@@ -96,7 +103,7 @@ export class WordScene extends Phaser.Scene {
     this.surface.dataset.chronoSource = 'none'; this.surface.dataset.chronoReplay = 'false';
     this.surface.dataset.screenShakeEnabled = String(this.screenShake && !this.reduced);
     this.rescuer = this.add.image(360, 920, 'drone').setDepth(4).setVisible(false).setTint(0xffe6a6);
-    for (let i = 0; i < 10; i++) this.enemies.push({ image: this.add.image(0, 0, 'drone').setVisible(false).setDepth(2), active: false, velocity: 0, phase: 0, kind: 0, fireAt: 0, hp: 1, maxHp: 1 });
+    for (let i = 0; i < 11; i++) this.enemies.push({ id: '', image: this.add.image(0, 0, 'drone').setVisible(false).setDepth(2), active: false, velocity: 0, phase: 0, kind: 0, fireAt: 0, hp: 1, maxHp: 1 });
     this.projectileSprites = Array.from({ length: 96 }, () => this.add.image(0, 0, 'combat-projectile').setVisible(false).setDepth(2.5));
     this.pulseSprites = PULSE_IDS.includes(canonicalItemId('power', this.loadout.power ?? 'nova') as PulseId)
       ? Array.from({ length: 4 }, (_, i) => this.add.image(0, 0, 'combat-pulse-0').setVisible(false).setDepth(3.5 + i)) : [];
@@ -155,7 +162,7 @@ export class WordScene extends Phaser.Scene {
         if (shouldShakeForCombatDamage(state.phase, this.screenShake, this.reduced)) this.cameras.main.shake(130, .0018);
       }
       if (state.paused || state.phase !== 'burst') this.cameras.main.resetFX();
-      if (state.phase === 'rescue' && this.state.phase !== 'rescue') { this.ship.setPosition(360, 1100); this.enemies.forEach(enemy => { enemy.active = false; enemy.image.setVisible(false); }); }
+      if (state.phase === 'rescue' && this.state.phase !== 'rescue') { this.ship.setPosition(360, 1100); this.enemies.forEach(enemy => { if (enemy.kind !== 3) { enemy.active = false; enemy.image.setVisible(false); } }); }
       const spellingBlocked = state.subject === 'spelling' && state.phase !== 'burst';
       if (state.paused || state.audioError || spellingBlocked || ['loading', 'rescue', 'landing', 'ended'].includes(state.phase)) releasePointer();
       this.state = state;
@@ -205,11 +212,15 @@ export class WordScene extends Phaser.Scene {
     }
   }
 
-  private spawnWave(): void {
+  private spawnWave(replenish = false): void {
+    let spawned = 0;
     const weapon = canonicalItemId('weapon', this.loadout.weapon);
     const difficulty = weaponCombatDifficulty(weapon as WeaponId), count = difficulty.enemyCount;
     for (let i = 0; i < count; i++) {
       const enemy = this.enemies[i], kind = i % 3;
+      if (replenish && enemy.active) continue;
+      spawned++;
+      enemy.id = crypto.randomUUID();
       enemy.active = true; enemy.velocity = difficulty.enemySpeed + i * 4; enemy.hp = enemy.maxHp = difficulty.enemyHealth;
       enemy.phase = i; enemy.kind = kind; enemy.fireAt = this.visualTime + 1.1 + (i % 3) * .45;
       const position = formationPoint(this.loadout.map, i, count);
@@ -217,7 +228,17 @@ export class WordScene extends Phaser.Scene {
         .setPosition(position.x, position.y).setVisible(true);
     }
     this.surface.dataset.enemySpawnMaxY = String(Math.max(...this.enemies.filter(enemy => enemy.active).map(enemy => enemy.image.y)));
-    this.audio.effect('burst');
+    if (spawned) this.audio.effect('burst');
+  }
+
+  private spawnBoss(): void {
+    this.bossSpawned = true;
+    const boss = this.enemies[10], difficulty = weaponCombatDifficulty(canonicalItemId('weapon', this.loadout.weapon) as WeaponId);
+    Object.assign(boss, { id: `${this.mission.session.id}:boss`, active: true, kind: 3, phase: 0,
+      hp: finalBattleTiming.bossHealth + difficulty.tier * 4, maxHp: finalBattleTiming.bossHealth + difficulty.tier * 4,
+      velocity: 110, fireAt: this.visualTime + 3 });
+    boss.image.setTexture('boss').setPosition(360, -150).setVisible(true);
+    this.mission.setBossHealth(boss.maxHp);
   }
 
   update(_time: number, delta: number): void {
@@ -225,7 +246,7 @@ export class WordScene extends Phaser.Scene {
     this.mission.tick();
     const state = this.state, input = this.mission.inputEnabled;
     const dt = Math.min(50, delta) / 1000;
-    const frozen = state.paused || Boolean(state.audioError) || ['loading', 'saving', 'assist', 'landing', 'ended'].includes(state.phase);
+    const frozen = state.paused || Boolean(state.audioError) || ['loading', 'saving', 'assist', 'rescue', 'landing', 'ended'].includes(state.phase);
     const worldDt = frozen ? 0 : dt * (state.effect === 'slow' ? .45 : 1);
     this.visualTime += worldDt;
     if (!state.paused && !state.audioError && !['loading', 'landing', 'ended'].includes(state.phase)) this.cosmeticTime += dt;
@@ -255,8 +276,21 @@ export class WordScene extends Phaser.Scene {
     if (this.previousPhase !== state.phase) {
       if (state.phase !== 'burst') { this.combat.clear(); this.projectileSprites.forEach(sprite => sprite.setVisible(false)); this.pulseSprites.forEach(sprite => sprite.setVisible(false)); }
       if (state.phase === 'feedback') { this.explode(this.ship.x, this.ship.y - 40, 0xf9cd73, 30); this.audio.effect('star'); }
-      if (state.phase === 'burst') { this.burstAt = this.cosmeticTime; this.gateHit = false; this.gateTravel = 0; this.spawnWave(); }
+      if (state.phase === 'burst') {
+        this.burstAt = this.cosmeticTime; this.gateHit = false; this.gateTravel = 0;
+        if (!state.finalBattle || state.finalBattle.stage === 'waves') this.spawnWave();
+      }
       this.previousPhase = state.phase;
+    }
+    if (state.phase === 'burst' && state.finalBattle && !frozen) {
+      if (state.finalBattle.stage === 'waves' && state.finalBattle.elapsedMs >= this.nextWaveAt) {
+        this.spawnWave(true); this.nextWaveAt = state.finalBattle.elapsedMs + finalBattleTiming.waveIntervalMs;
+      }
+      if (state.finalBattle.stage === 'boss' && !this.bossSpawned) this.spawnBoss();
+      if (state.finalBattle.stage === 'collect' || state.finalBattle.stage === 'complete') {
+        for (const enemy of this.enemies) { enemy.active = false; enemy.image.setVisible(false); }
+        for (const shot of this.enemyShots) shot.active = false;
+      }
     }
     if (state.nova !== this.nova) {
       this.nova = state.nova; this.novaAt = this.cosmeticTime;
@@ -316,7 +350,7 @@ export class WordScene extends Phaser.Scene {
 
     const weaponId = canonicalItemId('weapon', this.loadout.weapon) as WeaponId;
     if (state.phase === 'burst' && !frozen) {
-      const spawned = this.combat.fire(weaponId, this.ship, this.enemies.map((enemy, id) => ({ id, x: enemy.image.x, y: enemy.image.y, active: enemy.active })), worldDt, input);
+      const spawned = this.combat.fire(weaponId, this.ship, this.enemies.map((enemy, id) => ({ id, x: enemy.image.x, y: enemy.image.y, active: enemy.active, radius: enemy.kind === 3 ? 62 : 0 })), worldDt, input && state.finalBattle?.stage !== 'collect');
       if (spawned.length && this.visualTime - this.shotAt > .12) { this.shotAt = this.visualTime; this.audio.playCombat(weaponId); }
     }
 
@@ -327,7 +361,7 @@ export class WordScene extends Phaser.Scene {
       star.y = (star.y + star.speed * worldDt * (state.phase === 'burst' ? 2 : 1)) % 1280;
       this.world.fillStyle(star.speed > 150 ? 0x97b9d5 : 0x365575).fillRect(star.x, star.y, 2, this.reduced ? 4 : Math.round(star.speed / 12));
     }
-    const combatTargets = this.enemies.map((enemy, id) => ({ id, x: enemy.image.x, y: enemy.image.y, active: enemy.active }));
+    const combatTargets = this.enemies.map((enemy, id) => ({ id, x: enemy.image.x, y: enemy.image.y, active: enemy.active, radius: enemy.kind === 3 ? 62 : 0 }));
     const destroyed = state.phase === 'burst' && !frozen ? this.combat.step(worldDt, combatTargets) : [];
     const chrono = this.combat.pulses.find(pulse => pulse.id === 'pulse.chrono-echo');
     this.surface.dataset.chronoReplay = String(Boolean(chrono?.echoSpawned));
@@ -339,9 +373,12 @@ export class WordScene extends Phaser.Scene {
     }
     for (const id of destroyed) { const enemy = this.enemies[id]; if (!enemy?.active) continue;
       enemy.hp--;
+      if (enemy.kind === 3) this.mission.setBossHealth(enemy.hp);
       if (enemy.hp > 0) { this.explode(enemy.image.x, enemy.image.y, 0x9de8ff, this.reduced ? 3 : 8); continue; }
       enemy.active = false; enemy.image.setVisible(false);
-      const pickup = this.scrap.find(item => !item.active); if (pickup) Object.assign(pickup, { x: enemy.image.x, y: enemy.image.y, active: true });
+      if (enemy.kind === 3) {
+        for (let i = 0; i < 8; i++) this.scrap.drop(`${enemy.id}:salvage:${i}`, enemy.image.x + (i % 4 - 1.5) * 40, 460 + Math.floor(i / 4) * 45);
+      } else this.scrap.drop(enemy.id, enemy.image.x, enemy.image.y);
       this.explode(enemy.image.x, enemy.image.y, 0xf4ad77, this.reduced ? 5 : 16); this.audio.effect('burst'); }
     const liveShots = this.combat.projectiles;
     this.projectileSprites.forEach((sprite, index) => { const projectile = liveShots[index]; if (!projectile) { sprite.setVisible(false); return; }
@@ -383,18 +420,9 @@ export class WordScene extends Phaser.Scene {
       else if (pulse.id === 'pulse.chrono-echo') this.effects.strokeCircle(pulse.x, pulse.y, Math.min(800, Math.max(0, progress - .42) * 1500));
       else this.effects.strokeCircle(pulse.x, pulse.y, radius);
     });
-    // Scrap is decorative; it has no learning credit, charge, or answer interaction.
-    for (const item of this.scrap) {
-      if (!item.active) continue;
-      if (state.phase !== 'burst') { item.active = false; continue; }
-      if (state.effect === 'magnet') { const dx = this.ship.x - item.x, dy = this.ship.y - item.y, distance = Math.max(1, Math.hypot(dx, dy)); item.x += dx / distance * worldDt * 420; item.y += dy / distance * worldDt * 420; }
-      else if (this.combat.pulses.some(pulse => pulse.id === 'pulse.gravity-well' && Math.hypot(item.x - pulse.x, item.y - pulse.y) < 300)) {
-        const well = this.combat.pulses.find(pulse => pulse.id === 'pulse.gravity-well')!;
-        const dx = well.x - item.x, dy = well.y - item.y, distance = Math.max(1, Math.hypot(dx, dy)); item.x += dx / distance * worldDt * 220; item.y += dy / distance * worldDt * 220;
-      }
-      else item.y += worldDt * 90;
-      this.effects.fillStyle(0xf9cd73).fillRect(item.x - 5, item.y - 5, 10, 10);
-      if (Math.hypot(this.ship.x - item.x, this.ship.y - item.y) < 35 || item.y > 1330) item.active = false;
+    if (state.phase === 'burst') {
+      for (const item of this.scrap.update(frozen ? 0 : worldDt, this.ship, state.effect === 'magnet' || state.finalBattle?.stage === 'collect')) this.onSalvage(item);
+      drawSalvage(this.effects, this.scrap.items, this.reduced);
     }
     for (const projectile of this.enemyShots) {
       if (!projectile.active) continue;
@@ -422,7 +450,10 @@ export class WordScene extends Phaser.Scene {
       if (!enemy.active) continue;
       if (state.phase !== 'burst' && state.phase !== 'rescue') { enemy.active = false; enemy.image.setVisible(false); continue; }
       const enemyDt = frozenEnemies ? 0 : worldDt;
-      enemy.image.y += enemy.velocity * enemyDt;
+      if (enemy.kind === 3) {
+        enemy.image.y = Math.min(260, enemy.image.y + enemy.velocity * enemyDt);
+        if (enemyDt) enemy.image.x = 360 + Math.sin(this.visualTime * .55) * 170;
+      } else enemy.image.y += enemy.velocity * enemyDt;
       if (enemy.kind === 1) enemy.image.x += Math.sin(this.visualTime * 2 + enemy.phase) * enemyDt * 145;
       if (enemy.kind === 2) enemy.image.x += Math.cos(this.visualTime * 3 + enemy.phase) * enemyDt * 80;
       if (state.phase === 'burst' && enemy.fireAt <= this.visualTime && enemy.image.y > 30 && enemy.image.y < 770) {
@@ -440,7 +471,7 @@ export class WordScene extends Phaser.Scene {
         .fillStyle(0x7effcb,.9).fillRect(enemy.image.x - 22, enemy.image.y - 29, 44 * enemy.hp / enemy.maxHp, 4);
       if (input && state.phase === 'burst' && Phaser.Math.Distance.Between(enemy.image.x, enemy.image.y, this.ship.x, this.ship.y) < 55) {
         this.mission.combatHit(); this.explode(enemy.image.x, enemy.image.y, 0xc8b3ef);
-        enemy.active = false; enemy.image.setVisible(false);
+        if (enemy.kind !== 3) { enemy.active = false; enemy.image.setVisible(false); }
       }
     }
     for (const particle of this.particles) {
@@ -466,6 +497,11 @@ export class WordScene extends Phaser.Scene {
       this.surface.dataset.shipX = String(Math.round(this.ship.x)); this.surface.dataset.shipY = String(Math.round(this.ship.y));
       this.surface.dataset.activeMs = String(Math.round(state.activeMs)); this.surface.dataset.phase = state.phase;
       this.surface.dataset.activeShots = String(this.combat.activeCount);
+      this.surface.dataset.finalBattle = state.finalBattle?.stage ?? 'none';
+      this.surface.dataset.bossX = String(Math.round(this.enemies[10].image.x));
+      this.surface.dataset.bossY = String(Math.round(this.enemies[10].image.y));
+      this.surface.dataset.bossHealth = String(this.enemies[10].hp);
+      this.surface.dataset.salvagePickups = JSON.stringify(this.scrap.items.map(item => ({ x: Math.round(item.x), y: Math.round(item.y) })));
       this.surface.dataset.powerEffect = state.effect ?? 'none';
       this.surface.dataset.gate = state.phase === 'burst' && canonicalItemId('map', this.loadout.map) === 'map.magma-station' ? this.cosmeticTime - this.burstAt < 1 ? 'warning' : 'moving' : 'none';
     }

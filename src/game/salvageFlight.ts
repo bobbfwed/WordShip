@@ -3,6 +3,7 @@ import { canonicalItemId } from '../learning/progression';
 import { CombatPatterns, type WeaponId, weaponCombatDifficulty } from '../expansion/combat';
 
 export class SalvageFlight {
+  readonly drops: Array<{ id: string; x: number; y: number }> = [];
   readonly aliens = Array.from({ length: 10 }, (_, i) => ({ id: crypto.randomUUID(), x: 55 + i * 68, y: -i * 210 - 90, hp: 1, maxHp: 1, active: i < 7 }));
   private readonly combat = new CombatPatterns();
   private weapon: WeaponId = 'weapon.pulse-blaster';
@@ -21,6 +22,7 @@ export class SalvageFlight {
   }
 
   update(dt: number, ship: { x: number; y: number }, weapon: Loadout['weapon'], firing: boolean): string[] {
+    this.drops.length = 0;
     this.fired = false;
     if (dt <= 0) return [];
     const previousWeapon = this.weapon;
@@ -43,7 +45,7 @@ export class SalvageFlight {
       const alien = this.aliens[id]; if (!alien) continue;
       alien.hp--;
       if (alien.hp > 0) continue;
-      awards.push(alien.id); this.respawn(alien, difficulty.enemyHealth);
+      awards.push(alien.id); this.drops.push({ id: alien.id, x: alien.x, y: alien.y }); this.respawn(alien, difficulty.enemyHealth);
     }
     return awards;
   }

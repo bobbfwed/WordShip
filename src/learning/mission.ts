@@ -10,6 +10,7 @@ import { eligibleFirstChoice } from './review';
 import type { Loadout } from './progression';
 import { newSpelling, spellingCharacter, type SpellingState } from './spelling';
 import { canonicalItemId } from './progression';
+import { FinalBattle, type FinalBattleStage } from './finalBattle';
 
 export type Phase = 'loading' | 'announce' | 'choice' | 'assist' | 'spelling-timeout' | 'saving' | 'feedback' | 'burst' | 'rescue' | 'landing' | 'ended';
 export type SpeechMode = 'prompt' | 'model' | 'correction' | 'confirmation';
@@ -21,6 +22,7 @@ export type MissionSnapshot = {
   assisted: boolean; paused: boolean; speaking: boolean; shields: number; power: number; queuedPower: boolean;
   nova: number; ability: NonNullable<Loadout['power']>; effect: Loadout['power'] | null; stars: number; lifetimeStars: number; completedQuestions: number; totalQuestions: number; mathVisuals: boolean; activeMs: number;
   combatDamageCount: number;
+  finalBattle?: { stage: FinalBattleStage; elapsedMs: number; bossHealth: number; bossMaxHealth: number };
   supportOffered: boolean; audioError: string; saveError: string; attempt: number; endReason: string | null;
   spelling?: SpellingState;
 };
@@ -71,6 +73,13 @@ export class WordMission {
   private lastSounds: string[] = [];
   private readonly taughtSounds: Set<string>;
   private effectUntil = 0;
+  private readonly finale = new FinalBattle();
+  private finaleStarted = false;
+  private bossHealth = 0;
+  private bossMaxHealth = 0;
+  private finaleRescueAt = 0;
+  private finaleRescueMs = 0;
+  private salvagePending = false;
 
   constructor(private readonly pool: Word[], private readonly profile: Profile,
     private readonly repository: ProgressRepository, private readonly audio: MissionAudio,
@@ -369,6 +378,7 @@ export class WordMission {
     this.emit();
   }
   private rescue(next: 'choice' | 'assist' | 'burst'): void {
+    if (this.finaleStarted) this.finaleRescueAt = this.clock.tick();
     this.rescueReturn = next; this.state.phase = 'rescue';
     this.clock.setPaused('assist', false); this.phaseAt = this.clock.tick(); this.emit();
   }
@@ -391,8 +401,15 @@ export class WordMission {
     if (!this.pauses.size && !this.state.audioError) {
       if (this.state.phase === 'feedback' && !this.state.speaking && elapsed - this.phaseAt >= 600) {
         this.state.phase = 'burst'; this.phaseAt = elapsed;
+        if (this.session.completedPromptCount >= this.questions.length && !this.finaleStarted) {
+          this.finaleStarted = true; this.finale.start(elapsed);
+          this.updateFinalBattle(elapsed);
+        }
         if (this.state.queuedPower && this.state.power === 3) this.activatePower();
         this.emit();
+      } else if (this.state.phase === 'burst' && this.finaleStarted) {
+        this.updateFinalBattle(elapsed);
+        if (this.state.finalBattle?.stage === 'complete') void this.end('questions_complete');
       } else if (this.state.phase === 'burst' && elapsed - this.phaseAt >= (this.plan?.combatBurstMs ?? defaults.gameplay.combatBurstMs)
         + (this.state.subject === 'spelling' ? defaults.spelling.combatTransitionExtraMs : 0)) {
         this.replays = 0;
@@ -400,7 +417,10 @@ export class WordMission {
         else this.next();
       } else if (this.state.phase === 'rescue' && elapsed - this.phaseAt >= 1400) {
         this.state.shields = 3;
-        if (this.rescueReturn === 'burst') { this.state.phase = 'burst'; this.phaseAt = elapsed; }
+        if (this.rescueReturn === 'burst') {
+          if (this.finaleStarted) this.finaleRescueMs += Math.max(0, elapsed - this.finaleRescueAt);
+          this.state.phase = 'burst'; this.phaseAt = elapsed;
+        }
         else { this.state.revealed = true; this.state.assisted = true; this.state.phase = 'announce'; this.clock.setPaused('assist', true); this.speak('model'); }
         this.emit();
       }
@@ -411,8 +431,30 @@ export class WordMission {
     if (this.lastSecond !== Math.floor(elapsed / 1000)) { this.lastSecond = Math.floor(elapsed / 1000); this.emit(); }
   }
 
+  private updateFinalBattle(elapsed: number): void {
+    const time = elapsed - this.finaleRescueMs;
+    this.state.finalBattle = { stage: this.finale.stage(time), elapsedMs: this.finale.elapsed(time),
+      bossHealth: this.bossHealth, bossMaxHealth: this.bossMaxHealth };
+  }
+
+  setBossHealth(health: number): void {
+    if (!this.finaleStarted || this.state.phase !== 'burst' || this.pauses.size || this.state.finalBattle?.stage !== 'boss') return;
+    if (!this.bossMaxHealth && Number.isFinite(health) && health > 0) this.bossMaxHealth = Math.ceil(health);
+    this.bossHealth = Math.max(0, Math.min(this.bossMaxHealth, Number.isFinite(health) ? Math.ceil(health) : this.bossHealth));
+    if (this.bossMaxHealth && this.bossHealth === 0) this.finale.defeatBoss(this.clock.tick() - this.finaleRescueMs);
+    this.updateFinalBattle(this.clock.tick()); this.emit();
+  }
+
+  setSalvagePending(pending: boolean): void {
+    this.salvagePending = pending;
+    if (!pending && this.finishRequested && !this.writing) {
+      const reason = this.finishRequested; this.finishRequested = undefined; void this.end(reason);
+    }
+  }
+
   async end(reason = 'finished_early'): Promise<void> {
     if (['landing', 'ended'].includes(this.state.phase)) return;
+    if (this.salvagePending) { this.finishRequested = reason; return; }
     if (this.state.phase === 'saving' || this.writing) { this.finishRequested = reason; return; }
     const unresolved = this.state.target && !this.promptCompleted;
     const event = unresolved ? this.event(null, 'system', reason === 'time_complete' ? 'mission_end_unanswered' : 'user_skipped') : undefined;

@@ -51,6 +51,7 @@ describe('word mission integrity', () => {
       if (events.at(-1)!.outcome === 'independent_correct') successes.set(state.target!.id, count + 1);
       await advance(600); await advance(4000);
     }
+    await advance(35000); mission.setBossHealth(42); mission.setBossHealth(0); await advance(10000);
     expect([...sizes].sort()).toEqual([2, 3, 4]); expect(mission.snapshot().phase).toBe('ended');
   });
   it('introduces new words alone and only adds taught words as decoys', async () => {
@@ -234,6 +235,7 @@ describe('word mission integrity', () => {
     for (let i = 0; i < 6; i++) {
       await mission.capture(mission.snapshot().target!.id, 'precision'); await settle(); await advance(600); await advance(4000);
     }
+    await advance(35000); mission.setBossHealth(42); mission.setBossHealth(0); await advance(10000);
     expect(mission.snapshot()).toMatchObject({ phase: 'ended', endReason: 'questions_complete', completedQuestions: 6, totalQuestions: 6, stars: 6 });
     expect(sessions.at(-1)!.completedPromptCount).toBe(6);
     expect(sessions.at(-1)!.plannedQuestionCount).toBe(6);
@@ -335,5 +337,34 @@ describe('content and capture', () => {
     expect(dwell.update('a', 150)).toBeNull(); dwell.update(null, 10);
     expect(dwell.update('a', 150)).toBeNull(); expect(dwell.update('a', 50)).toBe('a');
     expect(dwell.update(null, 1000)).toBeNull();
+  });
+});
+
+
+describe('final mission battle', () => {
+  it('keeps the final fight active until the boss is defeated, protects pauses and grants collection time', async () => {
+    const f = setup(false, undefined, 'local-player', { subjects: ['words'], settings: subjectSettings(), phonics: [], composition: [{ subject: 'words', questions: 1 }] });
+    await f.mission.start(); await settle(); await f.mission.capture(f.mission.snapshot().target!.id, 'precision'); await f.advance(600);
+    expect(f.mission.snapshot().finalBattle?.stage).toBe('waves');
+    f.mission.pause('background', true); await f.advance(100000);
+    expect(f.mission.snapshot().finalBattle?.elapsedMs).toBe(0);
+    f.mission.pause('background', false); await f.advance(100000);
+    expect(f.mission.snapshot()).toMatchObject({ phase: 'burst', finalBattle: { stage: 'boss' }, stars: 1 });
+    f.mission.setBossHealth(42); f.mission.setBossHealth(17);
+    f.mission.pause('user', true); f.mission.setBossHealth(0); await f.advance(10000);
+    expect(f.mission.snapshot().finalBattle?.bossHealth).toBe(17);
+    f.mission.pause('user', false);
+    for (let i = 0; i < 3; i++) { await f.advance(1501); f.mission.combatHit(); }
+    const beforeRescue = f.mission.snapshot().finalBattle!.elapsedMs;
+    expect(f.mission.snapshot().phase).toBe('rescue');
+    await f.advance(1400); await f.advance(0);
+    expect(f.mission.snapshot()).toMatchObject({ phase: 'burst', finalBattle: { bossHealth: 17, elapsedMs: beforeRescue } });
+    f.mission.setBossHealth(0); await f.advance(9999);
+    expect(f.mission.snapshot()).toMatchObject({ phase: 'burst', finalBattle: { stage: 'collect' } });
+    f.mission.setSalvagePending(true); await f.advance(1);
+    expect(f.mission.snapshot().phase).toBe('burst');
+    f.mission.setSalvagePending(false); await settle();
+    expect(f.mission.snapshot()).toMatchObject({ phase: 'ended', endReason: 'questions_complete', stars: 1 });
+    expect(f.events).toHaveLength(1);
   });
 });

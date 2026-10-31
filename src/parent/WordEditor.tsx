@@ -244,7 +244,7 @@ export function WordEditor(props: Props) {
       {props.words.map(word => <WordRow key={`${restoreGeneration}:${word.id}`} {...props} word={word} selectedVoiceURI={settings.voiceURI} remoteVoiceConsent={settings.remoteVoiceConsent} />)}
     </section>
     </fieldset>
-    {props.deviceSettings && <fieldset className="parent-device-settings" disabled={transferBusy}><legend>Device and pilot settings</legend>{props.deviceSettings}</fieldset>}
+    {props.deviceSettings && <fieldset className="parent-device-settings" disabled={transferBusy || busy}><legend>Device and pilot settings</legend>{props.deviceSettings}</fieldset>}
     <BackupPanel repository={props.repository} words={props.words} profile={props.profile} onRefresh={props.onRefresh} cloudOwnerUid={props.cloudOwnerUid}
       onBeforeRestore={props.onBeforeRestore} onAfterRestore={props.onAfterRestore}
       onBusy={setTransferBusy} onMerged={() => setRestoreGeneration(value => value + 1)}

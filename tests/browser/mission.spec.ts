@@ -326,7 +326,7 @@ for (const key of ['a', 'd']) test(`held ${key.toUpperCase()} continues steering
   await page.keyboard.up(key); await page.getByRole('button', { name: 'Finish now', exact: true }).click();
 });
 
-test('word scene supports steering and background pause, waits past the old deadline, and lands after its question', async ({ page }, testInfo) => {
+test('word scene supports steering and background pause, waits past the old deadline, and offers final combat after its question', async ({ page }, testInfo) => {
   await seed(page, 'tts', 1); await page.getByRole('button', { name: 'Start word mission', exact: true }).click();
   const surface = page.getByTestId('mission-flight');
   await expect(page.getByTestId('word-mission')).toHaveAttribute('data-phase', 'choice');
@@ -355,9 +355,12 @@ test('word scene supports steering and background pause, waits past the old dead
   await expect(page.getByTestId('word-mission')).toHaveAttribute('data-phase', 'choice');
   await page.getByRole('button', { name: 'Help', exact: true }).click(); await expect(page.locator('.modeled-pod')).toBeVisible();
   await page.locator('.modeled-pod').click({ force: true });
+  await expect(page.getByTestId('word-mission')).toHaveAttribute('data-phase', 'burst');
+  await expect(surface).toHaveAttribute('data-final-battle', 'waves');
+  await page.getByRole('button', { name: 'Finish now', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Nice collecting!' })).toBeVisible({ timeout: 10000 });
   const save = await readSave(page), session = save.sessions[0];
-  expect(session.activeDurationMs).toBeGreaterThanOrEqual(190000); expect(session.plannedQuestionCount).toBe(1); expect(session.endReason).toBe('questions_complete');
+  expect(session.activeDurationMs).toBeGreaterThanOrEqual(190000); expect(session.plannedQuestionCount).toBe(1); expect(session.endReason).toBe('finished_early');
   expect(save.grants).toHaveLength(1);
   expect(save.events.filter(event => event.sessionId !== 'fixture').map(event => event.outcome)).toEqual(['assisted_correct']);
 });
