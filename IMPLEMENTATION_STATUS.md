@@ -10,6 +10,8 @@ October 19 phone follow-up: the actual hosted-origin copy has `index-BP9ihnuK.js
 
 ## Next steps
 
+October 31 release is deployed to Firebase `wordship-91` from implementation commit `394fc31`; live JavaScript, CSS, service worker and boss SVG match the tested build. Final checks passed 287 unit tests, 76 distinct affected routine browser cases across completed runs, four audio browser cases and three mobile geometry cases. See the [complete round record](docs/BATTLE_LOCK_TEST_REPORT.md).
+
 ### Next session priorities
 
 - [ ] Review actual pronunciation quality and interruptions on the deployed phone copy. New-word preview/approval, reload persistence, Words → Math and real keyboard geometry passed on the separate local Android QA child. Speech start/end callbacks passed, but human listening, remote/offline voice availability and real interruptions remain separate checks. See [the audio/layout verification record](docs/AUDIO_LAYOUT_TEST_REPORT.md).

@@ -36,4 +36,6 @@ Physical listening, real OS screen pin/unpin, installed-PWA lock behavior, iOS, 
 
 ## Deployment
 
-All final checks passed. Hosting deployment follows the implementation commit; the final version and live hash verification are recorded after deployment. Git pushes remain parent-managed.
+Implementation commit: `394fc31` — Add final boss battles, collectible gold Salvage and mobile parent lock.
+
+`npx.cmd firebase deploy --only hosting --project wordship-91` completed successfully on October 31, 2026. Live HTML selects `index-a5kdkHdC.js` and `index-COUXdZNU.css`. SHA-256 readback matched the local production files for that JavaScript, CSS, `/sw.js` and the new boss SVG. The app is published at [wordship-91.web.app](https://wordship-91.web.app/). No Firestore files changed. Git pushes remain parent-managed.
