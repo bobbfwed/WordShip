@@ -12,6 +12,8 @@ October 19 phone follow-up: the actual hosted-origin copy has `index-BP9ihnuK.js
 
 ## Next steps
 
+The latest Parent menu follow-up is deployed from commit `4932363` to Firebase `wordship-91`. Live JavaScript/CSS/service worker match the tested production files. Verification passed 287 units, 99 distinct affected routine cases across completed runs, 36 audio cases and real Samsung touch checks. See [the release record](docs/PARENT_MENU_TEST_REPORT.md).
+
 October 31 release is deployed to Firebase `wordship-91` from implementation commit `394fc31`; live JavaScript, CSS, service worker and boss SVG match the tested build. Final checks passed 287 unit tests, 76 distinct affected routine browser cases across completed runs, four audio browser cases and three mobile geometry cases. See the [complete round record](docs/BATTLE_LOCK_TEST_REPORT.md).
 
 ### Next session priorities

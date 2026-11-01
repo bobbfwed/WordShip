@@ -32,4 +32,6 @@ Physical listening, installed-PWA lock behavior, OS pin/unpin, iOS and a new liv
 
 ## Deployment
 
-Hosting deployment follows the completed verification and implementation commit; its final outcome is recorded below. Git pushes remain parent-managed.
+Implementation commit `4932363`: Add quick mobile lock shortcut and compact Parent section menu.
+
+`npx.cmd firebase deploy --only hosting --project wordship-91` completed successfully on October 31, 2026 (America/Los_Angeles). `node .tools/verify-parent-menu-deployment.mjs` confirmed that live HTML selects `index-JAyeU2KS.js` and `index-9iYu27Os.css`; SHA-256 readback for both, `/sw.js` and the existing boss SVG matched local production output. Published at [wordship-91.web.app](https://wordship-91.web.app/). No Firestore files changed. Git pushes remain parent-managed.
