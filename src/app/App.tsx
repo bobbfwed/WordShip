@@ -100,6 +100,7 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
   const [loadout, setLoadout] = useState<Loadout>(() => resolveLoadout(undefined, 0));
   const [progressReady, setProgressReady] = useState(false);
   const [screen, setScreen] = useState<ChildRoute>('hangar');
+  const [parentSection, setParentSection] = useState<string | null>(null);
   const screenRef = useRef<ChildRoute>(screen);
   const navigationBusy = useRef(false);
   const reportNavigationBusy = useCallback((busy: boolean) => { navigationBusy.current = busy; }, []);
@@ -281,7 +282,7 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
     setMixedSelection(included ? (base.includes(subject) ? base : [...base, subject]) : base.filter(item => item !== subject));
   }
 
-  function openParent() { if (playLock.locked) { playLock.requestUnlock(); return; } if (salvagePending || salvageFailed) return; stopFlight(); setAvailableOverride(null); setMixedSelection(null); navigateScreen('parent'); void refresh().catch(() => setSaveState('Could not refresh the parent area. Reload to read saved progress.')); }
+  function openParent() { if (playLock.locked) { playLock.requestUnlock(); return; } if (salvagePending || salvageFailed) return; stopFlight(); setAvailableOverride(null); setMixedSelection(null); setParentSection(null); navigateScreen('parent'); void refresh().catch(() => setSaveState('Could not refresh the parent area. Reload to read saved progress.')); }
 
   function updatePreferences(patch: Partial<Pick<Profile, 'voiceURI' | 'remoteVoiceConsent' | 'pageSpeech' | 'subjectMode'>>) {
     const owner = profile.id;
@@ -295,8 +296,7 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
   const reader = (page: SpeechPage, title: string, compact = false) => <PageSpeech key={page} page={page} title={title}
     profile={profile} voices={voices} onToggle={toggleSpeech} ready={loaded} compact={compact} />;
 
-  const deviceSettings = <details className="parent-device-settings" data-speech-ignore>
-    <summary>Device and pilot settings</summary>
+  const deviceSettings = <div className="parent-device-settings" data-speech-ignore>
     <section className="setup-card" aria-labelledby="sound-heading">
       <h2 id="sound-heading">Listen before launch</h2>
       <p>Our saved sample says “class.” It was made with a Windows speech voice and needs your review.</p>
@@ -322,7 +322,7 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
       <p className="fine-print">{wordCount} words saved in this browser. {cloud.ownerUid ? 'Cloud sync keeps a separate save for this account.' : 'Connect Google in the Parent area to sync this pilot.'}</p>
       <button className="button secondary" onClick={newPlaySession}>New play session</button>
     </section>
-  </details>;
+  </div>;
 
   async function launch() {
     if (!canLaunch || launching) return;
@@ -543,6 +543,7 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
   </main>;
   if (run) return <MissionView run={run} profile={profile} voices={voices} onToggleSpeech={toggleSpeech} onFinished={finish} salvageCount={salvage} onSalvage={awardSalvage} />;
   if (screen === 'parent') return <div className="app-shell"><WordEditor key={profile.id} repository={repository} profile={profile} words={words} assets={assets} sounds={sounds}
+    section={parentSection} onSelectSection={setParentSection}
     events={events} sessions={sessions} playLogs={playLogs} profiles={profiles} stars={stars} salvage={salvage} voices={voices} onRefresh={refresh}
     ownedParts={ownedParts} onBack={navigateBack} onNavigationBusyChange={reportNavigationBusy} onSelectProfile={selectProfile} onCreateProfile={createProfile}
     onSetCounts={async values => { await repository.setCollectionCounts(values, profile.id); }} onResetProgress={resetProgress}

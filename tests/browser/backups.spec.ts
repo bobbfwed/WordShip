@@ -1,3 +1,4 @@
+import { openParentSection } from './parent.helpers';
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 
@@ -15,8 +16,10 @@ async function parent(page: Page) {
   const button = page.getByRole('button', { name: 'Parent area · hold 3 seconds' });
   await button.focus(); await page.keyboard.down('Space');
   await expect(page.getByRole('heading', { name: 'Words for the next adventure.' })).toBeVisible(); await page.keyboard.up('Space');
+  await openParentSection(page, 'backups');
 }
 async function exportFile(page: Page, name: string) {
+  await openParentSection(page, 'backups');
   const downloading = page.waitForEvent('download'); await page.getByRole('button', { name, exact: true }).click();
   const download = await downloading; return { bytes: readFileSync((await download.path())!), name: download.suggestedFilename() };
 }
@@ -68,6 +71,7 @@ test('word-list download previews conflicts and merges without replacing progres
   await page.getByLabel('Existing words', { exact: true }).selectOption('imported');
   await page.getByRole('button', { name: 'Merge previewed word list' }).click();
   await expect(page.getByText('Imported 1 new words. Ship progress and practice history were preserved.')).toBeVisible();
+  await openParentSection(page, 'words');
   await page.locator('.word-row').filter({ has: page.locator('summary > strong', { hasText: /^black$/ }) }).locator('summary').first().click();
   await expect(page.getByLabel('black introduced date')).toHaveValue('2026-01-01');
   await expect(page.getByLabel('black priority')).toHaveValue('focus');
@@ -79,8 +83,10 @@ test('word-list download previews conflicts and merges without replacing progres
 test('full ZIP restores only after confirmation and retains uploaded bytes, rewards and loadout', async ({ page }, testInfo) => {
   await parent(page); await seedProgress(page);
   const file = await exportFile(page, 'Export full backup ZIP'); expect(file.name).toBe('wordship-full-backup.zip');
+  await openParentSection(page, 'missions');
   await page.getByLabel('Block 1 questions').fill('1'); await page.getByRole('button', { name: 'Save parent settings' }).click();
   await expect(page.getByText('Parent settings saved.')).toBeVisible();
+  await openParentSection(page, 'backups');
   await page.getByLabel('Preview full ZIP backup (under 100 MB)').setInputFiles({ name: 'save.zip', mimeType: 'application/zip', buffer: file.bytes });
   await expect(page.getByText('Restore Backup pilot: 7 words · 5 practice events · 5 Adventure Stars · 6 Salvage · 1 uploaded recordings.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Replace save with previewed backup' })).toBeDisabled();
@@ -108,6 +114,7 @@ test('full ZIP restores only after confirmation and retains uploaded bytes, rewa
 
 test('invalid archive fails before confirmation and does not change the current settings', async ({ page }) => {
   await parent(page);
+  await openParentSection(page, 'backups');
   await page.getByLabel('Preview full ZIP backup (under 100 MB)').setInputFiles({ name: 'bad.zip', mimeType: 'application/zip', buffer: Buffer.from('not a ZIP') });
   await expect(page.getByRole('button', { name: 'Replace save with previewed backup' })).toHaveCount(0);
   await expect(page.getByLabel('Block 1 questions')).toHaveValue('2');

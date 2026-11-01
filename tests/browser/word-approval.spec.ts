@@ -1,3 +1,4 @@
+import { openParentSection } from './parent.helpers';
 import { expect, test } from '@playwright/test';
 
 async function prepare(page: import('@playwright/test').Page, voices: Array<{ uri: string; name: string; local: boolean }>, previewDelay = 30, flaggedWord = false) {
@@ -18,6 +19,7 @@ async function prepare(page: import('@playwright/test').Page, voices: Array<{ ur
   await expect(page.getByText('Local save loaded', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: /Parent area/ }).click({ delay: 3100 });
   await expect(page.getByRole('heading', { name: 'Words for the next adventure.' })).toBeVisible();
+  await openParentSection(page, 'words');
   await page.locator('#word-paste').fill('orbit');
   await page.getByRole('button', { name: 'Add previewed words' }).click();
   await expect(page.getByText('Added 1 words.', { exact: false })).toBeVisible();
@@ -46,6 +48,7 @@ test('an explicitly flagged word can be approved in two clicks without opening i
   await page.reload();
   await page.getByRole('button', { name: /Parent area/ }).click({ delay: 3100 });
   await expect(page.getByRole('heading', { name: 'Words for the next adventure.' })).toBeVisible();
+  await openParentSection(page, 'words');
   const reviewRow = page.locator('article.word-row').filter({ has: page.locator('summary > strong', { hasText: /^orbit$/ }) });
   await expect(reviewRow.locator('.word-row-state')).toHaveText('Needs pronunciation review');
   await expect(reviewRow.locator('details.word-row-editor')).not.toHaveAttribute('open', '');

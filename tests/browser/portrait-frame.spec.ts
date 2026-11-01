@@ -1,3 +1,4 @@
+import { openParentSection } from './parent.helpers';
 import { expect, test } from '@playwright/test';
 
 test('the whole app stays in a centered portrait frame at wide and phone sizes', async ({ page }) => {
@@ -28,10 +29,12 @@ test('wide desktop uses the portrait builder and scrollable Parent layout', asyn
   await expect(page.getByRole('heading', { name: 'Words for the next adventure.' })).toBeVisible();
   const scroller = page.locator('.app-shell');
   expect(await scroller.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+  await openParentSection(page, 'words');
   await page.locator('#parent-voice').scrollIntoViewIfNeeded();
   const voice = (await page.locator('#parent-voice').boundingBox())!;
   expect(voice.x).toBeGreaterThanOrEqual(frame.x);
   expect(voice.x + voice.width).toBeLessThanOrEqual(frame.x + frame.width);
+  await openParentSection(page, 'backups');
   await page.locator('#word-list-import').scrollIntoViewIfNeeded();
   expect(await scroller.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
   const back = (await page.getByRole('button', { name: 'Back to hangar', exact: true }).boundingBox())!;

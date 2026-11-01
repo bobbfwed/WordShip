@@ -1,3 +1,4 @@
+import { openParentSection } from './parent.helpers';
 import { expect, test, type Page } from '@playwright/test';
 
 async function openCloudParent(page: Page) {
@@ -41,8 +42,9 @@ async function openCloudParent(page: Page) {
   await entry.focus();
   await page.keyboard.down('Space');
   await page.clock.runFor(3_200);
-  await expect(page.getByRole('heading', { name: 'Cloud Sync', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Words for the next adventure.', exact: true })).toBeVisible();
   await page.keyboard.up('Space');
+  await openParentSection(page, 'cloud');
   await page.getByRole('button', { name: 'Sync now', exact: true }).click();
   await expect(page.locator('.cloud-settings [role="status"]')).toHaveText('Uploads saved · downloads apply when you return to hangar');
   await expect(page.locator('.cloud-settings')).toContainText('0 pending local entries');
@@ -51,13 +53,16 @@ async function openCloudParent(page: Page) {
 test('Parent idle time creates no cloud records while settings still upload with honest status', async ({ page }) => {
   await openCloudParent(page);
   const status = page.locator('.cloud-settings [role="status"]');
+  await openParentSection(page, 'cloud');
   await expect(status).toHaveText('Uploads saved · downloads apply when you return to hangar');
   await expect(page.locator('.cloud-settings')).toContainText('0 pending local entries');
   const count = await page.evaluate(() => (window as any).timingCloudRecords.size);
   await page.clock.runFor(65_000);
+  await openParentSection(page, 'cloud');
   await expect(status).toHaveText('Uploads saved · downloads apply when you return to hangar');
   expect(await page.evaluate(() => (window as any).timingCloudRecords.size)).toBe(count);
 
+  await openParentSection(page, 'controls');
   await page.getByLabel('Precision controls: tap/click a pod to command capture.').check();
   await page.getByRole('button', { name: 'Save parent settings', exact: true }).click();
   await expect(page.getByText('Parent settings saved.', { exact: true })).toBeVisible();
@@ -65,6 +70,7 @@ test('Parent idle time creates no cloud records while settings still upload with
   await expect.poll(() => page.evaluate(() => [...(window as any).timingCloudRecords.values()].some(
     (record: any) => record.kind === 'settingsOps' && record.payload.field === 'precision' && record.payload.value === true,
   ))).toBe(true);
+  await openParentSection(page, 'cloud');
   await expect(status).toHaveText('Uploads saved · downloads apply when you return to hangar');
   await page.getByRole('button', { name: 'Back to hangar', exact: true }).click();
   await page.clock.runFor(1_000);
@@ -74,10 +80,12 @@ test('Parent idle time creates no cloud records while settings still upload with
 test('a timed-out upload stays queued and manual retry completes after the connection recovers', async ({ page }) => {
   await openCloudParent(page);
   await page.evaluate(() => { (window as any).timingCloudFail = true; });
+  await openParentSection(page, 'controls');
   await page.getByLabel('Precision controls: tap/click a pod to command capture.').check();
   await page.getByRole('button', { name: 'Save parent settings', exact: true }).click();
   await expect(page.getByText('Parent settings saved.', { exact: true })).toBeVisible();
   await page.clock.runFor(1_000);
+  await openParentSection(page, 'cloud');
   await expect(page.locator('.cloud-settings [role="status"]')).toHaveText('Sync unavailable · changes saved on this device · 1 waiting');
   await expect(page.locator('.cloud-settings [role="alert"]')).toContainText('Cloud write did not finish within 30 seconds');
   await expect(page.locator('.cloud-settings')).toContainText('1 pending local entries');

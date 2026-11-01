@@ -1,3 +1,4 @@
+import { openParentSection } from './parent.helpers';
 import { expect, test, type Page } from '@playwright/test';
 
 async function openParent(page: Page) {
@@ -5,6 +6,7 @@ async function openParent(page: Page) {
   await parent.focus(); await page.keyboard.down('Space');
   try { await expect(page.getByRole('heading', { name: 'Words for the next adventure.' })).toBeVisible(); }
   finally { await page.keyboard.up('Space'); }
+  await openParentSection(page, 'profiles');
 }
 
 test('Parent pace shows saved timed completions and skips unfinished sessions without changing evidence', async ({ page }) => {

@@ -1,3 +1,4 @@
+import { openParentSection } from './parent.helpers';
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { strFromU8, unzipSync } from 'fflate';
@@ -43,6 +44,7 @@ test('schema-5 profiles stay isolated through reopen and full ZIP export', async
   await page.reload(); await expect(page.getByText('Local save loaded', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: /Parent area/ }).focus(); await page.keyboard.down('Space');
   await expect(page.getByRole('heading', { name: 'Words for the next adventure.' })).toBeVisible(); await page.keyboard.up('Space');
+  await openParentSection(page, 'backups');
   const downloadPromise = page.waitForEvent('download'); await page.getByRole('button', { name: 'Export full backup ZIP', exact: true }).click();
   const download = await downloadPromise, archive = unzipSync(new Uint8Array(readFileSync((await download.path())!)));
   const manifest = JSON.parse(strFromU8(archive['manifest.json']));

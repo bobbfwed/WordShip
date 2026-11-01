@@ -52,7 +52,7 @@ test('blocked Words + Math stays selected until an explicit ready-subject choice
 
   const parentHold = page.getByRole('button', { name: 'Parent area · hold 3 seconds' });
   await parentHold.click();
-  await expect(page.getByRole('heading', { name: 'Cloud Sync', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Words for the next adventure.', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Start mixed mission' })).toBeDisabled();
 
   await page.getByRole('button', { name: 'Continue with Math only' }).click();

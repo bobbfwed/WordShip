@@ -1,3 +1,4 @@
+import { openParentSection } from './parent.helpers';
 import { expect, test, type Page } from '@playwright/test';
 
 async function loadedHangar(page: Page) {
@@ -8,7 +9,7 @@ async function loadedHangar(page: Page) {
 async function openParent(page: Page) {
   const hold = page.getByRole('button', { name: /Parent area/ });
   await hold.focus(); await page.keyboard.down('Space');
-  await expect(page.getByRole('heading', { name: 'Cloud Sync', exact: true })).toBeVisible({ timeout: 4500 });
+  await expect(page.getByRole('heading', { name: 'Words for the next adventure.', exact: true })).toBeVisible({ timeout: 4500 });
   await page.keyboard.up('Space');
 }
 
@@ -72,14 +73,14 @@ test('Forward cannot enter Parent without the three-second hold', async ({ page 
   await expect(page.getByRole('button', { name: 'Play mission' })).toBeVisible();
   await page.goForward();
   await expect(page.getByRole('button', { name: 'Play mission' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Cloud Sync', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Words for the next adventure.', exact: true })).toHaveCount(0);
 });
 
 test('reloading Parent returns to hangar and does not restore its hold authorization', async ({ page }) => {
   await loadedHangar(page); await openParent(page);
   await page.reload();
   await expect(page.getByRole('button', { name: 'Play mission' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Cloud Sync', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Words for the next adventure.', exact: true })).toHaveCount(0);
 });
 
 test('browser Back keeps Parent open while a file transfer is still reading', async ({ page }) => {
@@ -92,11 +93,12 @@ test('browser Back keeps Parent open while a file transfer is still reading', as
       });
     };
   });
+  await openParentSection(page, 'backups');
   await page.locator('#word-list-import').setInputFiles({ name: 'invalid.json', mimeType: 'application/json', buffer: Buffer.from('{}') });
   const back = page.getByRole('button', { name: 'Back to hangar', exact: true });
   await expect(back).toBeDisabled();
   await page.goBack();
-  await expect(page.getByRole('heading', { name: 'Cloud Sync', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Words for the next adventure.', exact: true })).toBeVisible();
   await expect(back).toBeDisabled();
   await page.evaluate(() => (window as any).finishTransferRead());
   await expect(back).toBeEnabled();

@@ -1,8 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openParentSection } from './parent.helpers';
 
 async function parent(page: Page) {
   await page.getByRole('button', { name: /Parent area/ }).click({ delay: 3100 });
   await expect(page.getByRole('heading', { name: 'Words for the next adventure.' })).toBeVisible();
+  await openParentSection(page, 'device');
 }
 async function lock(page: Page) {
   await page.goto('/'); await expect(page.getByText('Local save loaded', { exact: true })).toBeVisible();

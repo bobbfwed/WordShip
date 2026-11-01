@@ -1,3 +1,4 @@
+import { openParentSection } from './parent.helpers';
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { strFromU8, unzipSync } from 'fflate';
@@ -12,8 +13,9 @@ async function readInventory(page: Page, profileId = 'local-player') {
 async function openParent(page: Page) {
   const button = page.getByRole('button', { name: /Parent area/ });
   await button.focus(); await page.keyboard.down('Space');
-  await expect(page.getByRole('heading', { name: 'Child profiles and progress' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Words for the next adventure.' })).toBeVisible();
   await page.keyboard.up('Space');
+  await openParentSection(page, 'profiles');
 }
 
 test('badge choices survive reload and each child keeps their own image', async ({ page }, testInfo) => {
@@ -35,6 +37,7 @@ test('badge choices survive reload and each child keeps their own image', async 
   await openParent(page);
   await expect(page.getByRole('button', { name: 'Rocket badge', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByLabel('Badge letter')).toHaveValue('F');
+  await openParentSection(page, 'profiles');
   await page.getByLabel('Add a child profile').fill('Second pilot'); await page.getByRole('button', { name: 'Create profile', exact: true }).click();
   await expect(page.getByLabel('Selected child')).not.toHaveValue('local-player');
   await page.getByRole('button', { name: 'Diamond badge', exact: true }).click();
@@ -63,20 +66,26 @@ test('PNG uploads validate, survive settings saves and restore from the full pro
   await expect(page.getByText('Profile image saved on this device.')).toBeVisible();
   await page.getByRole('button', { name: 'Save parent settings', exact: true }).click();
   await expect(page.getByText('Parent settings saved.', { exact: true })).toBeVisible();
+  await openParentSection(page, 'profiles');
   await expect(preview).toHaveAttribute('src', dataUrl!);
+  await openParentSection(page, 'backups');
   const downloading = page.waitForEvent('download'); await page.getByRole('button', { name: 'Export full backup ZIP', exact: true }).click();
   const download = await downloading, buffer = readFileSync((await download.path())!);
   const archive = unzipSync(new Uint8Array(buffer)), save = JSON.parse(strFromU8(archive['save.json']));
   expect(save.profile.avatar).toEqual({ kind: 'upload', dataUrl });
+  await openParentSection(page, 'profiles');
   await page.getByRole('button', { name: 'Use default badge', exact: true }).click();
   await page.getByRole('button', { name: 'Save profile image', exact: true }).click();
   await expect(page.getByText('Profile image saved on this device.')).toBeVisible();
+  await openParentSection(page, 'backups');
   await page.getByLabel('Preview full ZIP backup (under 100 MB)').setInputFiles({ name: 'avatar-backup.zip', mimeType: 'application/zip', buffer });
   await expect(page.getByRole('img', { name: 'Backed-up pilot profile image', exact: true })).toHaveAttribute('src', dataUrl!);
   await page.getByRole('checkbox', { name: 'Replace the selected profile with this backup.' }).check();
   await page.getByRole('button', { name: 'Replace save with previewed backup', exact: true }).click();
   await expect(page.getByText('Full backup restored. Your saved history, ship, and recordings are ready.')).toBeVisible();
+  await openParentSection(page, 'profiles');
   await expect(preview).toHaveAttribute('src', dataUrl!);
+  await openParentSection(page, 'profiles');
   await page.locator('.profile-image-picker').screenshot({ path: testInfo.outputPath('uploaded-profile.png') });
   await page.getByRole('button', { name: 'Back to hangar', exact: true }).click(); await page.reload();
   await expect(page.locator('.hangar-caption img')).toHaveAttribute('src', dataUrl!);
@@ -91,6 +100,7 @@ test('parent counts, names and category resets remain scoped and history resets 
   await page.getByLabel('Set Adventure Stars').fill('0'); await page.getByLabel('Set Salvage', { exact: true }).fill('-1');
   await page.getByRole('button', { name: 'Save collection counts', exact: true }).click(); await expect(page.getByText(/Collection counts must be whole/)).toBeVisible();
   expect(await readInventory(page)).toMatchObject({ lifetimeStars: 90, salvage: 30 });
+  await openParentSection(page, 'profiles');
   await page.getByLabel('Add a child profile').fill('Second pilot'); await page.getByRole('button', { name: 'Create profile', exact: true }).click();
   await expect(page.getByLabel('Selected child')).not.toHaveValue('local-player');
   await page.getByLabel('Set Adventure Stars').fill('40'); await page.getByLabel('Set Salvage', { exact: true }).fill('8');
@@ -101,6 +111,7 @@ test('parent counts, names and category resets remain scoped and history resets 
   await expect(page.getByLabel('Set Salvage', { exact: true })).toHaveValue('30');
   page.once('dialog', dialog => dialog.accept()); await page.getByRole('button', { name: 'Reset learning history', exact: true }).click();
   await expect(page.getByText('Practice history and session reports reset.', { exact: true })).toBeVisible();
+  await openParentSection(page, 'backups');
   const downloading = page.waitForEvent('download'); await page.getByRole('button', { name: 'Export full backup ZIP', exact: true }).click();
   const downloaded = await downloading, save = JSON.parse(strFromU8(unzipSync(new Uint8Array(readFileSync((await downloaded.path())!)))['save.json']));
   expect(save.grants).toEqual([]); expect(save.inventory).toMatchObject({ lifetimeStars: 90, salvage: 30 });
@@ -126,15 +137,19 @@ test('restoring into a second child keeps subsequent settings edits on that chil
   test.setTimeout(60000); await page.goto('/'); await expect(page.getByText('Local save loaded', { exact: true })).toBeVisible(); await openParent(page);
   await page.getByLabel('Pilot name', { exact: true }).fill('Source child'); await page.getByRole('button', { name: 'Save pilot name', exact: true }).click();
   await expect(page.getByText('Pilot name saved.', { exact: true })).toBeVisible();
+  await openParentSection(page, 'backups');
   const downloading = page.waitForEvent('download'); await page.getByRole('button', { name: 'Export full backup ZIP', exact: true }).click();
   const file = readFileSync((await (await downloading).path())!);
+  await openParentSection(page, 'profiles');
   await page.getByLabel('Add a child profile').fill('Target child'); await page.getByRole('button', { name: 'Create profile', exact: true }).click();
   await expect(page.getByLabel('Selected child')).not.toHaveValue('local-player'); const targetId = await page.getByLabel('Selected child').inputValue();
+  await openParentSection(page, 'backups');
   await page.getByLabel('Preview full ZIP backup (under 100 MB)').setInputFiles({ name: 'source.zip', mimeType: 'application/zip', buffer: file });
   await page.getByRole('checkbox', { name: 'Replace the selected profile with this backup.' }).check();
   await page.getByRole('button', { name: 'Replace save with previewed backup', exact: true }).click();
   await expect(page.getByText('Full backup restored. Your saved history, ship, and recordings are ready.')).toBeVisible();
   await expect(page.getByLabel('Selected child')).toHaveValue(targetId);
+  await openParentSection(page, 'controls');
   await page.getByLabel('Precision controls: tap/click a pod to command capture.').check(); await page.getByRole('button', { name: 'Save parent settings', exact: true }).click();
   await expect(page.getByText('Parent settings saved.', { exact: true })).toBeVisible();
   const profiles = await page.evaluate(async () => {

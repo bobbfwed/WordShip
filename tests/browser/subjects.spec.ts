@@ -1,3 +1,4 @@
+import { openParentSection } from './parent.helpers';
 import { expect, test, type Page } from '@playwright/test';
 async function seed(page: Page, mode: string = 'math', mathVisuals = false) {
   await page.addInitScript(() => Object.defineProperty(speechSynthesis, 'getVoices', { value: () => [] }));
@@ -14,6 +15,7 @@ async function seed(page: Page, mode: string = 'math', mathVisuals = false) {
 async function openParent(page: Page) {
   const hold = page.getByRole('button', { name: 'Parent area · hold 3 seconds' }); await hold.focus(); await page.keyboard.down('Space');
   await expect(page.getByRole('heading', { name: 'Words for the next adventure.' })).toBeVisible({ timeout: 4500 }); await page.keyboard.up('Space');
+  await openParentSection(page, 'missions');
 }
 async function save(page: Page) {
   return page.evaluate(async () => {
@@ -84,7 +86,8 @@ test('silent math keeps answer private; wrong then Help shows accurate dots and 
   await expect(mission).toHaveAttribute('data-phase', 'feedback'); await page.getByRole('button', { name: 'Finish now', exact: true }).click(); await expect(page.getByRole('heading', { name: 'Nice collecting!' })).toBeVisible();
   const saved = await save(page); expect(saved.events.map(event => event.outcome)).toEqual(expect.arrayContaining(['independent_incorrect', 'assisted_correct', 'independent_correct']));
   expect(saved.events.every(event => event.subject === 'math')).toBe(true); expect(saved.grants).toHaveLength(2); expect(saved.events.find(event => event.outcome === 'assisted_correct')).toMatchObject({ firstChoice: false, priorHelp: true });
-  await page.getByRole('button', { name: 'Done · Back to hangar' }).click(); await openParent(page); await expect(page.getByRole('heading', { name: 'Practice by subject' })).toBeVisible();
+  await page.getByRole('button', { name: 'Done · Back to hangar' }).click(); await openParent(page); await openParentSection(page, 'profiles');
+  await expect(page.getByRole('heading', { name: 'Practice by subject' })).toBeVisible();
 });
 test('missing sounds require an explicit available-subject choice; all disabled stays disabled after reload', async ({ page }) => {
   await seed(page, 'mixed'); await page.getByRole('button', { name: 'Play mission' }).click();
@@ -109,8 +112,10 @@ test('parent math range and operations persist and missing operations prevent la
 });
 test('sound upload requires preview approval and plays a recording without a device voice', { tag: '@audio' }, async ({ page }) => {
   // This whole-word WAV is only a transport/playback fixture, never a verified phoneme asset.
-  await seed(page, 'phonics'); await openParent(page); await page.getByLabel('Narration volume', { exact: true }).press('End');
+  await seed(page, 'phonics'); await openParent(page); await openParentSection(page, 'controls');
+  await page.getByLabel('Narration volume', { exact: true }).press('End');
   await page.getByRole('button', { name: 'Save parent settings' }).click(); await expect(page.getByText('Parent settings saved.', { exact: true })).toBeVisible();
+  await openParentSection(page, 'sounds');
   const sound = page.locator('.word-row').filter({ has: page.locator('summary > strong', { hasText: /^\/m\/$/ }) }); await sound.locator('summary').first().click();
   await sound.getByLabel('Upload m sound', { exact: true }).setInputFiles('public/assets/audio/words/class.wav'); await expect(sound.getByText('Recording saved. Preview before approving.', { exact: true })).toBeVisible();
   const approve = sound.getByRole('button', { name: 'Approve m sound + letters', exact: true }); await expect(approve).toBeDisabled();

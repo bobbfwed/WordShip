@@ -5,6 +5,10 @@
   touch-action: none;
 }
 
+.parent-controls { position: relative; display: inline-flex; flex-shrink: 0; }
+.parent-lock-shortcut { position: absolute; top: calc(100% + 6px); right: 0; z-index: 10; padding: 3px; border: 1px solid #c7a354; border-radius: 27px; background: #101a2b; box-shadow: 0 5px 14px #0008; }
+.parent-lock-shortcut .icon-button { color: #ffda83; }
+
 .hold-button.hold-button-compact {
   position: relative;
   display: inline-grid;

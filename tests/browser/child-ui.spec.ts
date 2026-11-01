@@ -1,3 +1,4 @@
+import { openParentSection } from './parent.helpers';
 import { expect, test, type Page } from '@playwright/test';
 
 async function fits(page: Page) {
@@ -71,6 +72,7 @@ test('touch Parent hold suppresses selection, cancels drift, and opens only afte
   await expect(page.getByRole('heading', { name: 'Words for the next adventure.' })).toBeVisible({ timeout: 4500 });
   await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   expect(await page.evaluate(() => getSelection()?.toString())).toBe('');
+  await openParentSection(page, 'words');
   const parentScroll = page.locator('.app-shell').filter({ has: page.locator('.parent-page') });
   expect(await parentScroll.evaluate(element => element.scrollHeight > element.clientHeight)).toBe(true);
   await parentScroll.evaluate(element => { element.scrollTop = element.scrollHeight; });

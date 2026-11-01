@@ -1,3 +1,4 @@
+import { openParentSection } from './parent.helpers';
 import { expect, type Page } from '@playwright/test';
 
 export async function seedSpelling(page: Page, options: { word?: string; recording?: boolean; configured?: boolean; mixed?: boolean; composition?: Array<{ subject: string; questions: number }> } = {}) {
@@ -58,6 +59,7 @@ export async function launchSpelling(page: Page, mixed = false) {
 export async function openSpellingParent(page: Page) {
   const hold = page.getByRole('button', { name: 'Parent area · hold 3 seconds' }); await hold.focus(); await page.keyboard.down('Space');
   await expect(page.getByRole('heading', { name: 'Words for the next adventure.' })).toBeVisible({ timeout: 4500 }); await page.keyboard.up('Space');
+  await openParentSection(page, 'missions');
 }
 
 export async function spellingSave(page: Page) {

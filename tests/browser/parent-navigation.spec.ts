@@ -1,3 +1,4 @@
+import { openParentSection } from './parent.helpers';
 import { expect, test, type Page } from '@playwright/test';
 
 async function openParent(page: Page) {
@@ -6,8 +7,9 @@ async function openParent(page: Page) {
   const entry = page.getByRole('button', { name: /Parent area/ });
   await entry.focus();
   await page.keyboard.down('Space');
-  await expect(page.getByRole('heading', { name: 'Cloud Sync', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Words for the next adventure.', exact: true })).toBeVisible();
   await page.keyboard.up('Space');
+  await openParentSection(page, 'cloud');
 }
 
 test('Parent toolbar stays visible on a phone viewport and returns to the hangar', async ({ page }) => {
@@ -72,6 +74,7 @@ test('persistent Parent Back waits for an in-progress file transfer', async ({ p
       });
     };
   });
+  await openParentSection(page, 'backups');
   await page.locator('#word-list-import').setInputFiles({ name: 'invalid.json', mimeType: 'application/json', buffer: Buffer.from('{}') });
   const back = page.getByRole('button', { name: 'Back to hangar', exact: true });
   await expect(back).toBeDisabled();

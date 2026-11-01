@@ -1,3 +1,4 @@
+import { openParentSection } from './parent.helpers';
 import { expect, test, type Page } from '@playwright/test';
 
 async function readSave(page: Page) {
@@ -88,6 +89,7 @@ test('parent review evidence, due weighting and date survive reload and priority
     await hold.focus(); await page.keyboard.down('Space');
     await expect(page.getByRole('heading', { name: 'Words for the next adventure.' })).toBeVisible({ timeout: 4500 });
     await page.keyboard.up('Space');
+  await openParentSection(page, 'words');
   };
   await page.reload(); await expect(page.getByText('Local save loaded', { exact: true })).toBeVisible();
   await openParent();
@@ -119,6 +121,7 @@ test('parent hold, import deduplication, and recording review persist', async ({
   await hold.focus(); await page.keyboard.down('Space');
   await expect(page.getByRole('heading', { name: 'Words for the next adventure.' })).toBeVisible({ timeout: 4500 });
   await page.keyboard.up('Space');
+  await openParentSection(page, 'words');
   const before = (await readSave(page)).words.find(word => word.normalizedText === 'class');
   await page.getByLabel('One word per line').fill('CLASS, orbit; orbit\nblack');
   await expect(page.getByText('1 new · 2 already present')).toBeVisible();
@@ -140,7 +143,9 @@ test('parent hold, import deduplication, and recording review persist', async ({
   await row.getByRole('button', { name: 'Approve class pronunciation' }).click();
   await expect(row.getByText('Word saved.', { exact: true })).toBeVisible();
   await expect(page.getByLabel('Block 1 questions', { exact: true })).toHaveValue('6');
+  await openParentSection(page, 'missions');
   await page.getByLabel('Block 1 questions', { exact: true }).fill('8');
+  await openParentSection(page, 'controls');
   await page.getByRole('button', { name: 'Save parent settings', exact: true }).click();
   await expect(page.getByText('Parent settings saved.', { exact: true })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('parent-editor.png'), fullPage: true });

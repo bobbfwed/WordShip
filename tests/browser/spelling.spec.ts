@@ -1,3 +1,4 @@
+import { openParentSection } from './parent.helpers';
 import { expect, test } from '@playwright/test';
 import { finishSpelling, launchSpelling, openSpellingParent, seedSpelling, spellingSave } from './spelling.helpers';
 
@@ -25,6 +26,7 @@ test('parent adds a spelling block to existing missions and completions persist 
   await input.pressSequentially('rug'); await expect(page.getByTestId('word-mission')).toHaveAttribute('data-phase', 'burst');
   await expect(page.getByTestId('mission-flight')).toBeFocused(); await finishSpelling(page);
   await page.getByRole('button', { name: 'Done · Back to hangar', exact: true }).click(); await page.reload(); await openSpellingParent(page);
+  await openParentSection(page, 'profiles');
   const report = page.locator('details.session-report').filter({ has: page.getByText('Spelling: 1 words completed · 0 wrong letters · 0 timeouts', { exact: true }) }).first();
   await report.locator('summary').click();
   await expect(report.getByText('Spelling: 1 words completed · 0 wrong letters · 0 timeouts', { exact: true })).toBeVisible();

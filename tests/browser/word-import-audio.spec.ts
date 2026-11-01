@@ -1,3 +1,4 @@
+import { openParentSection } from './parent.helpers';
 import { expect, test, type Page } from '@playwright/test';
 
 async function setup(page: Page, options: { delay?: number; remoteOnly?: boolean } = {}) {
@@ -17,6 +18,7 @@ async function setup(page: Page, options: { delay?: number; remoteOnly?: boolean
   await expect(page.getByText('Local save loaded', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: /Parent area/ }).click({ delay: 3100 });
   await expect(page.getByRole('heading', { name: 'Words for the next adventure.' })).toBeVisible();
+  await openParentSection(page, 'words');
   await page.evaluate(() => { (window as any).__addedWordSpeech = []; });
 }
 

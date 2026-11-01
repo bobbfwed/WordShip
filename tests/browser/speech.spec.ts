@@ -1,3 +1,4 @@
+import { openParentSection } from './parent.helpers';
 import { expect, test, type Page } from '@playwright/test';
 
 type Spoken = { text: string; voice: string; rate: number };
@@ -121,6 +122,7 @@ test('titles, hover and focus reading use the chosen voice; page switches persis
   await expect(page.getByRole('button', { name: /Page speech:/ })).toHaveCount(0);
   const speechCount = (await spoken(page)).length;
   await page.getByRole('heading', { name: 'Words for the next adventure.' }).hover();
+  await openParentSection(page, 'missions');
   await page.getByLabel('Block 1 questions').focus(); await page.waitForTimeout(550);
   expect((await spoken(page)).length).toBe(speechCount);
   expect((await spoken(page)).some(entry => entry.text === 'Words for the next adventure.')).toBe(false);
@@ -178,9 +180,12 @@ test('Replay slows speech without revealing the answer; Help and correction slow
 test('immediate device voice saves survive saving a draft Parent setting', async ({ page }) => {
   await speechBrowser(page);
   await openParentDeviceSettings(page);
+  await openParentSection(page, 'missions');
   await page.getByLabel('Math range', { exact: true }).selectOption('5');
+  await openParentSection(page, 'device');
   await page.getByLabel('Device voice', { exact: true }).selectOption('local-b');
   await expect.poll(async () => (await savedProfile(page)).voiceURI).toBe('local-b');
+  await openParentSection(page, 'words');
   await expect(page.getByLabel('Whole-word device voice', { exact: true })).toHaveValue('local-b');
   await page.getByRole('button', { name: 'Save parent settings', exact: true }).click();
   await expect(page.getByText('Parent settings saved.', { exact: true })).toBeVisible();

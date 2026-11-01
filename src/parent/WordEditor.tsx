@@ -15,8 +15,11 @@ import { WordRow } from './WordRow';
 import { WordReadThrough, type ReadThroughProgress } from '../audio/wordReadThrough';
 import { localWordNarrator } from '../audio/wordNarrator';
 import './parent-navigation.css';
+import { ParentSection } from './ParentSection';
+import './parent-sections.css';
 
 type Props = { repository: IndexedDBProfileRepository; profile: Profile; words: Word[]; assets: AudioAsset[];
+  section: string | null; onSelectSection: (section: string | null) => void;
   cloudOwnerUid?: string;
   cloudSettings?: ReactNode;
   deviceSettings?: ReactNode;
@@ -28,6 +31,7 @@ type Props = { repository: IndexedDBProfileRepository; profile: Profile; words: 
   onBeforeRestore: () => Promise<void>; onAfterRestore: () => void };
 
 export function WordEditor(props: Props) {
+  const { section, onSelectSection: setSection } = props;
   const [paste, setPaste] = useState('');
   const [status, setStatus] = useState('');
   const [voiceStatus, setVoiceStatus] = useState('');
@@ -180,21 +184,10 @@ export function WordEditor(props: Props) {
       </button>
       <span className="parent-navigation-title">Parent area</span>
     </nav>
-    {props.cloudSettings}
-    <div className="parent-heading"><div><p className="eyebrow">PARENT AREA</p><h1>Words for the next adventure.</h1></div></div>
-    <fieldset className="parent-form" disabled={transferBusy}>
-    <ProfilePanel profiles={props.profiles} profile={props.profile} sessions={props.sessions} playLogs={props.playLogs} events={profileEvents}
-      words={props.words} stars={props.stars} salvage={props.salvage} repository={props.repository} onSelect={props.onSelectProfile}
-      onCreate={props.onCreateProfile} onRefresh={props.onRefresh} onSetCounts={props.onSetCounts} onResetProgress={props.onResetProgress} />
-    <p>Changes apply to the next mission. Re-pasting a word keeps its age and practice history. Archive words instead of deleting their evidence.</p>
-    <div className="parent-summary"><span>First picks: <strong>{firstChoices.filter(event => event.outcome === 'independent_correct').length} of {firstChoices.length}</strong></span><span>Completed with help: <strong>{profileEvents.filter(event => event.outcome === 'assisted_correct').length}</strong></span><span>Teaching completions: <strong>{profileEvents.filter(event => event.outcome === 'modeled_completion').length}</strong></span></div>
-    <SubjectEvidence events={profileEvents} sounds={props.sounds} words={props.words} />
-    <PacingPanel profileId={props.profile.id} sessions={props.sessions} events={props.events} stars={props.stars} ownedParts={props.ownedParts} />
-    <MissionReadinessPanel profile={props.profile} words={props.words} sounds={props.sounds} assets={props.assets} voices={props.voices} />
-    <SubjectSettingsPanel profile={settings} onChange={changeSettings} />
-    <button className="button primary" disabled={busy} onClick={() => void saveSettings()}>Save parent settings</button>
-    <p role="status" className="feedback">{status}</p>
-    <PhonicsPanel key={restoreGeneration} sounds={props.sounds} assets={props.assets} repository={props.repository} preview={previewAudio} onRefresh={props.onRefresh} />
+    <div className="parent-heading"><h1>Words for the next adventure.</h1></div>
+    <div className="parent-sections">
+      <ParentSection id="words" title="Words" selected={section} onSelect={setSection}>
+        <fieldset disabled={transferBusy}>
     <section className="parent-panel" aria-labelledby="paste-heading">
       <h2 id="paste-heading">Paste this week’s words</h2>
       <label className="field-label" htmlFor="word-paste">One word per line, or separate with commas, semicolons, or tabs.</label>
@@ -214,17 +207,6 @@ export function WordEditor(props: Props) {
         ? <button className="button secondary" onClick={stopReadThrough}>Stop reading</button>
         : readThroughWordIds.length > 0 && <button className="button secondary" disabled={busy} onClick={replayReadThrough}>Read added words again</button>}
     </section>
-    <section className="parent-panel" aria-labelledby="settings-heading">
-      <h2 id="settings-heading">Controls and sound</h2>
-      <p>Recorded-word missions use short Windows voice cues: “Find,” “Let’s try that one again. Find,” and “Let’s learn.”</p>
-      <button className="button secondary" disabled={busy} onClick={() => void previewCues()}>Preview mission cues</button>
-      <label className="check-label"><input type="checkbox" disabled={!cuesPreviewed && !settings.cuesReviewed} checked={settings.cuesReviewed ?? false} onChange={event => changeSettings({ ...settings, cuesReviewed: event.target.checked })} />I listened and the mission cues are clear.</label>
-      <label className="check-label"><input type="checkbox" checked={settings.precision ?? false} onChange={event => changeSettings({ ...settings, precision: event.target.checked })} />Precision controls: tap/click a pod to command capture.</label>
-      <label className="check-label"><input type="checkbox" checked={settings.reducedEffects ?? matchMedia('(prefers-reduced-motion: reduce)').matches} onChange={event => changeSettings({ ...settings, reducedEffects: event.target.checked })} />Reduced effects: calmer engine, fewer particles, no shake.</label>
-      <label className="check-label"><input type="checkbox" checked={settings.screenShake ?? !matchMedia('(prefers-reduced-motion: reduce)').matches} onChange={event => changeSettings({ ...settings, screenShake: event.target.checked })} />Brief screen shake after enemy damage during combat. Reduced effects always disables shake.</label>
-      {(['narrationVolume', 'effectsVolume', 'musicVolume'] as const).map((key, index) => <label className="volume-label" key={key}>{['Narration', 'Effects', 'Music'][index]}<input aria-label={`${['Narration', 'Effects', 'Music'][index]} volume`} type="range" min={0} max={1} step={.05} value={settings[key] ?? [1, .35, .12][index]} onChange={event => changeSettings({ ...settings, [key]: Number(event.target.value) })} /></label>)}
-      <p className="fine-print">Turning narration off prevents audio-dependent missions from launching.</p>
-    </section>
     <section aria-labelledby="word-list-heading"><h2 id="word-list-heading">Your words · {props.words.length}</h2>
       <p>Words are approved by default. Preview any word here; open its settings to adjust or flag a pronunciation. Starter files use Microsoft David device speech, not human recordings or phonics clips.</p>
       <div className="parent-panel" id="word-audio-settings">
@@ -243,12 +225,55 @@ export function WordEditor(props: Props) {
       </div>
       {props.words.map(word => <WordRow key={`${restoreGeneration}:${word.id}`} {...props} word={word} selectedVoiceURI={settings.voiceURI} remoteVoiceConsent={settings.remoteVoiceConsent} />)}
     </section>
-    </fieldset>
-    {props.deviceSettings && <fieldset className="parent-device-settings" disabled={transferBusy || busy}><legend>Device and pilot settings</legend>{props.deviceSettings}</fieldset>}
+        </fieldset>
+      </ParentSection>
+      <ParentSection id="missions" title="Missions" selected={section} onSelect={setSection}>
+        <fieldset disabled={transferBusy}>
+    <MissionReadinessPanel profile={props.profile} words={props.words} sounds={props.sounds} assets={props.assets} voices={props.voices} />
+    <SubjectSettingsPanel profile={settings} onChange={changeSettings} />
+        </fieldset>
+      </ParentSection>
+      <ParentSection id="controls" title="Controls and sound" selected={section} onSelect={setSection}>
+        <fieldset disabled={transferBusy}>
+    <section className="parent-panel" aria-labelledby="settings-heading">
+      <h2 id="settings-heading">Controls and sound</h2>
+      <p>Recorded-word missions use short Windows voice cues: “Find,” “Let’s try that one again. Find,” and “Let’s learn.”</p>
+      <button className="button secondary" disabled={busy} onClick={() => void previewCues()}>Preview mission cues</button>
+      <label className="check-label"><input type="checkbox" disabled={!cuesPreviewed && !settings.cuesReviewed} checked={settings.cuesReviewed ?? false} onChange={event => changeSettings({ ...settings, cuesReviewed: event.target.checked })} />I listened and the mission cues are clear.</label>
+      <label className="check-label"><input type="checkbox" checked={settings.precision ?? false} onChange={event => changeSettings({ ...settings, precision: event.target.checked })} />Precision controls: tap/click a pod to command capture.</label>
+      <label className="check-label"><input type="checkbox" checked={settings.reducedEffects ?? matchMedia('(prefers-reduced-motion: reduce)').matches} onChange={event => changeSettings({ ...settings, reducedEffects: event.target.checked })} />Reduced effects: calmer engine, fewer particles, no shake.</label>
+      <label className="check-label"><input type="checkbox" checked={settings.screenShake ?? !matchMedia('(prefers-reduced-motion: reduce)').matches} onChange={event => changeSettings({ ...settings, screenShake: event.target.checked })} />Brief screen shake after enemy damage during combat. Reduced effects always disables shake.</label>
+      {(['narrationVolume', 'effectsVolume', 'musicVolume'] as const).map((key, index) => <label className="volume-label" key={key}>{['Narration', 'Effects', 'Music'][index]}<input aria-label={`${['Narration', 'Effects', 'Music'][index]} volume`} type="range" min={0} max={1} step={.05} value={settings[key] ?? [1, .35, .12][index]} onChange={event => changeSettings({ ...settings, [key]: Number(event.target.value) })} /></label>)}
+      <p className="fine-print">Turning narration off prevents audio-dependent missions from launching.</p>
+    </section>
+        </fieldset>
+      </ParentSection>
+      <ParentSection id="profiles" title="Profiles and reports" selected={section} onSelect={setSection}>
+        <fieldset disabled={transferBusy}>
+    <ProfilePanel profiles={props.profiles} profile={props.profile} sessions={props.sessions} playLogs={props.playLogs} events={profileEvents}
+      words={props.words} stars={props.stars} salvage={props.salvage} repository={props.repository} onSelect={props.onSelectProfile}
+      onCreate={props.onCreateProfile} onRefresh={props.onRefresh} onSetCounts={props.onSetCounts} onResetProgress={props.onResetProgress} />
+    <p>Changes apply to the next mission. Re-pasting a word keeps its age and practice history. Archive words instead of deleting their evidence.</p>
+    <div className="parent-summary"><span>First picks: <strong>{firstChoices.filter(event => event.outcome === 'independent_correct').length} of {firstChoices.length}</strong></span><span>Completed with help: <strong>{profileEvents.filter(event => event.outcome === 'assisted_correct').length}</strong></span><span>Teaching completions: <strong>{profileEvents.filter(event => event.outcome === 'modeled_completion').length}</strong></span></div>
+    <SubjectEvidence events={profileEvents} sounds={props.sounds} words={props.words} />
+    <PacingPanel profileId={props.profile.id} sessions={props.sessions} events={props.events} stars={props.stars} ownedParts={props.ownedParts} />
+    <p className="fine-print">These are game selections and practice observations, not a reading diagnosis.</p>
+        </fieldset>
+      </ParentSection>
+      <ParentSection id="sounds" title="Letter sounds" selected={section} onSelect={setSection}>
+        <fieldset disabled={transferBusy}>
+    <PhonicsPanel key={restoreGeneration} sounds={props.sounds} assets={props.assets} repository={props.repository} preview={previewAudio} onRefresh={props.onRefresh} />
+        </fieldset>
+      </ParentSection>
+      {props.deviceSettings && <ParentSection id="device" title="Device and pilot settings" selected={section} onSelect={setSection}><fieldset disabled={transferBusy || busy}>{props.deviceSettings}</fieldset></ParentSection>}
+      {props.cloudSettings && <ParentSection id="cloud" title="Cloud sync" selected={section} onSelect={setSection}>{props.cloudSettings}</ParentSection>}
+      <ParentSection id="backups" title="Backups and transfer" selected={section} onSelect={setSection}>
     <BackupPanel repository={props.repository} words={props.words} profile={props.profile} onRefresh={props.onRefresh} cloudOwnerUid={props.cloudOwnerUid}
       onBeforeRestore={props.onBeforeRestore} onAfterRestore={props.onAfterRestore}
       onBusy={setTransferBusy} onMerged={() => setRestoreGeneration(value => value + 1)}
       onRestored={profile => { setSettings(profile); setRestoreGeneration(value => value + 1); }} />
-    <p className="fine-print">These are game selections and practice observations, not a reading diagnosis. Review readiness and frequency tuning are game heuristics.</p>
+      </ParentSection>
+    </div>
+    <div className="parent-save-bar"><button className="button primary" disabled={busy || transferBusy} onClick={() => void saveSettings()}>Save parent settings</button><p role="status" className="feedback">{status}</p></div>
   </main>;
 }

@@ -168,7 +168,7 @@ for (const exit of ['parent', 'home'] as const) test(`leaving during Salvage ass
   await expect(page.getByRole('button', { name: 'Play Salvage Run', exact: true })).toBeDisabled();
   if (exit === 'parent') {
     await page.getByRole('button', { name: /Parent area/ }).focus(); await page.keyboard.down('Space');
-    await expect(page.getByRole('heading', { name: 'Cloud Sync', exact: true })).toBeVisible(); await page.keyboard.up('Space');
+    await expect(page.getByRole('heading', { name: 'Words for the next adventure.', exact: true })).toBeVisible(); await page.keyboard.up('Space');
   } else await page.getByRole('button', { name: 'Back to hangar', exact: true }).click();
   releaseAsset();
   await expect.poll(() => page.evaluate(() => navigator.locks.request('wordship-play', { ifAvailable: true }, lock => Boolean(lock)))).toBe(true);
@@ -191,7 +191,7 @@ for (const exit of ['parent', 'home'] as const) test(`leaving preflight during m
   await expect.poll(() => requested).toBe(true);
   if (exit === 'parent') {
     await page.getByRole('button', { name: /Parent area/ }).focus(); await page.keyboard.down('Space');
-    await expect(page.getByRole('heading', { name: 'Cloud Sync', exact: true })).toBeVisible(); await page.keyboard.up('Space');
+    await expect(page.getByRole('heading', { name: 'Words for the next adventure.', exact: true })).toBeVisible(); await page.keyboard.up('Space');
   } else await page.getByRole('button', { name: 'Back to hangar', exact: true }).click();
   releaseAsset();
   await expect.poll(() => page.evaluate(() => navigator.locks.request('wordship-play', { ifAvailable: true }, lock => Boolean(lock)))).toBe(true);

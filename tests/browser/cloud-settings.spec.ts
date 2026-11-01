@@ -1,3 +1,4 @@
+import { openParentSection } from './parent.helpers';
 import { expect, test, type Page } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
@@ -7,8 +8,9 @@ test.beforeEach(async ({ page }) => {
 async function parent(page: Page) {
   const button = page.getByRole('button', { name: /Parent area/ });
   await button.focus(); await page.keyboard.down('Space');
-  await expect(page.getByRole('heading', { name: 'Cloud Sync', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Words for the next adventure.', exact: true })).toBeVisible();
   await page.keyboard.up('Space');
+  await openParentSection(page, 'cloud');
 }
 
 async function deviceSettings(page: Page) {
@@ -54,6 +56,7 @@ test('returning from an offline account namespace preserves the independent gues
   await page.getByLabel('Pilot nickname (optional)').fill('Account pilot');
   await page.getByRole('button', { name: 'Save settings', exact: true }).click();
   await expect(page.getByText('Settings saved on this device', { exact: true })).toBeVisible();
+  await openParentSection(page, 'cloud');
   await expect(page.getByText('This offline save belongs to a previously connected account.', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: 'Not now (play on this device)', exact: true }).click();
   await expectHangarNickname(page, 'Guest pilot');

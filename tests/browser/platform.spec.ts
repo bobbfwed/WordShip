@@ -15,7 +15,7 @@ test('local profile and audio review survive a reload', async ({ page }, testInf
   await page.goto('/');
   await expect(page.getByText('Local save loaded', { exact: true })).toBeVisible();
   await openParentDeviceSettings(page);
-  await expect(page.getByRole('heading', { name: /Your words · 7/ })).toBeVisible();
+  await expect(page.locator('#word-list-heading')).toContainText('7');
   await page.getByLabel('Pilot nickname (optional)').fill('Finnick');
   await page.getByLabel('I listened and the sample is clear.').check();
   await page.getByRole('button', { name: 'Save settings' }).click();

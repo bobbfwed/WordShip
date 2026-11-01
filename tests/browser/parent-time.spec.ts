@@ -28,7 +28,7 @@ test('Parent editing pauses session timing and returning to hangar resumes local
   await entry.focus();
   await page.keyboard.down('Space');
   await page.clock.runFor(3_200);
-  await expect(page.getByRole('heading', { name: 'Cloud Sync', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Words for the next adventure.', exact: true })).toBeVisible();
   await page.keyboard.up('Space');
   // Allow the child-time write captured at the screen boundary to commit.
   await expect.poll(() => menuTime(page)).toBeGreaterThan(0);

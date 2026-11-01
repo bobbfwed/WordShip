@@ -1,10 +1,12 @@
+import { openParentSection } from './parent.helpers';
 import { expect, test } from '@playwright/test';
 
 async function openParent(page: import('@playwright/test').Page) {
   const entry = page.getByRole('button', { name: /Parent area/ });
   await entry.focus(); await page.keyboard.down('Space');
-  await expect(page.getByRole('heading', { name: 'Child profiles and progress' })).toBeVisible({ timeout: 15000 });
+  await expect(page.getByRole('heading', { name: 'Words for the next adventure.' })).toBeVisible({ timeout: 15000 });
   await page.keyboard.up('Space');
+  await openParentSection(page, 'profiles');
 }
 
 test('session reports start compact and disclose their profile-timed summary and evidence on demand', async ({ page }) => {
