@@ -1,6 +1,8 @@
 # Implementation status
 
-Date: October 31, 2026 (America/Los_Angeles). Authority: `Wordship_Game_Design.md` and `Wordship_Cloud_Sync_Google_SignIn_Addendum.md`.
+Date: December 6, 2026 (America/Los_Angeles). Authority: `Wordship_Game_Design.md` and `Wordship_Cloud_Sync_Google_SignIn_Addendum.md`.
+
+December 6 four-choice labels: four-choice answer labels may now extend past their quarter lane when every word fits on one line, staying at least 12px from the other label in their row and inside the mission field; otherwise all four keep the earlier quarter lanes. This stops short words such as "what" and "black" breaking mid-word on phone-width screens. Verification: typecheck, 290 unit tests, production build, test:assets and verify:assets --dist passed. Routine browser suite: 209 passed, 7 skipped, 4 failed; the 4 failures are the two combat-duration cases on both projects, which fail identically without this change because they still expect results right after the first battle, before the October 31 final boss. The new short-word browser case failed on the old code and passes with the fix. Not deployed or pushed at the owner's request.
 
 October 31 Parent navigation follow-up: a mobile Parent tap reveals a padlock below it for direct PIN setup, with the existing three-second hold kept for Parent entry. Parent now opens on eight collapsed section headers in one portrait overview. Only one section opens, its header remains reachable while scrolling, and drafts/transfer state stay mounted. Switching child retains the selected section with that child's data; busy/transfer guards remain. The duplicate Device settings disclosure is removed. Sol reviewed the change and real Samsung QA passed the shortcut, PIN/unlock, no-scroll overview and retained draft. The family save checksum matched and the original child was restored. See [commands and verification](docs/PARENT_MENU_TEST_REPORT.md).
 

@@ -7,7 +7,7 @@ WordShip is a space arcade game that helps young children practice their reading
 <table>
   <tr>
     <td align="center"><img src="docs/screenshots/hangar.png" width="240" alt="The hangar, with the child's ship and the Play and Build buttons"><br>The hangar</td>
-    <td align="center"><img src="docs/screenshots/words.png" width="240" alt="A word mission showing three word choices to fly to"><br>Listen and collect the word</td>
+    <td align="center"><img src="docs/screenshots/words.png" width="240" alt="A word mission showing four word choices to fly to"><br>Listen and collect the word</td>
     <td align="center"><img src="docs/screenshots/battle.png" width="240" alt="A battle against pixel-art alien drones"><br>Battle after each answer</td>
   </tr>
   <tr>
@@ -51,7 +51,7 @@ Progress is saved in the browser on your device. No account is needed, and there
 
 ## Changelog
 
-**December 6, 2026:** WordShip is now openly licensed for noncommercial use (see [License](#license)).
+**December 6, 2026:** On phones, short words like "what" and "black" no longer break across two lines when four choices are shown. WordShip is also now openly licensed for noncommercial use (see [License](#license)).
 
 **October 31, 2026:** Every mission now ends with a boss battle and gold Salvage to collect. Parents can lock the game on a phone with a four-digit code, and the Parent area is tidied into short sections that fit on one screen.
 

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { podLayout } from '../podLayout';
+import { fourChoiceMaxWidths, podLayout } from '../podLayout';
 import { WordMission, CaptureDwell, type MissionSnapshot } from '../../learning/mission';
 import { seededRandom } from '../../learning/words';
 import { clampShip, MISSION_BOUNDS, relativeDrag, steer, type Point } from '../../platform/flight';
@@ -199,7 +199,13 @@ export class WordScene extends Phaser.Scene {
     const y = position.y;
     return { left: rect.left - frame.left + position.x / 720 * rect.width,
       top: rect.top - frame.top + y / 1280 * rect.height,
-      maxWidth: rect.width * (this.state.options.length === 4 ? .25 : column ? .85 : .42) - 8 };
+      maxWidth: this.podMaxWidths(rect, frame, column, mathVisuals)[index] };
+  }
+
+  private podMaxWidths(rect: DOMRect, frame: DOMRect, column: boolean, mathVisuals: boolean): number[] {
+    const options = this.state.options;
+    if (options.length === 4) return fourChoiceMaxWidths(options.map(option => this.measurement.measureText(option.displayText).width), rect, frame, mathVisuals);
+    return options.map(() => rect.width * (column ? .85 : .42) - 8);
   }
 
   private explode(x: number, y: number, color = 0x7ce8dc, count = 22): void {
@@ -323,6 +329,7 @@ export class WordScene extends Phaser.Scene {
 
     let overlap: string | null = null;
     const labels = [...this.surface.parentElement!.querySelectorAll<HTMLElement>('[data-pod-id]')];
+    const maxWidths = this.podMaxWidths(rect, frame, column, state.subject === 'math' && Boolean(state.mathVisuals));
     const accepting = input && this.captureArmed && ['choice', 'assist'].includes(state.phase);
     for (let i = 0; i < this.pods.length; i++) {
       const pod = this.pods[i];
@@ -335,9 +342,9 @@ export class WordScene extends Phaser.Scene {
         label.style.left = `${rect.left - frame.left + pod.x / 720 * rect.width}px`;
         label.style.top = `${rect.top - frame.top + pod.y / 1280 * rect.height}px`;
         label.style.width = 'max-content';
-        label.style.maxWidth = `${rect.width * (state.options.length === 4 ? .25 : column ? .85 : .42) - 8}px`;
+        label.style.maxWidth = `${maxWidths[i]}px`;
         const box = label.getBoundingClientRect();
-        // Capture follows the visible container, including wrapped labels. Adjacent lanes stay separate.
+        // Capture follows the visible container, including wrapped labels. Labels never overlap.
         if (accepting && (!this.command || this.command === pod.id)
           && Math.abs(this.ship.x - pod.x) < box.width / rect.width * 360
           && Math.abs(this.ship.y - pod.y) < box.height / rect.height * 640) overlap = pod.id;

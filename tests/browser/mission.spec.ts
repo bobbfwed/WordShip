@@ -313,6 +313,45 @@ test('four long words stay readable and collectable in four staggered columns', 
   await page.getByRole('button', { name: 'Finish now', exact: true }).click();
 });
 
+test('four short words keep each word on one line without overlapping', async ({ page }) => {
+  await seed(page, 'tts');
+  await page.setViewportSize({ width: 412, height: 732 });
+  await page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>(resolve => { const request = indexedDB.open('wordship'); request.onsuccess = () => resolve(request.result); });
+    await new Promise<void>(resolve => {
+      const tx = db.transaction(['words', 'events'], 'readwrite'), request = tx.objectStore('words').getAll();
+      request.onsuccess = () => request.result.forEach(word => {
+        const active = ['class', 'what', 'black', 'kids'].includes(word.normalizedText);
+        tx.objectStore('words').put({ ...word, active });
+        if (active) for (let i = 0; i < 2; i++) tx.objectStore('events').put({ eventId: `${word.id}:short:${i}`, contentId: word.id, profileId: 'local-player',
+          deviceId: 'fixture', sessionId: 'fixture-short', promptId: `${word.id}:short:${i}`, subject: 'words', phase: 'choice', attemptIndex: 0,
+          choice: word.normalizedText, firstChoice: true, priorHelp: false, replayCount: 0, inputMode: 'precision',
+          outcome: 'independent_correct', timestamp: new Date().toISOString(), activeMs: 0 });
+      }); tx.oncomplete = () => resolve();
+    }); db.close();
+  });
+  await page.reload(); await page.getByRole('button', { name: 'Play mission' }).click();
+  await page.getByRole('button', { name: 'Start word mission', exact: true }).click();
+  await expect(page.getByTestId('word-mission')).toHaveAttribute('data-phase', 'choice');
+  const labels = page.getByTestId('answer-pod'); await expect(labels).toHaveCount(4);
+  await expect.poll(async () => labels.first().evaluate(element => element.getBoundingClientRect().width)).toBeGreaterThan(44);
+  const field = await page.locator('.mission-field').boundingBox();
+  const boxes = await labels.evaluateAll(elements => elements.map(element => {
+    const box = element.getBoundingClientRect(), text = element.querySelector('span')!.getClientRects();
+    return { left: box.left, right: box.right, top: box.top, bottom: box.bottom, lines: new Set([...text].map(rect => Math.round(rect.top))).size,
+      font: parseFloat(getComputedStyle(element).fontSize), fits: element.scrollWidth <= element.clientWidth };
+  }));
+  for (const box of boxes) {
+    expect(box.lines).toBe(1); expect(box.font).toBeGreaterThanOrEqual(24); expect(box.fits).toBe(true);
+    expect(box.left).toBeGreaterThanOrEqual(field!.x); expect(box.right).toBeLessThanOrEqual(field!.x + field!.width);
+  }
+  for (let i = 0; i < boxes.length; i++) for (const other of boxes.slice(i + 1)) {
+    const a = boxes[i];
+    expect(other.left >= a.right || other.right <= a.left || other.top >= a.bottom || other.bottom <= a.top).toBe(true);
+  }
+  await page.getByRole('button', { name: 'Finish now', exact: true }).click();
+});
+
 for (const key of ['a', 'd']) test(`held ${key.toUpperCase()} continues steering after answer capture and clears on blur`, async ({ page }) => {
   await seed(page, 'tts', 1); await page.getByRole('button', { name: 'Start word mission', exact: true }).click();
   const mission = page.getByTestId('word-mission'), surface = page.getByTestId('mission-flight');
