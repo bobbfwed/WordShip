@@ -27,7 +27,7 @@ async function setup(page: Page, options: { voiceAvailable: boolean; approvedWor
       readWords.onsuccess = () => {
         for (const word of readWords.result) words.put({ ...word, active: false });
         const source = readWords.result[0];
-        words.put({ ...source, id: 'mixed-readiness-orbit', normalizedText: 'orbit', displayText: 'orbit', active: true,
+        words.put({ ...source, id: 'mixed-readiness-zorp', normalizedText: 'zorp', displayText: 'zorp', active: true,
           audioRef: null, audioStatus: approvedWord ? 'approved_tts:mixed-ready-local' : 'needs_preview_or_approved_clip' });
       };
       tx.oncomplete = () => resolve(); tx.onerror = () => reject(tx.error);

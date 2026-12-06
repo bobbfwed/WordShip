@@ -1,5 +1,6 @@
 import { openParentSection } from './parent.helpers';
 import { expect, test, type Page } from '@playwright/test';
+import { withoutNarratorClips } from './voice.helpers';
 
 type Spoken = { text: string; voice: string; rate: number };
 async function spoken(page: Page): Promise<Spoken[]> {
@@ -7,6 +8,7 @@ async function spoken(page: Page): Promise<Spoken[]> {
 }
 
 async function speechBrowser(page: Page) {
+  await withoutNarratorClips(page); // Device-voice selection, rate and ownership checks.
   await page.addInitScript(() => {
     const state = window as unknown as { speechLog: Spoken[]; speechDelay: number; speechFinished: string[] };
     state.speechLog = []; state.speechDelay = 40; state.speechFinished = [];
@@ -46,12 +48,12 @@ async function openParentDeviceSettings(page: Page) {
   await page.keyboard.up('Space');
   const details = page.locator('summary').filter({ hasText: /^Device and pilot settings$/ });
   await details.click();
-  await expect(page.getByLabel('Device voice', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('Backup device voice', { exact: true })).toBeVisible();
 }
 
 async function setParentDeviceVoice(page: Page, voiceURI: string) {
   await openParentDeviceSettings(page);
-  await page.getByLabel('Device voice', { exact: true }).selectOption(voiceURI);
+  await page.getByLabel('Backup device voice', { exact: true }).selectOption(voiceURI);
   await expect.poll(async () => (await savedProfile(page)).voiceURI).toBe(voiceURI);
   await page.getByRole('button', { name: 'Back to hangar', exact: true }).click();
 }
@@ -183,10 +185,10 @@ test('immediate device voice saves survive saving a draft Parent setting', async
   await openParentSection(page, 'missions');
   await page.getByLabel('Math range', { exact: true }).selectOption('5');
   await openParentSection(page, 'device');
-  await page.getByLabel('Device voice', { exact: true }).selectOption('local-b');
+  await page.getByLabel('Backup device voice', { exact: true }).selectOption('local-b');
   await expect.poll(async () => (await savedProfile(page)).voiceURI).toBe('local-b');
   await openParentSection(page, 'words');
-  await expect(page.getByLabel('Whole-word device voice', { exact: true })).toHaveValue('local-b');
+  await expect(page.getByLabel('Device voice for added words', { exact: true })).toHaveValue('local-b');
   await page.getByRole('button', { name: 'Save parent settings', exact: true }).click();
   await expect(page.getByText('Parent settings saved.', { exact: true })).toBeVisible();
   expect(await savedProfile(page)).toMatchObject({ voiceURI: 'local-b', subjects: { mathMax: 5 } });
@@ -247,14 +249,15 @@ test('hovered and focused precision pods stay silent and preserve independent ev
   expect(events).toHaveLength(1); expect(events[0]).toMatchObject({ outcome: 'independent_correct', firstChoice: true, priorHelp: false });
 });
 
-test('selected remote voice requires consent for both page reading and game prompts', { tag: '@audio' }, async ({ page }) => {
+test('a selected remote voice speaks only with consent; until then a local voice reads instead', { tag: '@audio' }, async ({ page }) => {
   await speechBrowser(page); await reviewedWords(page);
   await setParentDeviceVoice(page, 'remote');
   await page.getByRole('button', { name: 'Hear title', exact: true }).click();
-  await expect(page.getByText(/needs remote speech consent/)).toBeVisible();
+  await expect.poll(async () => (await spoken(page)).some(entry => entry.text.startsWith('WordShip') && entry.voice === 'local-a')).toBe(true);
   expect((await spoken(page)).some(entry => entry.voice === 'remote')).toBe(false);
   await page.getByRole('button', { name: 'Play mission' }).click();
-  await expect(page.getByRole('button', { name: 'Start word mission', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Start word mission', exact: true })).toBeEnabled();
+  await page.getByRole('button', { name: 'Back to hangar', exact: true }).click();
   await openParentDeviceSettings(page);
   await page.getByLabel('Allow a remote device voice to process preview text and game narration.').check();
   await expect.poll(async () => (await savedProfile(page)).remoteVoiceConsent).toBe(true);

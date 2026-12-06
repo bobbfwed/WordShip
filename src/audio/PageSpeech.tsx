@@ -2,6 +2,7 @@ import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState,
 import type { Profile } from '../storage/repository';
 import type { WordMission } from '../learning/mission';
 import { AudioPreview } from './preview';
+import { fallbackVoice } from './words';
 import { UiIcon } from '../app/UiIcon';
 import './page-speech.css';
 
@@ -33,8 +34,8 @@ export function PageSpeech(props: Props) {
   const generation = useRef(0);
   const titleRequest = useRef<{ key: string; done: Promise<void> } | undefined>(undefined);
   const enabled = props.page !== 'parent' && props.profile.pageSpeech?.[props.page] !== false;
-  const voice = props.profile.voiceURI ? props.voices.find(entry => entry.voiceURI === props.profile.voiceURI)
-    : props.voices.find(entry => entry.localService && entry.default) ?? props.voices.find(entry => entry.localService);
+  // WordShip's narrator says every line it has a clip for; the device voice reads the rest.
+  const voice = fallbackVoice(props.profile, props.voices);
   const voiceRef = useRef(voice); voiceRef.current = voice;
   const key = `${props.page}:${props.title}:${voice?.voiceURI ?? ''}:${enabled}:${props.profile.remoteVoiceConsent}:${props.ready !== false}`;
 
@@ -51,10 +52,7 @@ export function PageSpeech(props: Props) {
     if (ready === false || page === 'parent' || profile.pageSpeech?.[page] === false || document.hidden
       || element?.closest('[data-speech-ignore], [data-pod-id], .answer-pod')) return;
     if (promptId !== undefined && mission?.snapshot().promptId !== promptId) return;
-    if (!selected) { setStatus('No available voice. Choose a device voice in the Parent area.'); return; }
-    if (!selected.localService && !profile.remoteVoiceConsent) {
-      setStatus('This voice needs remote speech consent in the Parent area.'); return;
-    }
+    if (!selected && !AudioPreview.inLibrary(text)) { setStatus('No available voice. Choose a device voice in the Parent area.'); return; }
     // Required game instructions and explicit pronunciation previews own the audio first.
     if (audio.otherAudioActive || mission?.snapshot().speaking) {
       if (element && candidate.current === element && element.isConnected)
@@ -66,7 +64,7 @@ export function PageSpeech(props: Props) {
     const attempt = generation.current;
     mission?.pause('page-speech', true);
     setStatus('');
-    try { await audio.speak(selected, profile.remoteVoiceConsent, text, profile.narrationVolume ?? 1); }
+    try { await audio.say(text, selected, profile.remoteVoiceConsent, profile.narrationVolume ?? 1); }
     catch { if (attempt === generation.current) setStatus('Press Hear title to try speech again.'); }
     finally { if (attempt === generation.current) mission?.pause('page-speech', false); }
   }, [audio, stop]);

@@ -10,9 +10,9 @@ The Android or browser Back button returns menus to the hangar and pauses active
 
 ## Getting ready for the first mission
 
-1. Hold the top-right **Parent area** button for three seconds (mouse, touch, Space or Enter). In **Device and pilot settings**, open **Device voice, sample and app settings** to choose a voice, review the saved sample and set the pilot nickname.
-2. Under **Controls and sound**, preview the mission cues, check that they are clear, and save parent settings. **Precision controls** let a tap or click collect a word; otherwise the child steers directly.
-3. Paste words and choose **Add previewed words**. The new words are saved and read aloud. Whole-word device speech is approved by default. Each word row has **Preview**; choose the word itself for its settings or to flag a pronunciation for review. Flagged words can be previewed and approved directly on the row.
+1. Hold the top-right **Parent area** button for three seconds (mouse, touch, Space or Enter). In **Device and pilot settings**, open **Device voice, sample and app settings** to hear the narrator sample, pick a backup device voice if you like, and set the pilot nickname.
+2. Under **Controls and sound**, preview the mission cues if you like, and save parent settings. **Precision controls** let a tap or click collect a word; otherwise the child steers directly.
+3. Paste words and choose **Add previewed words**. The new words are saved and read aloud. Words are approved by default. Each word row has **Preview**; choose the word itself for its settings or to flag a pronunciation for review. Flagged words can be previewed and approved directly on the row.
 4. Check **Mission readiness on this device** in the Parent area, then return to the hangar and choose **Play**, **Words** and **Start mission**. Every active, unpaused word needs usable approved audio and a narration volume above zero.
 
 ## Parent area and play lock
@@ -81,7 +81,9 @@ Under **Child profiles and progress → Profile image**, choose from six pixel-s
 
 ## Voices and page reading
 
-**Device voice** is under **Parent area → Device and pilot settings**. It saves as soon as you choose it and is used throughout the game: page titles, labels, word prompts, corrections, Help and confirmations. Choosing **Use approved recordings for words** switches word prompts back to recordings. A remote (online) voice needs consent before it is used.
+WordShip has its own narrator voice, recorded ahead of time, so it sounds the same on a computer, a Samsung phone or any other device. The narrator says over 1,500 early-reader words, every mission instruction (“Find,” “Spell,” “Let’s try that one again,” “Let’s learn”), every math question and the main screen titles. Words with two readings use the one early readers meet first (“live” as in “I live here”).
+
+The **Backup device voice** (under **Parent area → Device and pilot settings**, and next to the word list) only says words you add that are not in the narrator’s library, plus screen labels the narrator has no recording for. **Automatic** picks a local English voice on each device, and a voice saved on another device falls back to the local one. A remote (online) voice needs consent before it is used. A whole-word recording you upload and approve plays instead of the narrator for that word. Each word row shows which source it uses: **WordShip voice**, **Your recording** or **Device voice**.
 
 Child screens have speaker and replay icons at the top right (**Page speech: On/Off** and **Hear title**). Titles are read on arrival and labels after a short hover or focus. Answer choices are never read on hover, so the child must listen to the prompt. The Parent area stays silent.
 

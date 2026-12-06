@@ -3,7 +3,8 @@ import { FlightDeck } from '../game/FlightDeck';
 import { MobilePlayLockSettings, useMobilePlayLock } from '../platform/MobilePlayLock';
 import { AudioPreview } from '../audio/preview';
 import { IndexedDBProfileRepository, newProfile, localDate, type Profile, type Word, type ResetCategories } from '../storage/repository';
-import { WordAudio } from '../audio/words';
+import { WordAudio, libraryClipFor } from '../audio/words';
+import { missionClips, warmVoiceCache } from '../audio/voiceLibrary';
 import { WordMission, type MissionSnapshot } from '../learning/mission';
 import type { AudioAsset, PlayLog, PracticeEvent, Session } from '../learning/records';
 import { MissionView, type MissionRun } from '../game/MissionView';
@@ -254,6 +255,14 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
 
   const enabled = words.filter(word => word.active && word.priority !== 'paused');
   const settings = subjectSettings(profile.subjects), mode = profile.subjectMode ?? 'mixed';
+  // Keep the narrator clips this pilot will hear available offline.
+  const voiceClipKey = loaded ? [settings.addition || settings.subtraction, ...enabled.map(word => libraryClipFor(word) ?? '')].join('|') : '';
+  useEffect(() => {
+    if (!voiceClipKey) return;
+    const [math, ...clips] = voiceClipKey.split('|');
+    const timer = setTimeout(() => warmVoiceCache([...missionClips(math === 'true'), ...clips.filter(Boolean)]), 3000);
+    return () => clearTimeout(timer);
+  }, [voiceClipKey]);
   const composition = missionComposition(profile.missionComposition);
   const configuredMixedSubjects = selectedSubjects('mixed', settings).filter(subject => composition.some(block => block.subject === subject));
   const modeSelection = mode === 'mixed' ? mixedSelection ?? configuredMixedSubjects
@@ -299,15 +308,14 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
   const deviceSettings = <div className="parent-device-settings" data-speech-ignore>
     <section className="setup-card" aria-labelledby="sound-heading">
       <h2 id="sound-heading">Listen before launch</h2>
-      <p>Our saved sample says “class.” It was made with a Windows speech voice and needs your review.</p>
-      <button className="button secondary" disabled={playing} onClick={() => void preview('file')}>▶ Play saved sample</button>
-      <label className="check-label"><input type="checkbox" checked={profile.sampleReviewed} onChange={event => setProfile({ ...profile, sampleReviewed: event.target.checked })} />I listened and the sample is clear.</label>
-      <label className="field-label" htmlFor="voice">Device voice</label>
+      <p>WordShip’s narrator says over 1,500 early-reader words, every mission instruction and every math question, and sounds the same on every device.</p>
+      <button className="button secondary" disabled={playing} onClick={() => void preview('file')}>▶ Play narrator sample</button>
+      <label className="field-label" htmlFor="voice">Backup device voice</label>
       <select id="voice" value={profile.voiceURI} disabled={!loaded} onChange={event => updatePreferences({ voiceURI: event.target.value })}>
-        <option value="">Use approved recordings for words</option>
+        <option value="">Automatic (a local English voice)</option>
         {voices.map(entry => <option key={entry.voiceURI} value={entry.voiceURI}>{entry.name} ({entry.localService ? 'local' : 'remote'})</option>)}
       </select>
-      <p className="fine-print">Your choice saves automatically and speaks throughout the game. With recordings selected, page reading uses an available local English voice.</p>
+      <p className="fine-print">The device voice only says added words that are not in the narrator’s library, and screen labels the narrator has no clip for. Your choice saves automatically; a voice this device lacks falls back to a local one.</p>
       <label className="check-label"><input type="checkbox" disabled={!loaded} checked={profile.remoteVoiceConsent} onChange={event => updatePreferences({ remoteVoiceConsent: event.target.checked })} />Allow a remote device voice to process preview text and game narration.</label>
       <button className="button secondary" disabled={playing || !voice || (!voice.localService && !profile.remoteVoiceConsent)} onClick={() => void preview('voice')}>▶ Preview device voice</button>
       <p className="feedback" role="status">{audioState}</p>
@@ -468,7 +476,7 @@ export function App({ repository, cloud, onBridge }: { repository: IndexedDBProf
     const generation = ++audioGeneration.current;
     setPlaying(true); setAudioState('Playing “class”…');
     try {
-      if (kind === 'file') await audio.playSample();
+      if (kind === 'file') await audio.say('class', undefined, false, profile.narrationVolume ?? 1);
       else if (voice) await audio.speak(voice, profile.remoteVoiceConsent);
       else throw new Error('Choose an available voice first.');
       if (audioGeneration.current === generation) setAudioState('Preview finished. Check that “class” sounded clear.');

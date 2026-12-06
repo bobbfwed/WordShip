@@ -39,7 +39,7 @@ Once installed, WordShip opens like any other app and works offline. The gear ic
 
 1. **Open the Parent area:** hold the person icon at the top right for three seconds.
 2. **Add words:** open **Words**, paste this week's words (one per line) and tap **Add previewed words**. Each word is read aloud so you can check it.
-3. **Pick a voice:** under **Device and pilot settings**, choose the voice that reads to your child, and set your child's pilot name.
+3. **Set up the pilot:** under **Device and pilot settings**, set your child's pilot name and listen to the narrator sample.
 4. **Set up missions:** under **Missions**, choose the subjects and how many questions each mission has.
 5. **Play:** go back to the hangar and tap **Play**.
 
@@ -51,7 +51,7 @@ Progress is saved in the browser on your device. No account is needed, and there
 
 ## Changelog
 
-**December 6, 2026:** On phones, short words like "what" and "black" no longer break across two lines when four choices are shown. WordShip is also now openly licensed for noncommercial use (see [License](#license)).
+**December 6, 2026:** WordShip has a new, natural-sounding narrator that sounds the same on every computer and phone. It says over 1,500 early-reader words, every mission instruction and every math question, so most words no longer depend on the device's own voice. On phones, short words like "what" and "black" no longer break across two lines when four choices are shown. WordShip is also now openly licensed for noncommercial use (see [License](#license)).
 
 **October 31, 2026:** Every mission now ends with a boss battle and gold Salvage to collect. Parents can lock the game on a phone with a four-digit code, and the Parent area is tidied into short sections that fit on one screen.
 

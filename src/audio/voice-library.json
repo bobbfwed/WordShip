@@ -13911,6 +13911,708 @@
       "durationMs": 1455
     },
     {
+      "id": "activities",
+      "text": "Activities",
+      "category": "phrase: ui",
+      "phonemes": "æktˈɪvᵻTiz",
+      "path": "/assets/voice/bella/phrases/activities.mp3",
+      "sha256": "f2c44d5cab82ec72f815bd1cc6005105dfefeb53f73a46350191b8c83b7398b1",
+      "durationMs": 975
+    },
+    {
+      "id": "adventure-stars",
+      "text": "Adventure Stars",
+      "category": "phrase: ui",
+      "phonemes": "ədvˈɛnʧəɹ stˈɑɹz",
+      "path": "/assets/voice/bella/phrases/adventure-stars.mp3",
+      "sha256": "cbf943eeb8b1ac9b6858f3bd1f1444772bdd1b5fb41e3751502ef51fe41fc4e6",
+      "durationMs": 1245
+    },
+    {
+      "id": "app",
+      "text": "App",
+      "category": "phrase: ui",
+      "phonemes": "ˈæp",
+      "path": "/assets/voice/bella/phrases/app.mp3",
+      "sha256": "1e6054f1044a8d8193e2bb9da006b7705decaf9c3ded3109cf4356893cfa842f",
+      "durationMs": 605
+    },
+    {
+      "id": "app-settings",
+      "text": "App settings",
+      "category": "phrase: ui",
+      "phonemes": "ˈæp sˈɛTɪŋz",
+      "path": "/assets/voice/bella/phrases/app-settings.mp3",
+      "sha256": "b71a4fcce015586c90a451df8149e9d0a1e3ac020653047837c3d8640fbe1705",
+      "durationMs": 965
+    },
+    {
+      "id": "arrowhead",
+      "text": "Arrowhead",
+      "category": "phrase: ui",
+      "phonemes": "ˈæɹOhˌɛd",
+      "path": "/assets/voice/bella/phrases/arrowhead.mp3",
+      "sha256": "381433e24ddbf501a84687683482311ff5ee3517adcf43645b488ebddb29232f",
+      "durationMs": 785
+    },
+    {
+      "id": "atlas",
+      "text": "Atlas",
+      "category": "phrase: ui",
+      "phonemes": "ˈætləs",
+      "path": "/assets/voice/bella/phrases/atlas.mp3",
+      "sha256": "be156510f83ef54c3f7b6428db5ec1dca6a2fea68c415b374fb85b3b013983a6",
+      "durationMs": 795
+    },
+    {
+      "id": "back-to-hangar",
+      "text": "Back to hangar",
+      "category": "phrase: ui",
+      "phonemes": "bˈæk tə hˈæŋɡəɹ",
+      "path": "/assets/voice/bella/phrases/back-to-hangar.mp3",
+      "sha256": "fcf7e0499c55d74c4047835edb27413cb5f8f95113d5892f1f4c5ad134b37d9a",
+      "durationMs": 985
+    },
+    {
+      "id": "beetle",
+      "text": "Beetle",
+      "category": "phrase: ui",
+      "phonemes": "bˈiTᵊl",
+      "path": "/assets/voice/bella/phrases/beetle.mp3",
+      "sha256": "33a7fad62fcc1d985e1bc505d2124d3fd31b0426bbe984e4b712b967d8db8d32",
+      "durationMs": 720
+    },
+    {
+      "id": "blade",
+      "text": "Blade",
+      "category": "phrase: ui",
+      "phonemes": "blˈAd",
+      "path": "/assets/voice/bella/phrases/blade.mp3",
+      "sha256": "2ef261e7a0058d3aae020049d57c7d56534d2d8fdd744c14fe8432ddcd096d4b",
+      "durationMs": 675
+    },
+    {
+      "id": "build-ship",
+      "text": "Build ship",
+      "category": "phrase: ui",
+      "phonemes": "bˈɪld ʃˈɪp",
+      "path": "/assets/voice/bella/phrases/build-ship.mp3",
+      "sha256": "108d5e82283638e2383e1b22711d12e29340fbc7a3154b61946def8f82831dfc",
+      "durationMs": 850
+    },
+    {
+      "id": "build-your-ship",
+      "text": "Build your ship",
+      "category": "phrase: ui",
+      "phonemes": "bˈɪld jʊɹ ʃˈɪp",
+      "path": "/assets/voice/bella/phrases/build-your-ship.mp3",
+      "sha256": "f6fe11b3980b9a314396e3683213145bf3fb2586d93dab29894650be26a0ff21",
+      "durationMs": 950
+    },
+    {
+      "id": "bulwark",
+      "text": "Bulwark",
+      "category": "phrase: ui",
+      "phonemes": "bˈʊlwɔɹk",
+      "path": "/assets/voice/bella/phrases/bulwark.mp3",
+      "sha256": "e29ccd80272ee0d10264a92dc70f5bde3c35e2afc2acf5c01beb8ca24e52bf71",
+      "durationMs": 490
+    },
+    {
+      "id": "choose-mission-subjects",
+      "text": "Choose mission subjects",
+      "category": "phrase: ui",
+      "phonemes": "ʧˈuz mˈɪʃən sˈʌbʤɛkts",
+      "path": "/assets/voice/bella/phrases/choose-mission-subjects.mp3",
+      "sha256": "594e93d21d2b63fe0304b684f13ebecf95f9ab4821e9d84af1696d2385248cbc",
+      "durationMs": 1395
+    },
+    {
+      "id": "choose-what-to-practice",
+      "text": "Choose what to practice",
+      "category": "phrase: ui",
+      "phonemes": "ʧˈuz wʌt tə pɹˈæktɪs",
+      "path": "/assets/voice/bella/phrases/choose-what-to-practice.mp3",
+      "sha256": "3252c9cea55f078ae98765785baa425a1f8978439e8a24b58b9c8ebf480e15a6",
+      "durationMs": 1395
+    },
+    {
+      "id": "cicada",
+      "text": "Cicada",
+      "category": "phrase: ui",
+      "phonemes": "sᵻkˈAdə",
+      "path": "/assets/voice/bella/phrases/cicada.mp3",
+      "sha256": "cd454e4f6fc8e6e16bf79e9c6ddc0f05ae1871769bf84a3a1a6c1f40934c921f",
+      "durationMs": 835
+    },
+    {
+      "id": "collection",
+      "text": "Collection",
+      "category": "phrase: ui",
+      "phonemes": "kᵊlˈɛkʃən",
+      "path": "/assets/voice/bella/phrases/collection.mp3",
+      "sha256": "72a6077e65602f328e266d0bbf3b1a7abb23a0d17bc2ef8ab06b7f5d2da507fb",
+      "durationMs": 825
+    },
+    {
+      "id": "continue-with-words-math-only",
+      "text": "Continue with Words + Math only",
+      "category": "phrase: ui",
+      "phonemes": "kəntˈɪnju wɪð wˈɜɹdz plˈʌs mˈæθ ˈOnli",
+      "path": "/assets/voice/bella/phrases/continue-with-words-math-only.mp3",
+      "sha256": "b7cb098f1309f194056fd31ac147e2f35954cf6616b13843be69890380d00011",
+      "durationMs": 2170
+    },
+    {
+      "id": "current-pilot-profile-image",
+      "text": "Current pilot profile image",
+      "category": "phrase: ui",
+      "phonemes": "kˈɜɹənt pˈIlət pɹˈOfIl ˈɪmɪʤ",
+      "path": "/assets/voice/bella/phrases/current-pilot-profile-image.mp3",
+      "sha256": "bed13ea91b0be2ff5fa43d82735bc797c25308934c0f53a152b5fafe3970a5bf",
+      "durationMs": 1625
+    },
+    {
+      "id": "current-ship-preview",
+      "text": "Current ship preview",
+      "category": "phrase: ui",
+      "phonemes": "kˈɜɹənt ʃˈɪp pɹˈivju",
+      "path": "/assets/voice/bella/phrases/current-ship-preview.mp3",
+      "sha256": "3c68783eff4a99ba81d9646a4b776c18035958c97ca94c25cd58de36fd3b859f",
+      "durationMs": 1210
+    },
+    {
+      "id": "dart",
+      "text": "Dart",
+      "category": "phrase: ui",
+      "phonemes": "dˈɑɹt",
+      "path": "/assets/voice/bella/phrases/dart.mp3",
+      "sha256": "97c0954b1b237c5e126833f72baad74daa462e36d1dc84a3ad69b88290990cf4",
+      "durationMs": 670
+    },
+    {
+      "id": "falcon",
+      "text": "Falcon",
+      "category": "phrase: ui",
+      "phonemes": "fˈælkən",
+      "path": "/assets/voice/bella/phrases/falcon.mp3",
+      "sha256": "6065ebd4cce258c01e138b595b93954de56d73f9b9254ef9359bd7733bc3071d",
+      "durationMs": 810
+    },
+    {
+      "id": "firecracker",
+      "text": "Firecracker",
+      "category": "phrase: ui",
+      "phonemes": "fˈIəɹkɹækəɹ",
+      "path": "/assets/voice/bella/phrases/firecracker.mp3",
+      "sha256": "4e534be468b02a69a64c4ef173c41bbe15677d264e559095a6b9db37eff26fb9",
+      "durationMs": 970
+    },
+    {
+      "id": "flight-check",
+      "text": "Flight Check",
+      "category": "phrase: ui",
+      "phonemes": "flˈIt ʧˈɛk",
+      "path": "/assets/voice/bella/phrases/flight-check.mp3",
+      "sha256": "6a2d6cb4d263a95b431b16d9b0b38841870bfac0d5a739e7df2a0613f85c5aac",
+      "durationMs": 935
+    },
+    {
+      "id": "hammerhead",
+      "text": "Hammerhead",
+      "category": "phrase: ui",
+      "phonemes": "hˈæməɹhˌɛd",
+      "path": "/assets/voice/bella/phrases/hammerhead.mp3",
+      "sha256": "081f79bcc55e44edb446585e45a66dff2adc34ebf73356292086ebee92fb3c3f",
+      "durationMs": 830
+    },
+    {
+      "id": "hangar-unlock-progress",
+      "text": "Hangar unlock progress",
+      "category": "phrase: ui",
+      "phonemes": "hˈæŋɡəɹɹ ʌnlˈɑk pɹˈɑɡɹɛs",
+      "path": "/assets/voice/bella/phrases/hangar-unlock-progress.mp3",
+      "sha256": "63550a1a95321006dfd18461c3cec67a32e2c88d4c4a669f6422c19e9426755f",
+      "durationMs": 1620
+    },
+    {
+      "id": "hear-title",
+      "text": "Hear title",
+      "category": "phrase: ui",
+      "phonemes": "hˈɪɹ tˈITᵊl",
+      "path": "/assets/voice/bella/phrases/hear-title.mp3",
+      "sha256": "fabb20698fb66387e164663cbd73b6cb5941e55e6dbbd5271ba8e248f45a6d03",
+      "durationMs": 890
+    },
+    {
+      "id": "hull",
+      "text": "Hull",
+      "category": "phrase: ui",
+      "phonemes": "hˈʌl",
+      "path": "/assets/voice/bella/phrases/hull.mp3",
+      "sha256": "9c499a14b4edcb601f33aa90035a675d8a282602db3b8311dfd96fa49828f8dd",
+      "durationMs": 630
+    },
+    {
+      "id": "hull-parts-carousel",
+      "text": "Hull parts carousel",
+      "category": "phrase: ui",
+      "phonemes": "hˈʌl pˈɑɹts kˌæɹəsˈɛl",
+      "path": "/assets/voice/bella/phrases/hull-parts-carousel.mp3",
+      "sha256": "badd71bdd5bf9f4f09da79ffd6c046b6b2c8493249e545629e4b381c4a5b65ee",
+      "durationMs": 1310
+    },
+    {
+      "id": "ice-ring",
+      "text": "Ice Ring",
+      "category": "phrase: ui",
+      "phonemes": "ˈIs ɹˈɪŋ",
+      "path": "/assets/voice/bella/phrases/ice-ring.mp3",
+      "sha256": "5a7dc5686526d0655a685f94f0c2a609628ac68783f6622c6bf035cc6a75319d",
+      "durationMs": 830
+    },
+    {
+      "id": "ice-spray",
+      "text": "Ice Spray",
+      "category": "phrase: ui",
+      "phonemes": "ˈIs spɹˈA",
+      "path": "/assets/voice/bella/phrases/ice-spray.mp3",
+      "sha256": "e0ace331ca27b67ba28eb9d76f2727ab5b0eeaab6899095c41c65d537366acc1",
+      "durationMs": 890
+    },
+    {
+      "id": "include-math",
+      "text": "Include Math",
+      "category": "phrase: ui",
+      "phonemes": "ɪŋklˈud mˈæθ",
+      "path": "/assets/voice/bella/phrases/include-math.mp3",
+      "sha256": "72c90c803e7a7864706d51b444ca5a5bd6837d9bf63d764b8545ba09b7e1289a",
+      "durationMs": 1040
+    },
+    {
+      "id": "include-sounds",
+      "text": "Include Sounds",
+      "category": "phrase: ui",
+      "phonemes": "ɪŋklˈud sˈWndz",
+      "path": "/assets/voice/bella/phrases/include-sounds.mp3",
+      "sha256": "c9f9cd61c2c58ecddc4b2d2e98005524ec29ab880d6a3fdd8ec82365ec005335",
+      "durationMs": 1095
+    },
+    {
+      "id": "include-spelling",
+      "text": "Include Spelling",
+      "category": "phrase: ui",
+      "phonemes": "ɪŋklˈud spˈɛlɪŋ",
+      "path": "/assets/voice/bella/phrases/include-spelling.mp3",
+      "sha256": "20c361ab73c19efa33b942418876ef95f850a757ea33839cdfe6071664317c5b",
+      "durationMs": 1070
+    },
+    {
+      "id": "include-words",
+      "text": "Include Words",
+      "category": "phrase: ui",
+      "phonemes": "ɪŋklˈud wˈɜɹdz",
+      "path": "/assets/voice/bella/phrases/include-words.mp3",
+      "sha256": "de76e7d9555392390cbdac3f736f44079c53aea6a090534f5777bbb34eb15b27",
+      "durationMs": 1130
+    },
+    {
+      "id": "mantis",
+      "text": "Mantis",
+      "category": "phrase: ui",
+      "phonemes": "mˈæntiz",
+      "path": "/assets/voice/bella/phrases/mantis.mp3",
+      "sha256": "d0961e0dfabecf539f7df74902d4d7616d4e4bc65fca684e54de5a926e5b89b2",
+      "durationMs": 915
+    },
+    {
+      "id": "mission-complete",
+      "text": "Mission complete",
+      "category": "phrase: ui",
+      "phonemes": "mˈɪʃən kəmplˈit",
+      "path": "/assets/voice/bella/phrases/mission-complete.mp3",
+      "sha256": "d965ee752cf0c0ee7463e6d7e32604edb686b3fd36eb0d8708993f6987e6dba4",
+      "durationMs": 1220
+    },
+    {
+      "id": "mission-subject",
+      "text": "Mission subject",
+      "category": "phrase: ui",
+      "phonemes": "mˈɪʃən sˈʌbʤɛkt",
+      "path": "/assets/voice/bella/phrases/mission-subject.mp3",
+      "sha256": "43c7ea2902eff068f89031a9aac74a5347feb0508fb653a96edab8e4803f00dd",
+      "durationMs": 1150
+    },
+    {
+      "id": "mixed",
+      "text": "Mixed",
+      "category": "phrase: ui",
+      "phonemes": "mˈɪkst",
+      "path": "/assets/voice/bella/phrases/mixed.mp3",
+      "sha256": "9151afee15c6cb1377e88dcf70682bfb117f3d199c6db78d72ba29add1a9e4b1",
+      "durationMs": 705
+    },
+    {
+      "id": "monolith",
+      "text": "Monolith",
+      "category": "phrase: ui",
+      "phonemes": "mˈɑnOlˌɪθ",
+      "path": "/assets/voice/bella/phrases/monolith.mp3",
+      "sha256": "a7e2fafcd0b8c7b571470df3fc9c1950c0957fe19fee9fa4afc2516056911cec",
+      "durationMs": 830
+    },
+    {
+      "id": "more-activities",
+      "text": "More activities",
+      "category": "phrase: ui",
+      "phonemes": "mˈoɹ æktˈɪvᵻTiz",
+      "path": "/assets/voice/bella/phrases/more-activities.mp3",
+      "sha256": "6b49f13446365cdb874f32b34b29f21cc011ef95b2ce07db7080ce3ca6463787",
+      "durationMs": 1135
+    },
+    {
+      "id": "next-adventure-upgrade",
+      "text": "Next Adventure Upgrade",
+      "category": "phrase: ui",
+      "phonemes": "nˈɛkst ədvˈɛnʧəɹɹ ˈʌpɡɹAd",
+      "path": "/assets/voice/bella/phrases/next-adventure-upgrade.mp3",
+      "sha256": "e41a6b55cb4284a0548b875f173a248252b41459c4501998c65b3273f5aded65",
+      "durationMs": 1545
+    },
+    {
+      "id": "next-ship-cosmetic",
+      "text": "Next Ship Cosmetic",
+      "category": "phrase: ui",
+      "phonemes": "nˈɛkst ʃˈɪp kɑzmˈɛTɪk",
+      "path": "/assets/voice/bella/phrases/next-ship-cosmetic.mp3",
+      "sha256": "831463e02a6699b80987c64a682ad1350b40c0da47bef97374cb83f5e95048e6",
+      "durationMs": 1370
+    },
+    {
+      "id": "nice-collecting",
+      "text": "Nice collecting",
+      "category": "phrase: ui",
+      "phonemes": "nˈIs kᵊlˈɛktɪŋ",
+      "path": "/assets/voice/bella/phrases/nice-collecting.mp3",
+      "sha256": "668390f66cd7205c4112b0f240a2db50bae51937ace86337d8520724af53a6ad",
+      "durationMs": 1125
+    },
+    {
+      "id": "online",
+      "text": "Online",
+      "category": "phrase: ui",
+      "phonemes": "ˈɑnlIn",
+      "path": "/assets/voice/bella/phrases/online.mp3",
+      "sha256": "88f621a556fbb6681b6887126065dd0aec352729eff99b8812d6d1f36164ad1d",
+      "durationMs": 735
+    },
+    {
+      "id": "page-speech-on",
+      "text": "Page speech: On",
+      "category": "phrase: ui",
+      "phonemes": "pˈAʤ spˈiʧ ˈɔn",
+      "path": "/assets/voice/bella/phrases/page-speech-on.mp3",
+      "sha256": "22a8912c19cf8c7fab52d2de0809f015708df08a2ec0b0a5bdfb9aaaeae01a0b",
+      "durationMs": 1070
+    },
+    {
+      "id": "pause",
+      "text": "Pause",
+      "category": "phrase: ui",
+      "phonemes": "pˈɔz",
+      "path": "/assets/voice/bella/phrases/pause.mp3",
+      "sha256": "b841c0253cc9b7abf143e97073a012bc7b75463ad2076da8fff8d8f76b5da456",
+      "durationMs": 745
+    },
+    {
+      "id": "phoenix",
+      "text": "Phoenix",
+      "category": "phrase: ui",
+      "phonemes": "fˈinɪks",
+      "path": "/assets/voice/bella/phrases/phoenix.mp3",
+      "sha256": "cc68afd0a4d8c2ad65c69557f003b48736335889f31c0d41496330d82b5e6c53",
+      "durationMs": 795
+    },
+    {
+      "id": "pilotscout-starfield",
+      "text": "PilotScout · Starfield",
+      "category": "phrase: ui",
+      "phonemes": "pˈIlət skˈWt stˈɑɹfild",
+      "path": "/assets/voice/bella/phrases/pilotscout-starfield.mp3",
+      "sha256": "58507d262678f8c8bc15ba4a58daae76c3d30318d12dc7524fb45575e42e53a7",
+      "durationMs": 1420
+    },
+    {
+      "id": "play-mission",
+      "text": "Play mission",
+      "category": "phrase: ui",
+      "phonemes": "plˈA mˈɪʃən",
+      "path": "/assets/voice/bella/phrases/play-mission.mp3",
+      "sha256": "2cc1be55870ebce463231acfd9e8d2a345b379f694d651ab1ba1d0371101c09d",
+      "durationMs": 870
+    },
+    {
+      "id": "progress-toward-firecracker",
+      "text": "Progress toward Firecracker",
+      "category": "phrase: ui",
+      "phonemes": "pɹˈɑɡɹɛs təwˈɔɹd fˈIəɹkɹækəɹ",
+      "path": "/assets/voice/bella/phrases/progress-toward-firecracker.mp3",
+      "sha256": "ca275d7fc50021356f12a89b2dca9e7083c2a4c7bb6eb87a574f768f606455a3",
+      "durationMs": 1660
+    },
+    {
+      "id": "progress-toward-twin-needles",
+      "text": "Progress toward Twin Needles",
+      "category": "phrase: ui",
+      "phonemes": "pɹˈɑɡɹɛs təwˈɔɹd twˈɪn nˈidᵊlz",
+      "path": "/assets/voice/bella/phrases/progress-toward-twin-needles.mp3",
+      "sha256": "c5ca7b5f0b0747c9e2ea750dddf43e5a572784e9d83ea1b790cfee418a006401",
+      "durationMs": 1735
+    },
+    {
+      "id": "question-order",
+      "text": "Question order",
+      "category": "phrase: ui",
+      "phonemes": "kwˈɛsʧən ˈɔɹdəɹ",
+      "path": "/assets/voice/bella/phrases/question-order.mp3",
+      "sha256": "a21969079934ae7b11220dd8da9a812c1cfe0edd828fb0051e79a4dae0fc6e16",
+      "durationMs": 1065
+    },
+    {
+      "id": "ready-to-collect",
+      "text": "Ready to collect?",
+      "category": "phrase: ui",
+      "phonemes": "ɹˈɛdi tə kᵊlˈɛkt",
+      "path": "/assets/voice/bella/phrases/ready-to-collect.mp3",
+      "sha256": "356cc96babdeaf5595e208bf012b5619d1d3d1578efe644442c404e391e992c5",
+      "durationMs": 1110
+    },
+    {
+      "id": "resume",
+      "text": "Resume",
+      "category": "phrase: ui",
+      "phonemes": "ɹᵻzˈum",
+      "path": "/assets/voice/bella/phrases/resume.mp3",
+      "sha256": "6bd8970a95189ff21a2af07d8396eacafae7dca7248eca76ddbf30d58d49793a",
+      "durationMs": 815
+    },
+    {
+      "id": "salvage-run",
+      "text": "Salvage Run",
+      "category": "phrase: ui",
+      "phonemes": "sˈælvɪʤ ɹˈʌn",
+      "path": "/assets/voice/bella/phrases/salvage-run.mp3",
+      "sha256": "623f13d14718e1e9dacad2c4c1f40d6b60f49e2b5ac0d0bf07aba3ca7ed3c00c",
+      "durationMs": 1010
+    },
+    {
+      "id": "saucer",
+      "text": "Saucer",
+      "category": "phrase: ui",
+      "phonemes": "sˈɔsəɹ",
+      "path": "/assets/voice/bella/phrases/saucer.mp3",
+      "sha256": "18bb6632d8d6624a1977f0cfdcf512d947c7d69d599c3e151e18d87a9d5b5640",
+      "durationMs": 755
+    },
+    {
+      "id": "scorpion",
+      "text": "Scorpion",
+      "category": "phrase: ui",
+      "phonemes": "skˈoɹpiən",
+      "path": "/assets/voice/bella/phrases/scorpion.mp3",
+      "sha256": "a815948825eea4930407f6f21de2b5d9891b3db67ada77b65b0920c44bee91f1",
+      "durationMs": 870
+    },
+    {
+      "id": "scout",
+      "text": "Scout",
+      "category": "phrase: ui",
+      "phonemes": "skˈWt",
+      "path": "/assets/voice/bella/phrases/scout.mp3",
+      "sha256": "e993a94dee76be03f5ffd47806baa4ace8c6491f80155dc477953ff7a27176bc",
+      "durationMs": 700
+    },
+    {
+      "id": "scout-starfield",
+      "text": "Scout · Starfield",
+      "category": "phrase: ui",
+      "phonemes": "skˈWt stˈɑɹfild",
+      "path": "/assets/voice/bella/phrases/scout-starfield.mp3",
+      "sha256": "20a2f955d2a1d98b9a029e3bf670490bd8bd01ebf5e4c1b246882dbdef69277a",
+      "durationMs": 1115
+    },
+    {
+      "id": "scout-ship-starfield-map",
+      "text": "Scout ship. Starfield map.",
+      "category": "phrase: ui",
+      "phonemes": "skˈWt ʃˈɪp stˈɑɹfild mˈæp",
+      "path": "/assets/voice/bella/phrases/scout-ship-starfield-map.mp3",
+      "sha256": "d742a84c76826dfba08b051f9f32e4c6b45c55b4110d0553fc081efbab591525",
+      "durationMs": 1595
+    },
+    {
+      "id": "scout-equipped",
+      "text": "Scout, equipped",
+      "category": "phrase: ui",
+      "phonemes": "skˈWt ɪkwˈɪpt",
+      "path": "/assets/voice/bella/phrases/scout-equipped.mp3",
+      "sha256": "c4623965014328aa70a2a30b77fed72a7faf5778ce8a7f07eeea6457bef592d8",
+      "durationMs": 985
+    },
+    {
+      "id": "ship-part-categories",
+      "text": "Ship part categories",
+      "category": "phrase: ui",
+      "phonemes": "ʃˈɪp pˈɑɹt kˈæTɪɡəɹɹiz",
+      "path": "/assets/voice/bella/phrases/ship-part-categories.mp3",
+      "sha256": "614e530f311ca9c50fe4aeafc9fd8a2dfbf1659e61b04a4e4f6d94c0c6c5cbf3",
+      "durationMs": 1390
+    },
+    {
+      "id": "ship-parts",
+      "text": "Ship parts",
+      "category": "phrase: ui",
+      "phonemes": "ʃˈɪp pˈɑɹts",
+      "path": "/assets/voice/bella/phrases/ship-parts.mp3",
+      "sha256": "a3b18e795b98fd185707b07250c875caab61027b77b1f255a9b6b1262351b2fc",
+      "durationMs": 960
+    },
+    {
+      "id": "sounds",
+      "text": "Sounds",
+      "category": "phrase: ui",
+      "phonemes": "sˈWndz",
+      "path": "/assets/voice/bella/phrases/sounds.mp3",
+      "sha256": "9fecfd3f7baa9fa0c6a0a9bd7cb35a7ac8f0157621fd7cf57b6e0e672cec8eef",
+      "durationMs": 795
+    },
+    {
+      "id": "spelling-mission",
+      "text": "Spelling mission",
+      "category": "phrase: ui",
+      "phonemes": "spˈɛlɪŋ mˈɪʃən",
+      "path": "/assets/voice/bella/phrases/spelling-mission.mp3",
+      "sha256": "9cbdbcfe87ecebe81aedb723e44c1583cbbae564f40360879889f079c67e0105",
+      "durationMs": 1050
+    },
+    {
+      "id": "starfield-scout",
+      "text": "Starfield · Scout",
+      "category": "phrase: ui",
+      "phonemes": "stˈɑɹfild skˈWt",
+      "path": "/assets/voice/bella/phrases/starfield-scout.mp3",
+      "sha256": "f9d8bdd690fe6a9518e1cbbd9496d533b6958ca1388ffbac0ba246c544a9d7c6",
+      "durationMs": 1170
+    },
+    {
+      "id": "start-mixed-mission",
+      "text": "Start mixed mission",
+      "category": "phrase: ui",
+      "phonemes": "stˈɑɹt mˈɪkst mˈɪʃən",
+      "path": "/assets/voice/bella/phrases/start-mixed-mission.mp3",
+      "sha256": "cc1c5130a9e2f768e51122ad9ac285c33c56478cf23054769cbfba5d0afc09a1",
+      "durationMs": 1190
+    },
+    {
+      "id": "stingray",
+      "text": "Stingray",
+      "category": "phrase: ui",
+      "phonemes": "stˈɪŋɡɹA",
+      "path": "/assets/voice/bella/phrases/stingray.mp3",
+      "sha256": "7c90e18e73668197eb5d8ef27dd91029e05be4dd5121365d20e00229f3d05012",
+      "durationMs": 775
+    },
+    {
+      "id": "trident",
+      "text": "Trident",
+      "category": "phrase: ui",
+      "phonemes": "tɹˈIdənt",
+      "path": "/assets/voice/bella/phrases/trident.mp3",
+      "sha256": "e39e1dfeaec7f9f655f62298e6add21e3ffbadab710df2ac0bfbfeaabcb78b00",
+      "durationMs": 795
+    },
+    {
+      "id": "twin-needles",
+      "text": "Twin Needles",
+      "category": "phrase: ui",
+      "phonemes": "twˈɪn nˈidᵊlz",
+      "path": "/assets/voice/bella/phrases/twin-needles.mp3",
+      "sha256": "3bca417cc8a9055fe786b883084e89e1df07d02b95149bbf77a5b7e0970b9bca",
+      "durationMs": 995
+    },
+    {
+      "id": "use-touch-and-drag-or-the-arrow-keys-pause-or-fi-jnhjfp",
+      "text": "Use touch and drag or the arrow keys. Pause or finish whenever you need.",
+      "category": "phrase: ui",
+      "phonemes": "jˈus tˈʌʧ ænd dɹˈæɡ ɔɹ ðɪ ˈæɹO kˈiz pˈɔz ɔɹ fˈɪnɪʃ wɛnˌɛvəɹ ju nˈid",
+      "path": "/assets/voice/bella/phrases/use-touch-and-drag-or-the-arrow-keys-pause-or-fi-jnhjfp.mp3",
+      "sha256": "2d51cdf45a888a007303ed065a89cfb3823c9547c1bff0ba4437505c68541044",
+      "durationMs": 4060
+    },
+    {
+      "id": "voice-and-profile-options-are-in-the-parent-area",
+      "text": "Voice and profile options are in the Parent area.",
+      "category": "phrase: ui",
+      "phonemes": "vˈYs ænd pɹˈOfIl ˈɑpʃənz ɑɹ ɪnðə pˈɛɹənt ˈɛɹiə",
+      "path": "/assets/voice/bella/phrases/voice-and-profile-options-are-in-the-parent-area.mp3",
+      "sha256": "bca2dcb65d843d93e3bab0d194af1e639366c8ce837ae74a050f43b97914c9dd",
+      "durationMs": 2950
+    },
+    {
+      "id": "voidrunner",
+      "text": "Voidrunner",
+      "category": "phrase: ui",
+      "phonemes": "vˈYdɹʌnəɹ",
+      "path": "/assets/voice/bella/phrases/voidrunner.mp3",
+      "sha256": "db1ce2c691c25507f8cefb96b530bd09b10b4870bae0d44272a330dca2c3c315",
+      "durationMs": 825
+    },
+    {
+      "id": "word-mission",
+      "text": "Word mission",
+      "category": "phrase: ui",
+      "phonemes": "wˈɜɹd mˈɪʃən",
+      "path": "/assets/voice/bella/phrases/word-mission.mp3",
+      "sha256": "70d9fd9a22971cb220e8c92211a31c2b1b6681608b90f1583caa9d2dd77f2909",
+      "durationMs": 920
+    },
+    {
+      "id": "wordship",
+      "text": "Wordship",
+      "category": "phrase: ui",
+      "phonemes": "wˈɜɹdʃɪp",
+      "path": "/assets/voice/bella/phrases/wordship.mp3",
+      "sha256": "33c6730dc5b8692f33d9afca73e4af80193726012a1dabbd03e921e1ed8ded65",
+      "durationMs": 820
+    },
+    {
+      "id": "wordship-app-settings",
+      "text": "WordShip app settings",
+      "category": "phrase: ui",
+      "phonemes": "wˈɜɹd ʃˈɪp ˈæp sˈɛTɪŋz",
+      "path": "/assets/voice/bella/phrases/wordship-app-settings.mp3",
+      "sha256": "ce8f008d10d35f3de41d0535cb0eaafb18678f55f300b685d5a7e971cfb86340",
+      "durationMs": 1435
+    },
+    {
+      "id": "wordship-hangar",
+      "text": "WordShip hangar",
+      "category": "phrase: ui",
+      "phonemes": "wˈɜɹd ʃˈɪp hˈæŋɡəɹ",
+      "path": "/assets/voice/bella/phrases/wordship-hangar.mp3",
+      "sha256": "8cff14bed4ad496183c1c19c4b185fe4933e5cf37a7a259794424618e15fee53",
+      "durationMs": 1180
+    },
+    {
+      "id": "your-scout-ship",
+      "text": "Your Scout ship",
+      "category": "phrase: ui",
+      "phonemes": "jʊɹ skˈWt ʃˈɪp",
+      "path": "/assets/voice/bella/phrases/your-scout-ship.mp3",
+      "sha256": "58e74914978e5a07ac2d2f2ebca0e5675ade1d81bd90e065efce9861cbe149ba",
+      "durationMs": 1000
+    },
+    {
       "id": "what-is-zero-plus-zero",
       "text": "What is zero plus zero?",
       "category": "phrase: math",

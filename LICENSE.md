@@ -105,3 +105,9 @@ The **licensor** is the individual or entity offering these terms, and the **sof
 The libraries WordShip is built with (such as Phaser, React and Firebase) are
 not part of this repository. They are downloaded when the game is built and
 keep their own licenses.
+
+The narrator clips in `public/assets/voice/` were generated for WordShip with
+the Kokoro-82M speech model (https://huggingface.co/hexgrad/Kokoro-82M,
+Apache License 2.0), voice "af_bella". The tools in `scripts/voice/` download
+the model, the espeak-ng phonemizer (GPL) and an MP3 encoder (LGPL) only to
+generate those clips; none of them is part of the game that players run.

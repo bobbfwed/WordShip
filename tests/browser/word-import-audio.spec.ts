@@ -1,7 +1,9 @@
 import { openParentSection } from './parent.helpers';
 import { expect, test, type Page } from '@playwright/test';
+import { withoutNarratorClips } from './voice.helpers';
 
 async function setup(page: Page, options: { delay?: number; remoteOnly?: boolean } = {}) {
+  await withoutNarratorClips(page); // Read-through timing is checked with the mocked device voice.
   await page.addInitScript(({ delay, remoteOnly }) => {
     const voice = { voiceURI: 'import-narrator', name: 'Import narrator', lang: 'en-US', localService: !remoteOnly, default: true };
     (window as any).__addedWordSpeech = [];
@@ -40,7 +42,8 @@ test('adding words reads only new words in order and makes them playable without
   await expect(page.getByText('Finished reading all 2 added words.')).toBeVisible();
   expect(await page.evaluate(() => (window as any).__addedWordSpeech)).toEqual(['comet', 'orbit']);
   const saved = await wordSave(page);
-  expect(saved.voiceURI).toBe('import-narrator'); expect(saved.consent).toBe(false);
+  // Library words need no device voice, so adding them saves no voice choice.
+  expect(saved.voiceURI).toBe(''); expect(saved.consent).toBe(false);
   expect(saved.words.filter(word => ['comet', 'orbit'].includes(word.normalizedText)).map(word => word.audioStatus)).toEqual(['approved_tts:default', 'approved_tts:default']);
   expect(saved.words.find(word => word.normalizedText === 'class')).toEqual(before);
   await page.getByRole('button', { name: 'Read added words again' }).click();
@@ -75,30 +78,30 @@ test('leaving Parent interrupts the read-through without speaking the next word'
   expect(await page.evaluate(() => (window as any).__addedWordSpeech)).not.toContain('orbit');
 });
 
-test('adding words never silently consents to a remote-only voice', { tag: '@audio' }, async ({ page }) => {
+test('adding words outside the library never silently consents to a remote-only voice', { tag: '@audio' }, async ({ page }) => {
   await setup(page, { remoteOnly: true });
-  await page.locator('#word-paste').fill('comet, orbit');
+  await page.locator('#word-paste').fill('zorp, quib');
   await page.getByRole('button', { name: 'Add previewed words' }).click();
-  await expect(page.getByText('Words saved and approved. No local English voice is available.', { exact: false })).toBeVisible();
+  await expect(page.getByText('zorp, quib are not in WordShip’s voice library and this device has no local English voice.', { exact: false })).toBeVisible();
   expect(await page.evaluate(() => (window as any).__addedWordSpeech)).toEqual([]);
   const saved = await wordSave(page);
   expect(saved.voiceURI).toBe(''); expect(saved.consent).toBe(false);
-  expect(saved.words.filter(word => ['comet', 'orbit'].includes(word.normalizedText)).every(word => word.audioStatus === 'approved_tts:default')).toBe(true);
+  expect(saved.words.filter(word => ['zorp', 'quib'].includes(word.normalizedText)).every(word => word.audioStatus === 'approved_tts:default')).toBe(true);
 });
 
-test('replaying added words uses saved pronunciation corrections', { tag: '@audio' }, async ({ page }) => {
+test('replaying added words outside the library uses saved pronunciation corrections', { tag: '@audio' }, async ({ page }) => {
   await setup(page);
-  await page.locator('#word-paste').fill('comet');
+  await page.locator('#word-paste').fill('zorp');
   await page.getByRole('button', { name: 'Add previewed words' }).click();
   await expect(page.getByText('Finished reading all 1 added words.')).toBeVisible();
-  const row = page.locator('article.word-row').filter({ has: page.locator('summary > strong', { hasText: /^comet$/ }) });
+  const row = page.locator('article.word-row').filter({ has: page.locator('summary > strong', { hasText: /^zorp$/ }) });
   await row.locator('details.word-row-editor > summary').click();
-  await row.getByLabel('comet pronunciation override', { exact: true }).fill('koh met');
-  await row.getByRole('button', { name: 'Save comet', exact: true }).click();
+  await row.getByLabel('zorp pronunciation override', { exact: true }).fill('zawrp');
+  await row.getByRole('button', { name: 'Save zorp', exact: true }).click();
   await expect(row.getByText('Word saved.', { exact: true })).toBeVisible();
   await row.locator('details.word-row-editor > summary').click();
   await page.getByRole('button', { name: 'Read added words again' }).click();
-  await expect.poll(() => page.evaluate(() => (window as any).__addedWordSpeech)).toEqual(['comet', 'koh met']);
+  await expect.poll(() => page.evaluate(() => (window as any).__addedWordSpeech)).toEqual(['zorp', 'zawrp']);
   await expect(page.getByText('Finished reading all 1 added words.')).toBeVisible();
-  expect((await wordSave(page)).words.find(word => word.normalizedText === 'comet').audioStatus).toBe('needs_review');
+  expect((await wordSave(page)).words.find(word => word.normalizedText === 'zorp').audioStatus).toBe('needs_review');
 });

@@ -1,5 +1,6 @@
 import { openParentSection } from './parent.helpers';
 import { expect, test, type Page } from '@playwright/test';
+import { withoutNarratorClips } from './voice.helpers';
 
 async function readSave(page: Page) {
   return page.evaluate(async () => {
@@ -17,6 +18,7 @@ async function readSave(page: Page) {
 
 // Test-only fixtures use the public browser storage and speech APIs, never a game debug route.
 async function seed(page: Page, kind: 'recording' | 'tts', questions = 6) {
+  if (kind === 'tts') await withoutNarratorClips(page); // The mocked device voice reports each prompt.
   if (kind === 'tts') await page.context().addInitScript(() => {
     const voice = { voiceURI: 'test-local', name: 'Test local voice', lang: 'en-US', localService: true, default: true };
     Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: class { constructor(public text: string) {} } });
@@ -110,12 +112,13 @@ test('parent review evidence, due weighting and date survive reload and priority
   await page.screenshot({ path: testInfo.outputPath('parent-review.png'), fullPage: true });
 });
 
-test('parent hold, import deduplication, and recording review persist', async ({ page }, testInfo) => {
+test('parent hold, import deduplication, and narrator review persist', async ({ page }, testInfo) => {
   await page.goto('/');
   await expect(page.getByText('Local save loaded', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Play mission' }).click();
   await page.getByRole('button', { name: 'Words', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Start word mission', exact: true })).toBeDisabled();
+  // Every starter word is in the narrator library, so a fresh install is ready to play.
+  await expect(page.getByRole('button', { name: 'Start word mission', exact: true })).toBeEnabled();
   const hold = page.getByRole('button', { name: 'Parent area · hold 3 seconds' });
   await hold.click(); await expect(page.getByText('Words for the next adventure.')).not.toBeVisible();
   await hold.focus(); await page.keyboard.down('Space');
@@ -131,17 +134,12 @@ test('parent hold, import deduplication, and recording review persist', async ({
   expect(after.id).toBe(before.id); expect(after.introducedDate).toBe(before.introducedDate);
   await page.getByLabel('One word per line').fill('two words, <script>');
   await expect(page.getByRole('button', { name: 'Add previewed words' })).toBeDisabled();
-  // Adding words now selects a local narrator automatically. This case
-  // deliberately exercises the separate recording-only approval workflow.
-  await page.locator('#parent-voice').selectOption('');
-  await page.getByRole('button', { name: 'Save word voice', exact: true }).click();
-  await expect(page.getByText(/^Word voice saved\./)).toBeVisible();
+  // Library words show and preview the narrator, approved by default.
   const row = page.locator('.word-row').filter({ has: page.locator('summary > strong', { hasText: /^class$/ }) });
-  await row.locator('summary').first().click();
-  await row.getByRole('button', { name: 'Preview class recording', exact: true }).click();
+  await expect(row.locator('summary').first()).toContainText('WordShip voice');
+  await row.getByRole('button', { name: 'Preview class narrator', exact: true }).click();
   await expect(row.getByText('Preview finished.', { exact: false })).toBeVisible();
-  await row.getByRole('button', { name: 'Approve class pronunciation' }).click();
-  await expect(row.getByText('Word saved.', { exact: true })).toBeVisible();
+  await expect(row.getByRole('button', { name: 'Approve class pronunciation' })).toHaveCount(0);
   await expect(page.getByLabel('Block 1 questions', { exact: true })).toHaveValue('6');
   await openParentSection(page, 'missions');
   await page.getByLabel('Block 1 questions', { exact: true }).fill('8');
@@ -150,12 +148,11 @@ test('parent hold, import deduplication, and recording review persist', async ({
   await expect(page.getByText('Parent settings saved.', { exact: true })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('parent-editor.png'), fullPage: true });
   await page.reload();
-  expect((await readSave(page)).words.find(word => word.normalizedText === 'class').audioStatus).toBe('approved_recording');
+  expect((await readSave(page)).words.find(word => word.normalizedText === 'class').audioStatus).not.toBe('needs_review');
   await page.getByRole('button', { name: 'Play mission' }).click();
   await expect(page.locator('.mission-summary > span:nth-child(1) strong')).toHaveText('8 questions');
   await expect(page.locator('.mission-summary > span:nth-child(2) strong')).toContainText('minutes, at your pace');
-  await expect(page.getByRole('button', { name: 'Start word mission', exact: true })).toBeDisabled();
-  await expect(page.getByRole('alert')).toContainText('parent');
+  await expect(page.getByRole('button', { name: 'Start word mission', exact: true })).toBeEnabled();
 });
 
 test('recorded teaching and Replay play at 75 percent with pitch preservation', { tag: '@audio' }, async ({ page }) => {
@@ -169,9 +166,11 @@ test('recorded teaching and Replay play at 75 percent with pitch preservation', 
   });
   await seed(page, 'recording');
   await page.getByRole('button', { name: 'Start teaching practice' }).click();
-  await expect(page.getByTestId('word-mission')).toHaveAttribute('data-phase', 'assist', { timeout: 10000 });
+  // The narrator reads the page title first, then "Let's learn." and the word.
+  await expect(page.getByTestId('word-mission')).toHaveAttribute('data-phase', 'assist', { timeout: 15000 });
+  // Slowed words play their prepared bytes from a blob URL; page titles use narrator files.
   const clips = () => page.evaluate(() => (window as unknown as { recordedPlayers: HTMLAudioElement[] }).recordedPlayers
-    .map(audio => ({ rate: audio.playbackRate, preservesPitch: audio.preservesPitch, ended: audio.ended, src: audio.src })));
+    .filter(audio => audio.src.startsWith('blob:')).map(audio => ({ rate: audio.playbackRate, preservesPitch: audio.preservesPitch, ended: audio.ended, src: audio.src })));
   expect(await clips()).toHaveLength(1);
   expect((await clips())[0]).toMatchObject({ rate: .75, preservesPitch: true, ended: true });
   await page.getByRole('button', { name: 'Replay', exact: true }).click();

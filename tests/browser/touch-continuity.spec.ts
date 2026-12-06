@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { withoutNarratorClips } from './voice.helpers';
 
 // Both viewport projects need a touch-capable browser so Phaser installs its
 // touch listeners before the CDP contact sequence begins.
@@ -7,6 +8,7 @@ test.use({ hasTouch: true });
 type XY = { x: number; y: number };
 
 async function prepareMission(page: Page) {
+  await withoutNarratorClips(page); // The mocked device voice reports each prompt.
   await page.addInitScript(() => {
     const voice = { voiceURI: 'touch-test', name: 'Touch test voice', lang: 'en-US', localService: true, default: true };
     Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: class { text: string; onend?: (event: Event) => void; rate = 1; pitch = 1; constructor(text: string) { this.text = text; } } });

@@ -1,7 +1,9 @@
 import { openParentSection } from './parent.helpers';
 import { expect, type Page } from '@playwright/test';
+import { withoutNarratorClips } from './voice.helpers';
 
 export async function seedSpelling(page: Page, options: { word?: string; recording?: boolean; configured?: boolean; mixed?: boolean; composition?: Array<{ subject: string; questions: number }> } = {}) {
+  await withoutNarratorClips(page); // These checks control device-voice timing and failures.
   await page.addInitScript(({ recording }) => {
     const state = window as any;
     state.spellingSpeech = { log: [], delay: 40, fail: false };

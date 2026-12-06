@@ -10,7 +10,7 @@
 // and every math sentence) to public/assets/voice/bella/phrases/. The full
 // manifest with review decisions is src/audio/voice-library.json; the game
 // imports only src/audio/voice-index.json, which leaves out flagged clips.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { libraryPhrases, libraryWords, mathPhrases, speechKey } from './phonemes.mjs';
 import { MODEL, VOICE, phonemesFor, render, sha256 } from './voice.mjs';
@@ -95,7 +95,12 @@ async function main(args) {
   const wordEntries = await build(words, previous, CLIP_DIR, options, progress);
   const phraseEntries = await build(phrases, previous, PHRASE_DIR, options, progress);
   writeManifest({ voice: VOICE, model: MODEL, license: 'Kokoro-82M is Apache-2.0', words: wordEntries, phrases: phraseEntries });
-  console.log(`done: ${wordEntries.length} words, ${phraseEntries.length} phrases, ${made} generated`);
+  // Remove clips for words or phrases that are no longer in the lists.
+  const kept = new Set([...wordEntries, ...phraseEntries].map(entry => entry.path));
+  let removed = 0;
+  for (const dir of [CLIP_DIR, PHRASE_DIR]) for (const name of readdirSync(`${ROOT}public/${dir}`))
+    if (name.endsWith('.mp3') && !kept.has(`/${dir}/${name}`)) { rmSync(`${ROOT}public/${dir}/${name}`); removed++; }
+  console.log(`done: ${wordEntries.length} words, ${phraseEntries.length} phrases, ${made} generated, ${removed} unused clips removed`);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) await main(process.argv.slice(2));

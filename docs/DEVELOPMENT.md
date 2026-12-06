@@ -124,11 +124,25 @@ Each completed development round gets a descriptive local Git commit. **The repo
 - `src/auth/`, `src/sync/`, `firebase/`: optional Google identity, immutable synchronization and private-owner authorization rules.
 - `src/expansion/`: the expanded ship catalog, combat patterns and Pulse abilities.
 - `tests/browser/`: desktop and touch browser workflows.
-- `public/assets/audio/`: synthesized word samples and short mission cues, made with Windows System.Speech (Microsoft David Desktop). They are not verified phonics clips or human recordings.
+- `public/assets/voice/bella/`: the narrator library: 1,540 word clips and 269 sentence clips (mission cues, every math sentence), generated with Kokoro-82M (Apache-2.0), voice af_bella. `src/audio/voice-library.json` is the full manifest with review decisions; the game imports only `src/audio/voice-index.json`, which leaves out flagged clips. See [Narrator voice](#narrator-voice).
+- `public/assets/audio/`: older Windows System.Speech (Microsoft David Desktop) samples, kept for saves that refer to them; the narrator library takes priority.
 - `public/assets/art/`: original grid-drawn pixel sprites and their provenance.
 - `scripts/`: reproducible art and Windows audio generators; regenerating audio requires renewed pronunciation review.
 - `references/`: generated mood boards, not production assets or gameplay rules.
 - `docs/screenshots/`: README screenshots, captured from a local build at a 9:16 phone size.
+
+## Narrator voice
+
+The game's speech comes from pre-generated clips, so every device hears the same voice. `src/audio/voiceLibrary.ts` looks clips up by a normalized key (case, curly apostrophes, spacing and closing punctuation ignored; the same rule as `speechKey()` in `scripts/voice/phonemes.mjs`). For a word, the game uses, in order: a parent's approved uploaded recording, the narrator library, an older bundled starter file, then the device voice. Page speech and parent previews use the library for any text it has, whole or sentence by sentence, and the device voice for the rest. The service worker does not precache the clips (about 14 MB); it keeps each clip after first use, and the app warms the clips for active words, mission cues and math in the background.
+
+Tools live in `scripts/voice` (its own `package.json`; run `npm install` there first):
+
+- `node generate.mjs` makes missing or changed clips and rewrites the manifest and index. `--only chip,ship` regenerates named entries; `--phonemes word…` prints pronunciations without audio; `--index` only rebuilds the index.
+- `node review-server.mjs` opens a review page at http://127.0.0.1:4400 to approve, flag, or regenerate a clip from a "say it like" spelling. `--lan` also serves it to a phone on the same trusted network. A flagged clip leaves the game's index until it is fixed.
+- `node harvest-ui.mjs` collects child-screen titles and labels into the `ui` group of `phrases.json`.
+- `node --test` runs the pronunciation-mapping tests.
+
+The word list is `words.json`; homograph and review fixes are in `pronunciations.json` (Kokoro phoneme symbols). Kokoro is deterministic, so regenerating unchanged text reproduces identical files. The espeak-ng phonemizer (GPL) and the MP3 encoder (LGPL) are used only at build time and are not shipped.
 
 ## Save format notes
 

@@ -18,13 +18,13 @@ test('spelling uses the selected voice and slows Replay without revealing the wo
   expect((await spellingSave(page)).events[0]).toMatchObject({ outcome: 'independent_correct', replayCount: 1, priorHelp: false });
 });
 
-test('recorded spelling works without a device voice or recognition cues and Replay preserves pitch', { tag: '@audio' }, async ({ page }) => {
+test('without narrator clips or a device voice, spelling falls back to the bundled recording and Replay preserves pitch', { tag: '@audio' }, async ({ page }) => {
   test.setTimeout(60000); const audioRequests: string[] = []; page.on('request', request => { if (request.url().includes('/assets/audio/')) audioRequests.push(request.url()); });
   await seedSpelling(page, { recording: true }); await launchSpelling(page);
   expect(audioRequests).toHaveLength(1); expect(audioRequests[0]).toContain('rug');
   expect(await page.evaluate(() => (window as any).spellingSpeech.log)).toHaveLength(0);
   await page.getByRole('button', { name: 'Replay', exact: true }).click();
-  await expect.poll(() => page.evaluate(() => (window as any).spellingClips.map((audio: HTMLAudioElement) => ({ rate: audio.playbackRate, pitch: audio.preservesPitch, ended: audio.ended })))).toEqual([{ rate: .75, pitch: true, ended: true }]);
+  await expect.poll(() => page.evaluate(() => (window as any).spellingClips.filter((audio: HTMLAudioElement) => audio.src.startsWith('blob:')).map((audio: HTMLAudioElement) => ({ rate: audio.playbackRate, pitch: audio.preservesPitch, ended: audio.ended })))).toEqual([{ rate: .75, pitch: true, ended: true }]);
   await expect(page.getByTestId('spelling-input')).toHaveJSProperty('readOnly', false); await page.getByTestId('spelling-input').pressSequentially('rug');
   await expect(page.getByLabel('1 Adventure Stars this mission', { exact: true })).toBeVisible(); await finishSpelling(page); expect((await spellingSave(page)).grants).toHaveLength(1);
 });

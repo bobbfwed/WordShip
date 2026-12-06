@@ -305,3 +305,22 @@ test('the installed worker bypasses same-origin authentication helpers and callb
   const keys = await page.evaluate(async () => (await Promise.all((await caches.keys()).map(async name => (await (await caches.open(name)).keys()).map(request => request.url)))).flat());
   expect(keys.some(key => key.includes('/__/auth') || key.includes('private-callback'))).toBe(false);
 });
+
+test('narrator clips are not precached, but are kept after use and the active words warm for offline play', async ({ page, context }) => {
+  await page.goto('/');
+  await installAndControlWorker(page);
+  const precache = await page.evaluate(async () => (await (await fetch('/sw.js')).text()).match(/PRECACHE_URLS = (\[.*?\]);/s)![1]);
+  expect(JSON.parse(precache).some((url: string) => url.includes('/assets/voice/'))).toBe(false);
+  // The app warms the active starter words and mission cues a few seconds after loading.
+  await expect.poll(() => page.evaluate(async () => {
+    const name = (await caches.keys()).find(key => key.startsWith('wordship-voice-'));
+    return name ? (await (await caches.open(name)).keys()).map(request => new URL(request.url).pathname) : [];
+  }), { timeout: 15000 }).toEqual(expect.arrayContaining(['/assets/voice/bella/words/class.mp3', '/assets/voice/bella/words/find.mp3']));
+  await context.setOffline(true);
+  const offline = await page.evaluate(async () => {
+    const response = await fetch('/assets/voice/bella/words/class.mp3');
+    return { ok: response.ok, size: (await response.arrayBuffer()).byteLength };
+  });
+  expect(offline.ok).toBe(true); expect(offline.size).toBeGreaterThan(500);
+  await context.setOffline(false);
+});

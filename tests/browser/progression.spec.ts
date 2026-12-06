@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
+import { withoutNarratorClips } from './voice.helpers';
 
 async function seedPilot(page: Page, stars: number, salvage = 0, legacyVersion?: number) {
+  await withoutNarratorClips(page); // Combat timing checks use the 40 ms mocked device voice.
   await page.addInitScript(() => {
     const voice = { voiceURI: 'progress-local', name: 'Progress fixture', lang: 'en-US', localService: true, default: true };
     Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: class { constructor(public text: string) {} } });

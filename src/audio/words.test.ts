@@ -7,43 +7,60 @@ const local = { voiceURI: 'chosen-local', localService: true, lang: 'en-US' } as
 const remote = { voiceURI: 'chosen-remote', localService: false, lang: 'en-US' } as SpeechSynthesisVoice;
 const word = { ...starter.words[0], priority: 'normal', createdAt: '', introducedDate: '',
   audioRef: 'bundled-word-class', audioStatus: 'approved_recording' } as Word;
+// "class" is in the narrator library; "zorp" is not, so it needs a recording or the device voice.
+const outside = { ...word, id: 'w-zorp', normalizedText: 'zorp', displayText: 'zorp', audioRef: null, audioStatus: 'approved_tts:default' } as Word;
 afterEach(() => vi.unstubAllGlobals());
 
+function speechStubs() {
+  vi.stubGlobal('SpeechSynthesisUtterance', class { constructor(public text: string) {} });
+  const utterances: SpeechSynthesisUtterance[] = [];
+  const synth = { cancel() {}, speak(utterance: SpeechSynthesisUtterance) { utterances.push(utterance); queueMicrotask(() => utterance.onend?.({} as SpeechSynthesisEvent)); } };
+  vi.stubGlobal('window', { speechSynthesis: synth }); vi.stubGlobal('speechSynthesis', synth);
+  return utterances;
+}
+
+function bufferStubs() {
+  const sources: unknown[] = [];
+  vi.stubGlobal('AudioContext', class {
+    state = 'running'; resume = async () => {}; close = async () => {}; decodeAudioData = async () => ({} as AudioBuffer);
+    createGain = () => ({ gain: { value: 1 }, connect() {}, disconnect() {} });
+    createBufferSource() { const source = { buffer: undefined as AudioBuffer | undefined, onended: undefined as (() => void) | undefined,
+      connect() {}, disconnect() {}, stop() {}, start() { queueMicrotask(() => source.onended?.()); } }; sources.push(source); return source; }
+  });
+  return sources;
+}
+
 describe('global game voice', () => {
-  it('speaks spelling through the reviewed selected voice, with prompt and supported playback rates', async () => {
+  it('speaks spelling outside the narrator library through the device voice, with prompt and supported playback rates', async () => {
     vi.stubGlobal('AudioContext', class { resume = async () => {}; close = async () => {}; });
-    vi.stubGlobal('SpeechSynthesisUtterance', class { constructor(public text: string) {} });
-    const utterances: SpeechSynthesisUtterance[] = [];
-    const synth = { cancel() {}, speak(utterance: SpeechSynthesisUtterance) { utterances.push(utterance); queueMicrotask(() => utterance.onend?.({} as SpeechSynthesisEvent)); } };
-    vi.stubGlobal('window', { speechSynthesis: synth }); vi.stubGlobal('speechSynthesis', synth);
+    const utterances = speechStubs();
     const fetchClip = vi.fn(); vi.stubGlobal('fetch', fetchClip);
     const audio = new WordAudio({ ...newProfile(), voiceURI: local.voiceURI }, [local], []);
     try {
-      await audio.prepare([word], false);
-      await audio.play({ ...word, subject: 'spelling' }, 'prompt', 1);
-      await audio.play({ ...word, subject: 'spelling' }, 'prompt', .75);
-      await audio.play({ ...word, subject: 'spelling' }, 'model', .75);
-      expect(utterances.map(utterance => [utterance.text, utterance.rate])).toEqual([['Spell class.', 1], ['Spell class.', .75], ["Let's learn. class.", .75]]);
+      await audio.prepare([outside], false);
+      await audio.play({ ...outside, subject: 'spelling' }, 'prompt', 1);
+      await audio.play({ ...outside, subject: 'spelling' }, 'prompt', .75);
+      await audio.play({ ...outside, subject: 'spelling' }, 'model', .75);
+      expect(utterances.map(utterance => [utterance.text, utterance.rate])).toEqual([['Spell zorp.', 1], ['Spell zorp.', .75], ["Let's learn. zorp.", .75]]);
       expect(utterances.every(utterance => utterance.voice === local)).toBe(true); expect(fetchClip).not.toHaveBeenCalled();
     } finally { audio.dispose(); }
   });
 
-  it('prepares recorded spelling without recognition cues and reuses the word bytes for pitch-preserving Replay', async () => {
-    const blob = new Blob([new Uint8Array(20)], { type: 'audio/wav' }), sources: unknown[] = [], clips: HTMLAudioElement[] = [];
-    vi.stubGlobal('AudioContext', class {
-      state = 'running'; resume = async () => {}; close = async () => {}; decodeAudioData = async () => ({} as AudioBuffer);
-      createGain = () => ({ gain: { value: 1 }, connect() {}, disconnect() {} });
-      createBufferSource() { const source = { buffer: undefined as AudioBuffer | undefined, onended: undefined as (() => void) | undefined,
-        connect() {}, disconnect() {}, stop() {}, start() { queueMicrotask(() => source.onended?.()); } }; sources.push(source); return source; }
-    });
+  it('prepares a library word and its narrator cues, then reuses the word bytes for pitch-preserving Replay', async () => {
+    const blob = new Blob([new Uint8Array(20)], { type: 'audio/mpeg' }), clips: HTMLAudioElement[] = [];
+    const sources = bufferStubs(), utterances = speechStubs();
     vi.stubGlobal('Audio', class { constructor(public src: string) { clips.push(this as unknown as HTMLAudioElement); } onended?: () => void; pause() {}; play = async () => { queueMicrotask(() => this.onended?.()); }; });
-    const fetchClip = vi.fn(async () => ({ ok: true, blob: async () => blob })); vi.stubGlobal('fetch', fetchClip);
-    const audio = new WordAudio({ ...newProfile(), cuesReviewed: false }, [], []);
+    const fetchClip = vi.fn(async (_path: string) => ({ ok: true, blob: async () => blob, arrayBuffer: async () => blob.arrayBuffer() })); vi.stubGlobal('fetch', fetchClip);
+    // A saved device voice no longer replaces the narrator for library words.
+    const audio = new WordAudio({ ...newProfile(), voiceURI: local.voiceURI }, [local], []);
     try {
-      await audio.prepare([word], false); expect(fetchClip).toHaveBeenCalledTimes(1);
-      await audio.play({ ...word, subject: 'spelling' }, 'prompt', 1); expect(sources).toHaveLength(1);
-      await audio.play({ ...word, subject: 'spelling' }, 'prompt', .75);
-      expect(clips).toHaveLength(1); expect(clips[0]).toMatchObject({ playbackRate: .75, preservesPitch: true }); expect(fetchClip).toHaveBeenCalledTimes(1);
+      await audio.prepare([word], false);
+      expect(fetchClip.mock.calls.map(call => call[0])).toEqual(['/assets/voice/bella/words/class.mp3', '/assets/voice/bella/words/find.mp3',
+        '/assets/voice/bella/words/spell.mp3', '/assets/voice/bella/phrases/lets-try-that-one-again.mp3', '/assets/voice/bella/phrases/lets-learn.mp3']);
+      await audio.play({ ...word, subject: 'spelling' }, 'prompt', 1); expect(sources).toHaveLength(2); // "Spell", then the word
+      await audio.play({ ...word, subject: 'spelling' }, 'prompt', .75); expect(sources).toHaveLength(3);
+      expect(clips).toHaveLength(1); expect(clips[0]).toMatchObject({ playbackRate: .75, preservesPitch: true }); expect(fetchClip).toHaveBeenCalledTimes(5);
+      expect(utterances).toHaveLength(0);
     } finally { audio.dispose(); }
   });
 
@@ -94,21 +111,26 @@ describe('global game voice', () => {
     expect(audioEligible({ ...word, audioStatus: 'needs_review' }, [], profile, [local])).toBe(false);
   });
 
-  it('blocks unavailable or unconsented voices even when an approved recording exists', () => {
+  it('needs no device voice for library words, and a usable one for words outside the library', () => {
     const profile = { ...newProfile(), voiceURI: remote.voiceURI };
-    expect(audioEligible(word, [], profile, [remote])).toBe(false);
-    expect(audioEligible(word, [], { ...profile, remoteVoiceConsent: true }, [remote])).toBe(true);
-    expect(audioEligible(word, [], profile, [])).toBe(false);
+    expect(audioEligible(word, [], profile, [remote])).toBe(true);
     expect(audioEligible(word, [], newProfile(), [])).toBe(true);
+    expect(audioEligible(outside, [], profile, [remote])).toBe(false);
+    expect(audioEligible(outside, [], { ...profile, remoteVoiceConsent: true }, [remote])).toBe(true);
+    expect(audioEligible(outside, [], newProfile(), [])).toBe(false);
+    expect(audioEligible(outside, [], newProfile(), [local])).toBe(true);
+    // A voice saved on another synced device falls back to this device's local voice.
+    expect(audioEligible(outside, [], { ...newProfile(), voiceURI: 'other-device-voice' }, [local])).toBe(true);
   });
 
-  it('does not mark an empty uploaded recording ready for a recording-only profile', () => {
-    const uploaded = { ...word, audioRef: 'empty-audio', audioStatus: 'approved_recording' };
-    const assets = [{ id: 'empty-audio', wordId: word.id, transcript: word.normalizedText, approved: true, mimeType: 'audio/wav', hash: 'empty', blob: new Blob([], { type: 'audio/wav' }) }];
+  it('does not mark an empty or unapproved uploaded recording ready for a word outside the library', () => {
+    const uploaded = { ...outside, audioRef: 'empty-audio', audioStatus: 'approved_recording' };
+    const assets = [{ id: 'empty-audio', wordId: outside.id, transcript: outside.normalizedText, approved: true, mimeType: 'audio/wav', hash: 'empty', blob: new Blob([], { type: 'audio/wav' }) }];
     expect(audioEligible(uploaded, assets, newProfile(), [])).toBe(false);
     expect(audioEligible({ ...uploaded, audioStatus: 'approved_tts:default' }, [], newProfile(), [])).toBe(false);
     const pending = { ...assets[0], blob: new Blob([new Uint8Array(20)], { type: 'audio/wav' }), approved: false };
     expect(audioEligible({ ...uploaded, audioStatus: 'approved_tts:default' }, [pending], newProfile(), [])).toBe(false);
+    expect(audioEligible(uploaded, [{ ...pending, approved: true }], newProfile(), [])).toBe(true);
   });
 
   it('blocks explicitly flagged pronunciations even when an approved recording is available in recording mode', () => {
@@ -120,23 +142,20 @@ describe('global game voice', () => {
     expect(audioEligible(uploaded, assets, profile, [])).toBe(false);
   });
 
-  it('speaks prompts, correction, models and confirmations with the chosen voice instead of clips', async () => {
-    vi.stubGlobal('AudioContext', class { resume = async () => {}; close = async () => {}; });
-    vi.stubGlobal('SpeechSynthesisUtterance', class { constructor(public text: string) {} });
-    const utterances: SpeechSynthesisUtterance[] = [];
-    const synth = { cancel() {}, speak(utterance: SpeechSynthesisUtterance) {
-      utterances.push(utterance); queueMicrotask(() => utterance.onend?.({} as SpeechSynthesisEvent));
-    } };
-    vi.stubGlobal('window', { speechSynthesis: synth }); vi.stubGlobal('speechSynthesis', synth);
-    const fetchClip = vi.fn(); vi.stubGlobal('fetch', fetchClip);
+  it('says library words with narrator cues and words outside the library with the device voice', async () => {
+    const blob = new Blob([new Uint8Array(20)], { type: 'audio/mpeg' });
+    const sources = bufferStubs(), utterances = speechStubs();
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, blob: async () => blob, arrayBuffer: async () => blob.arrayBuffer() })));
     const audio = new WordAudio({ ...newProfile(), voiceURI: local.voiceURI }, [local], []);
-    await audio.prepare([word]);
+    await audio.prepare([word, outside]);
+    for (const mode of ['prompt', 'correction', 'model', 'confirmation'] as const) await audio.play(word, mode);
+    expect(sources).toHaveLength(2 + 3 + 2 + 1); // Find+word, Let's try again+Find+word, Let's learn+word, word
+    expect(utterances).toHaveLength(0);
     for (const mode of ['prompt', 'correction', 'model', 'confirmation'] as const)
-      await audio.play(word, mode, ['model', 'correction'].includes(mode) ? .75 : 1);
-    expect(utterances.map(utterance => utterance.text)).toEqual(['Find class.', "Let's try that one again. Find class.", "Let's learn. class.", 'class']);
+      await audio.play(outside, mode, ['model', 'correction'].includes(mode) ? .75 : 1);
+    expect(utterances.map(utterance => utterance.text)).toEqual(['Find zorp.', "Let's try that one again. Find zorp.", "Let's learn. zorp.", 'zorp']);
     expect(utterances.map(utterance => utterance.rate)).toEqual([1, .75, .75, 1]);
     expect(utterances.every(utterance => utterance.voice === local)).toBe(true);
-    expect(fetchClip).not.toHaveBeenCalled();
     audio.dispose();
   });
 

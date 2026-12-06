@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
+import { withoutNarratorClips } from './voice.helpers';
 
 async function seedCollection(page: Page, complete = false) {
+  await withoutNarratorClips(page); // Combat timing checks use the 40 ms mocked device voice.
   await page.addInitScript(() => {
     const voice = { voiceURI: 'expansion-local', name: 'Expansion fixture', lang: 'en-US', localService: true, default: true };
     Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: class { constructor(public text: string) {} } });

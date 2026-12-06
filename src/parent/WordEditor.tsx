@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AudioPreview } from '../audio/preview';
-import { missionCues } from '../audio/words';
 import { parseWords } from '../learning/words';
 import { eligibleFirstChoice } from '../learning/review';
 import type { AudioAsset, PlayLog, PracticeEvent, Session } from '../learning/records';
@@ -13,7 +12,8 @@ import { PacingPanel } from './PacingPanel';
 import { MissionReadinessPanel } from './MissionReadinessPanel';
 import { WordRow } from './WordRow';
 import { WordReadThrough, type ReadThroughProgress } from '../audio/wordReadThrough';
-import { localWordNarrator } from '../audio/wordNarrator';
+import { fallbackVoice, libraryClipFor } from '../audio/words';
+import { AudioPreview as Narrator } from '../audio/preview';
 import './parent-navigation.css';
 import { ParentSection } from './ParentSection';
 import './parent-sections.css';
@@ -30,6 +30,9 @@ type Props = { repository: IndexedDBProfileRepository; profile: Profile; words: 
   onSetCounts: (counts: { stars: number; salvage: number }) => Promise<void>; onResetProgress: (categories: ResetCategories) => Promise<void>;
   onBeforeRestore: () => Promise<void>; onAfterRestore: () => void };
 
+/** Library words are said as spelled; the pronunciation override only guides the device voice. */
+function spokenText(word: Word): string { return libraryClipFor(word) ? word.displayText : word.pronunciationOverride || word.displayText; }
+
 export function WordEditor(props: Props) {
   const { section, onSelectSection: setSection } = props;
   const [paste, setPaste] = useState('');
@@ -41,7 +44,7 @@ export function WordEditor(props: Props) {
   const [readThroughWordIds, setReadThroughWordIds] = useState<string[]>([]);
   const [readThroughNotice, setReadThroughNotice] = useState('');
   const [autoRead, setAutoRead] = useState<{ generation: number; profileId: string; texts: string[];
-    voice: SpeechSynthesisVoice; consent: boolean; requireSavedVoice: boolean } | null>(null);
+    voice: SpeechSynthesisVoice | undefined; consent: boolean } | null>(null);
   const reader = useMemo(() => new WordReadThrough(), []);
   const currentProfileId = useRef(props.profile.id);
   currentProfileId.current = props.profile.id;
@@ -58,8 +61,7 @@ export function WordEditor(props: Props) {
   }, [reader, props.profile.voiceURI, props.profile.remoteVoiceConsent, transferBusy]);
   useEffect(() => {
     if (!autoRead || transferBusy || autoRead.profileId !== props.profile.id
-      || autoRead.generation !== importGeneration.current || startedRead.current === autoRead.generation
-      || autoRead.requireSavedVoice && props.profile.voiceURI !== autoRead.voice.voiceURI) return;
+      || autoRead.generation !== importGeneration.current || startedRead.current === autoRead.generation) return;
     startedRead.current = autoRead.generation;
     void reader.read(autoRead.texts, autoRead.voice, autoRead.consent, setReadThrough);
   }, [autoRead, props.profile.id, props.profile.voiceURI, reader, transferBusy]);
@@ -81,7 +83,6 @@ export function WordEditor(props: Props) {
     if (Object.keys(patch).length) setSettings(current => ({ ...current, ...patch }));
   }, [props.profile]);
   const settingsVersion = useRef(0);
-  const [cuesPreviewed, setCuesPreviewed] = useState(false);
   const previewAudio = useMemo(() => new AudioPreview(), []);
   useEffect(() => () => previewAudio.cancel(), [previewAudio]);
   const parsed = useMemo(() => parseWords(paste), [paste]);
@@ -96,32 +97,18 @@ export function WordEditor(props: Props) {
     setBusy(true);
     try {
       const added = await props.repository.importWordsWithResult(paste, profile.timezone, profile.id);
-      // Use the saved game narrator. With no available saved voice, choose a
-      // local English narrator; adding words never grants remote consent.
-      let voice = props.voices.find(candidate => candidate.voiceURI === profile.voiceURI);
-      let voiceNotice = '';
-      let requireSavedVoice = true;
-      if (!voice) {
-        voice = localWordNarrator(props.voices);
-        if (voice) {
-          try {
-            await props.repository.updatePreferences({ voiceURI: voice.voiceURI }, profile.id);
-            voiceNotice = `Using ${voice.name} for word speech on this device.`;
-          } catch { requireSavedVoice = false; voiceNotice = 'The reading voice could not be saved. Choose and save a word voice before playing.'; }
-        }
-      }
       await props.onRefresh();
       if (generation !== importGeneration.current || currentProfileId.current !== profile.id) return;
       setPaste(''); setStatus(`Added ${added.length} words. Existing dates and history were preserved.`);
-      const texts = added.map(word => word.pronunciationOverride || word.displayText);
-      setReadThroughWordIds(added.map(word => word.id)); setReadThroughNotice(voiceNotice);
-      // Start after React observes the saved voice, so the voice-change effect
-      // cannot interrupt the first word during its own setup.
-      if (texts.length && voice && (voice.localService || profile.remoteVoiceConsent)) {
-        setAutoRead({ generation, profileId: profile.id, texts, voice, consent: profile.remoteVoiceConsent, requireSavedVoice });
-      } else if (texts.length) setReadThroughNotice(voice && !voice.localService
-        ? 'Words saved and approved. Allow remote voice consent or choose a local word voice to hear them.'
-        : 'Words saved and approved. No local English voice is available. Choose and save an available word voice to hear them.');
+      // WordShip's narrator says library words on every device; the device
+      // voice only says words outside the library. Adding words never grants remote consent.
+      const voice = fallbackVoice(profile, props.voices);
+      const texts = added.map(spokenText), outside = texts.filter(text => !Narrator.inLibrary(text));
+      setReadThroughWordIds(added.map(word => word.id));
+      setReadThroughNotice(!outside.length ? '' : voice
+        ? `${outside.join(', ')} ${outside.length === 1 ? 'is' : 'are'} not in WordShip’s voice library, so ${voice.name} says ${outside.length === 1 ? 'it' : 'them'} on this device.`
+        : `${outside.join(', ')} ${outside.length === 1 ? 'is' : 'are'} not in WordShip’s voice library and this device has no local English voice. Upload a recording for ${outside.length === 1 ? 'it' : 'each'}.`);
+      if (texts.length && (voice || !outside.length)) setAutoRead({ generation, profileId: profile.id, texts, voice, consent: profile.remoteVoiceConsent });
     } catch (error) { setStatus(error instanceof Error ? error.message : 'Could not save. Your pasted words are still here.'); }
     finally { if (generation === importGeneration.current) setBusy(false); }
   }
@@ -132,15 +119,15 @@ export function WordEditor(props: Props) {
   }
 
   function replayReadThrough() {
-    const voice = props.voices.find(candidate => candidate.voiceURI === props.profile.voiceURI);
-    if (!voice || !voice.localService && !props.profile.remoteVoiceConsent) {
-      setReadThroughNotice('Choose and save an available word voice before reading these words again.'); return;
-    }
-    setReadThroughNotice('');
+    const voice = fallbackVoice(props.profile, props.voices);
     const words = readThroughWordIds.flatMap(id => {
       const word = props.words.find(candidate => candidate.id === id);
-      return word ? [word.pronunciationOverride || word.displayText] : [];
+      return word ? [spokenText(word)] : [];
     });
+    if (!voice && words.some(text => !Narrator.inLibrary(text))) {
+      setReadThroughNotice('Some of these words are outside the voice library. Choose and save an available device voice to hear them.'); return;
+    }
+    setReadThroughNotice('');
     void reader.read(words, voice, props.profile.remoteVoiceConsent, setReadThrough);
   }
 
@@ -171,8 +158,8 @@ export function WordEditor(props: Props) {
   }
 
   async function previewCues() {
-    setBusy(true); setCuesPreviewed(false); setStatus('Playing the three mission cues…');
-    try { for (const cue of missionCues) await previewAudio.playFile(cue.path); setCuesPreviewed(true); setStatus('Cues finished. Approve if each instruction sounded clear.'); }
+    setBusy(true); setStatus('Playing the mission cues…');
+    try { for (const cue of ['Find', 'Spell', "Let's try that one again.", "Let's learn."]) await previewAudio.say(cue, undefined, false, props.profile.narrationVolume ?? 1); setStatus('Cues finished.'); }
     catch { setStatus('Cue preview did not finish. Try again.'); }
     finally { setBusy(false); }
   }
@@ -208,20 +195,20 @@ export function WordEditor(props: Props) {
         : readThroughWordIds.length > 0 && <button className="button secondary" disabled={busy} onClick={replayReadThrough}>Read added words again</button>}
     </section>
     <section aria-labelledby="word-list-heading"><h2 id="word-list-heading">Your words · {props.words.length}</h2>
-      <p>Words are approved by default. Preview any word here; open its settings to adjust or flag a pronunciation. Starter files use Microsoft David device speech, not human recordings or phonics clips.</p>
+      <p>Words are approved by default. Over 1,500 early-reader words are said by WordShip’s narrator, the same on every device. Preview any word here; open its settings to adjust or flag a pronunciation.</p>
       <div className="parent-panel" id="word-audio-settings">
-        <label className="field-label" htmlFor="parent-voice">Whole-word device voice</label>
+        <label className="field-label" htmlFor="parent-voice">Device voice for added words</label>
         <select id="parent-voice" value={settings.voiceURI} onChange={event => { setVoiceStatus(''); changeSettings({ ...settings, voiceURI: event.target.value }); }}>
-          <option value="">Use approved recordings</option>
+          <option value="">Automatic (a local English voice)</option>
           {settings.voiceURI && !props.voices.some(voice => voice.voiceURI === settings.voiceURI) && <option value={settings.voiceURI}>Saved voice unavailable on this device</option>}
           {props.voices.map(voice => <option key={voice.voiceURI} value={voice.voiceURI}>{voice.name} ({voice.localService ? 'local' : 'remote'})</option>)}
         </select>
         <label className="check-label"><input type="checkbox" checked={settings.remoteVoiceConsent} onChange={event => { setVoiceStatus(''); changeSettings({ ...settings, remoteVoiceConsent: event.target.checked }); }} />Allow remote device speech to process word text. Recordings stay local.</label>
         <button className="button secondary" disabled={busy} onClick={() => void saveWordVoice()}>Save word voice</button>
         <p role="status" className="feedback">{voiceStatus}</p>
-        <p>Adding words reads them aloud using this voice. Each word’s preview is on its row. Uploaded whole-word recordings still need a preview and approval.</p>
-        {settings.voiceURI && !props.voices.some(voice => voice.voiceURI === settings.voiceURI) && <p role="alert">The saved voice is unavailable on this device. Choose an available voice and save it here.</p>}
-        <p className="fine-print">The selected voice speaks throughout the game, including reviewed words with recordings. Saving the word voice keeps other unsaved parent settings for you to save separately.</p>
+        <p>Adding words reads them aloud. This device voice only says words that are not in the narrator’s library. Each word’s preview is on its row. Uploaded whole-word recordings still need a preview and approval, and then play instead of the narrator.</p>
+        {settings.voiceURI && !props.voices.some(voice => voice.voiceURI === settings.voiceURI) && <p role="alert">The saved voice is unavailable on this device, so words outside the narrator’s library use a local English voice here.</p>}
+        <p className="fine-print">A voice saved here that another device lacks falls back to that device’s local English voice. Saving the word voice keeps other unsaved parent settings for you to save separately.</p>
       </div>
       {props.words.map(word => <WordRow key={`${restoreGeneration}:${word.id}`} {...props} word={word} selectedVoiceURI={settings.voiceURI} remoteVoiceConsent={settings.remoteVoiceConsent} />)}
     </section>
@@ -237,9 +224,8 @@ export function WordEditor(props: Props) {
         <fieldset disabled={transferBusy}>
     <section className="parent-panel" aria-labelledby="settings-heading">
       <h2 id="settings-heading">Controls and sound</h2>
-      <p>Recorded-word missions use short Windows voice cues: “Find,” “Let’s try that one again. Find,” and “Let’s learn.”</p>
+      <p>Missions use WordShip’s narrator for “Find,” “Spell,” “Let’s try that one again,” “Let’s learn,” and every math question, on every device.</p>
       <button className="button secondary" disabled={busy} onClick={() => void previewCues()}>Preview mission cues</button>
-      <label className="check-label"><input type="checkbox" disabled={!cuesPreviewed && !settings.cuesReviewed} checked={settings.cuesReviewed ?? false} onChange={event => changeSettings({ ...settings, cuesReviewed: event.target.checked })} />I listened and the mission cues are clear.</label>
       <label className="check-label"><input type="checkbox" checked={settings.precision ?? false} onChange={event => changeSettings({ ...settings, precision: event.target.checked })} />Precision controls: tap/click a pod to command capture.</label>
       <label className="check-label"><input type="checkbox" checked={settings.reducedEffects ?? matchMedia('(prefers-reduced-motion: reduce)').matches} onChange={event => changeSettings({ ...settings, reducedEffects: event.target.checked })} />Reduced effects: calmer engine, fewer particles, no shake.</label>
       <label className="check-label"><input type="checkbox" checked={settings.screenShake ?? !matchMedia('(prefers-reduced-motion: reduce)').matches} onChange={event => changeSettings({ ...settings, screenShake: event.target.checked })} />Brief screen shake after enemy damage during combat. Reduced effects always disables shake.</label>

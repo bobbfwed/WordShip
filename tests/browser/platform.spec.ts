@@ -6,7 +6,7 @@ async function openParentDeviceSettings(page: import('@playwright/test').Page) {
   await expect(page.getByRole('heading', { name: 'Words for the next adventure.' })).toBeVisible({ timeout: 4500 });
   await page.keyboard.up('Space');
   await page.locator('summary').filter({ hasText: /^Device and pilot settings$/ }).click();
-  await expect(page.getByLabel('Device voice', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('Backup device voice', { exact: true })).toBeVisible();
 }
 
 test('local profile and audio review survive a reload', async ({ page }, testInfo) => {
@@ -17,25 +17,28 @@ test('local profile and audio review survive a reload', async ({ page }, testInf
   await openParentDeviceSettings(page);
   await expect(page.locator('#word-list-heading')).toContainText('7');
   await page.getByLabel('Pilot nickname (optional)').fill('Finnick');
-  await page.getByLabel('I listened and the sample is clear.').check();
   await page.getByRole('button', { name: 'Save settings' }).click();
   await expect(page.getByText('Settings saved on this device', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Back to hangar', exact: true }).click();
   await page.reload();
   await openParentDeviceSettings(page);
   await expect(page.getByLabel('Pilot nickname (optional)')).toHaveValue('Finnick');
-  await expect(page.getByLabel('I listened and the sample is clear.')).toBeChecked();
   await page.screenshot({ path: testInfo.outputPath('flight-deck.png'), fullPage: true });
   expect(errors).toEqual([]);
 });
 
-test('saved audio file plays without a speech service', { tag: '@audio' }, async ({ page }) => {
+test('the narrator sample plays from its bundled clip without a speech service', { tag: '@audio' }, async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(speechSynthesis, 'getVoices', { value: () => [] }));
+  const fetched: string[] = [];
+  page.on('request', request => { if (request.url().includes('/assets/voice/')) fetched.push(new URL(request.url()).pathname); });
   await page.goto('/'); await openParentDeviceSettings(page);
-  await page.getByRole('button', { name: 'Play saved sample' }).click();
+  await page.getByRole('button', { name: 'Play narrator sample' }).click();
   await expect(page.getByText('Preview finished. Check that “class” sounded clear.', { exact: true })).toBeVisible();
-  const clip = await page.request.get('/assets/audio/class-preview.wav');
+  expect(fetched).toContain('/assets/voice/bella/words/class.mp3');
+  const clip = await page.request.get('/assets/voice/bella/words/class.mp3');
   expect(clip.ok()).toBe(true);
-  expect((await clip.body()).subarray(0, 4).toString()).toBe('RIFF');
+  const bytes = await clip.body();
+  expect(bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0).toBe(true); // MPEG audio frame sync
 });
 
 test('available local device speech completes its preview', { tag: '@audio' }, async ({ page }) => {
@@ -43,7 +46,7 @@ test('available local device speech completes its preview', { tag: '@audio' }, a
   await expect(page.getByText('Local save loaded', { exact: true })).toBeVisible();
   const localVoice = await page.evaluate(() => speechSynthesis.getVoices().find(voice => voice.localService && voice.lang === 'en-US')?.voiceURI);
   test.skip(!localVoice, 'This browser has no local US-English speech voice; device review is still required.');
-  await page.getByLabel('Device voice', { exact: true }).selectOption(localVoice!);
+  await page.getByLabel('Backup device voice', { exact: true }).selectOption(localVoice!);
   await page.getByRole('button', { name: 'Preview device voice' }).click();
   await expect(page.getByText('Preview finished. Check that “class” sounded clear.', { exact: true })).toBeVisible({ timeout: 16000 });
 });
