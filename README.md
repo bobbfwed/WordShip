@@ -204,3 +204,7 @@ Mission ships, drones, and effects use original grid-drawn art, with animated ex
 Milestones 2 and 3 are implemented; the verified phoneme-content gate remains open until actual clips are supplied and reviewed. Optional CVC blending is deferred. Milestone 4 includes profiles, parent reporting and controls, separate reward tracks and the visual builder; its pacing still needs parent review. Milestone 5 and cloud sync now have implementation and automated verification work, with live deployment and physical-device release gates documented separately. Browser storage can be cleared; failed writes require retry before closing. The canvas is not claimed to be fully screen-reader accessible. Physical phones, Safari, pronunciation, and parent/child playtesting need manual review. See [implementation status](IMPLEMENTATION_STATUS.md) for actual test evidence.
 
 Parent session reports show compact date, time and length rows. Open a row to see its timing and practice evidence.
+
+## License
+
+Copyright 2026 Brandon Nimon. WordShip is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE.md), in every version and every commit of this repository. Anyone may play it, change it, share it and build on it for any noncommercial purpose. Only the copyright holder may sell it or use it commercially. Anyone who passes on any part of it must include the license and its "Required Notice" line, which credits the original author.
