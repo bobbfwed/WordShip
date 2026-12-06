@@ -1,0 +1,21 @@
+{
+  "about": "Pronunciation fixes in Kokoro symbols (see phonemes.mjs). For words spelled the same but said differently, WordShip uses the more common early-reader pronunciation. The review tool adds entries here when a word is regenerated with a correction.",
+  "words": {
+    "live": {
+      "phonemes": "lˈɪv",
+      "why": "As in \"I live here\", not \"a live show\"."
+    },
+    "close": {
+      "phonemes": "klˈOz",
+      "why": "As in \"close the door\", not \"close by\"."
+    },
+    "use": {
+      "phonemes": "jˈuz",
+      "why": "As in \"use a pencil\", not \"a use\"."
+    },
+    "a": {
+      "phonemes": "ˈʌ",
+      "why": "Read as \"uh\", the way it is taught as a sight word, not the letter name."
+    }
+  }
+}

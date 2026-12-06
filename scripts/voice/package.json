@@ -1,0 +1,16 @@
+{
+  "name": "wordship-voice-tools",
+  "private": true,
+  "type": "module",
+  "description": "Generates and reviews WordShip's bundled voice library with Kokoro-82M. Development tool only; nothing here ships in the app.",
+  "scripts": {
+    "generate": "node generate.mjs",
+    "review": "node review-server.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@breezystack/lamejs": "1.2.7",
+    "kokoro-js": "1.2.1",
+    "phonemizer": "1.2.1"
+  }
+}

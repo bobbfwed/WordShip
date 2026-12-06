@@ -1,0 +1,12 @@
+{
+  "about": "Fixed sentences the game says, grouped by where they are heard. Math sentences are added by generate.mjs. A sentence that is also a library word uses the word's clip. The ui group is collected from the child screens by harvest-ui.mjs.",
+  "groups": {
+    "mission": [
+      "Let's try that one again.",
+      "Let's learn.",
+      "Listen to the sound.",
+      "Let's learn this sound.",
+      "Let's try that sound again."
+    ]
+  }
+}

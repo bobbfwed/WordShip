@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WordShip voice review</title>
+<style>
+:root{color-scheme:dark;--bg:#080f24;--panel:#0d1834;--pod:#162e48;--edge:#99cfe4;--ink:#f1f6fd;--soft:#b8c7dd;--teal:#7ce8dc;--gold:#facb70;--red:#ff8a8a;--line:#24385c}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:28px;margin:0 0 4px}
+p{margin:0;color:var(--soft)}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;display:flex;margin:12px 0 6px}
+.bar span{display:block;height:100%}
+.counts{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--soft)}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+button,select,input{font:inherit;color:var(--ink)}
+.chip,.btn{min-height:44px;padding:0 14px;border-radius:12px;border:2px solid var(--line);background:var(--panel);cursor:pointer}
+.chip[aria-pressed=true]{border-color:var(--teal);background:#12384a}
+select,input{min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--panel);padding:0 10px;font-size:16px}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.card{background:var(--panel);border:2px solid var(--line);border-radius:20px;padding:22px;display:grid;gap:16px;justify-items:center;text-align:center}
+.card[data-status=approved]{border-color:var(--teal)}
+.card[data-status=flagged]{border-color:var(--red)}
+.word{border:3px solid var(--edge);border-radius:16px;background:var(--pod);box-shadow:inset 0 -6px #0b1c32,0 6px 0 #040e20;padding:10px 26px 14px;font-size:clamp(28px,7vw,64px);max-width:100%;overflow-wrap:anywhere;font-weight:600;line-height:1.1;cursor:pointer;color:var(--ink)}
+.meta{font-size:14px;color:var(--soft)}
+.meta code{color:var(--ink);font-size:15px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.btn.ok{border-color:var(--teal);color:var(--teal)}
+.btn.flag{border-color:var(--red);color:var(--red)}
+.btn kbd{font:12px ui-monospace,monospace;color:var(--soft);margin-left:6px}
+.fix{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;width:100%}
+.fix input{flex:1 1 220px;max-width:360px}
+.status{min-height:22px;font-size:14px;color:var(--gold)}
+.list{display:flex;flex-wrap:wrap;gap:6px;margin-top:18px}
+.list button{min-height:36px;padding:0 10px;border-radius:10px;border:2px solid var(--line);background:var(--panel);cursor:pointer;font-size:15px}
+.list button.approved{border-color:#2f6f69;color:var(--teal)}
+.list button.flagged{border-color:#7a3b3b;color:var(--red)}
+.list button.current{background:var(--gold);color:#2a1a00;border-color:var(--gold)}
+.empty{padding:40px 0;color:var(--soft);text-align:center}
+.help{margin-top:14px;font-size:13px;color:var(--soft)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>WordShip voice review</h1>
+  <p>Listen to each word and sentence in Bella's voice. Approve it, or flag it and type how it should sound to regenerate it. Flagged clips stay out of the game until fixed.</p>
+  <div class="bar" aria-hidden="true"><span id="bar-ok" style="background:var(--teal)"></span><span id="bar-flag" style="background:var(--red)"></span></div>
+  <div class="counts" id="counts" aria-live="polite"></div>
+  <div class="filters">
+    <button class="chip" data-filter="todo" aria-pressed="true">To review</button>
+    <button class="chip" data-filter="flagged" aria-pressed="false">Flagged</button>
+    <button class="chip" data-filter="approved" aria-pressed="false">Approved</button>
+    <button class="chip" data-filter="all" aria-pressed="false">All</button>
+    <select id="category" aria-label="Category"><option value="">All categories</option></select>
+  </div>
+  <div id="main"></div>
+  <div class="list" id="list" aria-label="Words in this view"></div>
+  <p class="help">Keys: Space replays, A approves, F flags, → or J next, ← or K previous. Moving to a word plays it.</p>
+</div>
+<script>
+{
+  let words = [], view = [], index = 0, filter = 'todo', category = '', audio = null;
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const status = w => w.review?.status || 'todo';
+  const say = text => { const el = $('say'); if (el) el.textContent = text; };
+
+  function play() {
+    const word = view[index]; if (!word) return;
+    audio?.pause(); audio = new Audio(`${word.path}?v=${word.sha256.slice(0, 8)}`);
+    audio.play().catch(() => say('Tap the word to play it.'));
+  }
+  function counts() {
+    const ok = words.filter(w => status(w) === 'approved').length, flagged = words.filter(w => status(w) === 'flagged').length;
+    $('bar-ok').style.width = `${ok / words.length * 100}%`; $('bar-flag').style.width = `${flagged / words.length * 100}%`;
+    $('counts').innerHTML = `<span>${ok} approved</span><span>${flagged} flagged</span><span>${words.length - ok - flagged} to review</span><span>${words.length} clips</span>`;
+  }
+  function rebuild(keepId) {
+    view = words.filter(w => (filter === 'all' || status(w) === filter) && (!category || w.category === category));
+    const at = keepId ? view.findIndex(w => w.path === keepId) : -1;
+    index = at >= 0 ? at : Math.min(index, Math.max(0, view.length - 1));
+    render();
+  }
+  function render() {
+    counts();
+    const word = view[index];
+    $('main').innerHTML = word ? `<div class="card" data-status="${status(word)}">
+      <div class="meta">${index + 1} of ${view.length} · ${esc(word.category)}</div>
+      <button class="word" id="word" aria-label="Play ${esc(word.text)}">${esc(word.text)}</button>
+      <div class="meta">Pronunciation <code>${esc(word.phonemes)}</code>${word.review?.note ? ` · Note: ${esc(word.review.note)}` : ''}</div>
+      <div class="actions">
+        <button class="btn" id="prev">Previous<kbd>←</kbd></button>
+        <button class="btn ok" id="ok">Approve<kbd>A</kbd></button>
+        <button class="btn flag" id="flag">Flag<kbd>F</kbd></button>
+        <button class="btn" id="next">Next<kbd>→</kbd></button>
+      </div>
+      <div class="fix">
+        <input id="like" placeholder="Say it like… (e.g. liv, cheep)" aria-label="How the word should sound">
+        <button class="btn" id="regen">Regenerate</button>
+      </div>
+      <div class="status" id="say" aria-live="polite"></div>
+    </div>` : `<div class="card"><div class="empty">Nothing in this view.</div></div>`;
+    $('list').innerHTML = view.map((w, i) => `<button data-i="${i}" class="${status(w)}${i === index ? ' current' : ''}">${esc(w.text)}</button>`).join('');
+    $('list').querySelector('.current')?.scrollIntoView({ block: 'nearest' });
+  }
+  async function post(path, data) {
+    const res = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) });
+    const json = await res.json(); if (!res.ok) throw new Error(json.error || 'Request failed'); return json;
+  }
+  function replace(updated) { const i = words.findIndex(w => w.path === updated.path); if (i >= 0) words[i] = updated; }
+  function go(step) { if (!view.length) return; index = Math.max(0, Math.min(view.length - 1, index + step)); render(); play(); }
+  async function decide(next) {
+    const word = view[index]; if (!word) return;
+    try {
+      replace(await post('/api/review', { path: word.path, status: next, note: next === 'flagged' ? $('like')?.value : '' }));
+      const stays = filter === 'all' || filter === next;
+      rebuild(stays ? word.path : null);
+      if (stays) go(1); else play();
+    } catch (error) { say(error.message); }
+  }
+  async function regen() {
+    const word = view[index], like = $('like').value.trim(); if (!word) return;
+    if (!like) { say('Type how the word should sound first.'); return; }
+    say('Regenerating…');
+    try { const updated = await post('/api/regenerate', { path: word.path, sayLike: like }); replace(updated); rebuild(filter === 'todo' || filter === 'all' ? updated.path : null); play(); say('New clip ready. Approve it if it sounds right.'); }
+    catch (error) { say(error.message); }
+  }
+  document.addEventListener('click', event => {
+    const t = event.target.closest('button'); if (!t) return;
+    if (t.dataset.filter) { filter = t.dataset.filter; document.querySelectorAll('[data-filter]').forEach(b => b.setAttribute('aria-pressed', String(b === t))); index = 0; rebuild(); return; }
+    if (t.dataset.i) { index = Number(t.dataset.i); render(); play(); return; }
+    ({ word: play, prev: () => go(-1), next: () => go(1), ok: () => decide('approved'), flag: () => decide('flagged'), regen })[t.id]?.();
+  });
+  $('category').addEventListener('change', event => { category = event.target.value; index = 0; rebuild(); });
+  document.addEventListener('keydown', event => {
+    if (event.target.matches('input, select') || event.ctrlKey || event.metaKey || event.altKey) return;
+    const key = event.key.toLowerCase();
+    const act = { ' ': play, a: () => decide('approved'), f: () => decide('flagged'), arrowright: () => go(1), j: () => go(1), arrowleft: () => go(-1), k: () => go(-1) }[key];
+    if (act) { event.preventDefault(); act(); }
+  });
+  fetch('/api/words').then(r => r.json()).then(list => {
+    words = list;
+    const cats = [...new Set(words.map(w => w.category))];
+    $('category').insertAdjacentHTML('beforeend', cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join(''));
+    rebuild();
+  }).catch(() => { $('main').innerHTML = '<div class="card"><div class="empty">Could not load the word list. Is the review server running?</div></div>'; });
+}
+</script>
+</body>
+</html>
